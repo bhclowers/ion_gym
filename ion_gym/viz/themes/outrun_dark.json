@@ -1,0 +1,68 @@
+{
+ "id": "outrun_dark",
+ "label": "Outrun Dark",
+ "order": 102,
+ "base": "dark",
+ "system": null,
+ "source": {
+  "name": "Outrun Dark (Base16/Tinted Theming)",
+  "author": "Hugo Delahousse (http://github.com/hugodelahousse/)",
+  "license": "MIT"
+ },
+ "colors": {
+  "surface": "#00002a",
+  "ui": {
+   "panel": "#00002a",
+   "on_accent": "#00002a",
+   "bg": "#20204a",
+   "raised": "#20204a",
+   "fresh_bg": "#20204a",
+   "stale_bg": "#20204a",
+   "error_bg": "#20204a",
+   "border": "#30305a",
+   "accent_soft": "#30305a",
+   "faint": "#50507a",
+   "border_strong": "#50507a",
+   "grid_dot": "#50507a",
+   "muted": "#b0b0da",
+   "border_control": "#b0b0da",
+   "text": "#d0d0fa",
+   "error_fg": "#ff4242",
+   "stale_fg": "#f3e877",
+   "fresh_fg": "#59f176",
+   "accent": "#66b0ff",
+   "accent_text": "#66b0ff",
+   "focus": "#66b0ff"
+  },
+  "grid": "#30305a",
+  "semantic": {
+   "unknown": "#50507a",
+   "error": "#ff4242",
+   "lost": "#ff4242",
+   "warning": "#f3e877",
+   "detected": "#59f176"
+  },
+  "axis": "#b0b0da",
+  "text": "#d0d0fa",
+  "categorical": [
+   "#66b0ff",
+   "#fc8d28",
+   "#59f176",
+   "#f3e877",
+   "#f10596",
+   "#0ef0f0",
+   "#ff4242",
+   "#f003ef"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "base16/outrun-dark.yaml",
+  "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+ }
+}

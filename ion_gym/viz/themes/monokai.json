@@ -1,0 +1,68 @@
+{
+ "id": "monokai",
+ "label": "Monokai",
+ "order": 104,
+ "base": "dark",
+ "system": null,
+ "source": {
+  "name": "Monokai (Base16/Tinted Theming)",
+  "author": "Wimer Hazenberg (http://www.monokai.nl)",
+  "license": "MIT"
+ },
+ "colors": {
+  "surface": "#272822",
+  "ui": {
+   "panel": "#272822",
+   "on_accent": "#272822",
+   "bg": "#383830",
+   "raised": "#383830",
+   "fresh_bg": "#383830",
+   "stale_bg": "#383830",
+   "error_bg": "#383830",
+   "border": "#49483e",
+   "accent_soft": "#49483e",
+   "faint": "#75715e",
+   "border_strong": "#75715e",
+   "grid_dot": "#75715e",
+   "muted": "#a59f85",
+   "border_control": "#a59f85",
+   "text": "#f8f8f2",
+   "error_fg": "#f92672",
+   "stale_fg": "#f4bf75",
+   "fresh_fg": "#a6e22e",
+   "accent": "#66d9ef",
+   "accent_text": "#66d9ef",
+   "focus": "#66d9ef"
+  },
+  "grid": "#49483e",
+  "semantic": {
+   "unknown": "#75715e",
+   "error": "#f92672",
+   "lost": "#f92672",
+   "warning": "#f4bf75",
+   "detected": "#a6e22e"
+  },
+  "axis": "#a59f85",
+  "text": "#f8f8f2",
+  "categorical": [
+   "#66d9ef",
+   "#fd971f",
+   "#a6e22e",
+   "#f4bf75",
+   "#ae81ff",
+   "#a1efe4",
+   "#f92672",
+   "#cc6633"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "base16/monokai.yaml",
+  "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+ }
+}

@@ -17,8 +17,7 @@ if str(ROOT) not in sys.path:
 # ---- two kinds of file wear the test_ prefix, and only one is pytest's ------
 # Some test_*.py here are pytest modules (they define `def test_...`).  Others
 # are STANDALONE SCRIPTS that run on import and sys.exit() with a pass/fail
-# count -- test_ui_smoke, test_polygon_raster, test_scene_resolution,
-# test_ele_labels.  In the old flat layout that never mattered, because they
+# count -- test_polygon_raster, test_scene_resolution, test_ele_labels.  In the old flat layout that never mattered, because they
 # were only ever invoked one file at a time.  Collecting a folder surfaces it:
 # pytest imports the script, the script calls sys.exit, and the run dies with
 # INTERNALERROR before a single test executes.

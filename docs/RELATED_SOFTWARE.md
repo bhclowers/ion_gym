@@ -27,9 +27,9 @@ open-source (GPL-3) and Python-native, geometry is authored as
 declarative JSON rather than through a GUI/PA workflow, and a solve
 produces cached per-electrode basis fields so that a voltage change is
 a re-weight rather than a re-solve — the property its optimization and
-interactive-workbench workflows are built on. ion_gym's SDS collision
+interactive web-client workflows are built on. ion_gym's SDS collision
 model implements the algorithm of Appelhans & Dahl as published (see
-"Physics provenance" in the README and `docs/SDS_MODEL.md`); its one
+"Physics provenance" in `docs/ADVANCED_SETUP.md` and `docs/SDS_MODEL.md`); its one
 data table, the diffusion-jump statistics, is an ion_gym artifact
 regenerated from the paper's procedure by `tools/regen_sds_tables.py`.
 
@@ -44,8 +44,8 @@ At the framework level it is among the closest open projects to
 ion_gym. The centers of gravity differ: IDSimF is strong precisely
 where ion_gym currently stops (space charge, reaction chemistry),
 while ion_gym adds solve-from-geometry field generation, an
-interactive Panel/Plotly workbench and geometry editor, and a graduate
-teaching track. Results from the two should not be assumed
+interactive web client and an MCP server on one scriptable command
+engine, and a graduate teaching track. Results from the two should not be assumed
 interchangeable without model-specific validation.
 
 ### ICARION
@@ -78,8 +78,8 @@ ion_gym's goal is one continuous, scriptable path from a declarative
 geometry to flown ions: JSON geometry (2-D planar, r-z, full-3-D
 extruded/STL) → multigrid field solve with cached per-electrode bases →
 RF/DC/traveling-wave drives → trajectory integration in vacuum or
-buffer gas (HS, SDS) → framework rendering and an interactive
-workbench — with the same machinery serving research design work and
+buffer gas (HS, SDS) → framework rendering and an interactive web
+client — with the same machinery serving research design work and
 graduate teaching notebooks.
 
 It is deliberately not a universal simulator. It currently has no

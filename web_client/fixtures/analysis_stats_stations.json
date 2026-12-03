@@ -1,0 +1,732 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "analysis.stats"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "analysis.stats",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "all": {
+    "end_spread": {
+     "x": [
+      20.0,
+      0.0
+     ],
+     "y": [
+      0.023155215798301623,
+      0.4119719577486993
+     ],
+     "z": [
+      -0.13757050569436494,
+      0.36338904625402685
+     ]
+    },
+    "fate_counts": {
+     "3": 6
+    },
+    "impact_spread": {},
+    "landing": {
+     "3:x=+20": {
+      "centroid": [
+       0.023155215798301623,
+       -0.13757050569436494
+      ],
+      "div_mrad_p95": 0.0,
+      "div_mrad_rms": 0.0,
+      "fate": 3,
+      "in_plane": [
+       "y",
+       "z"
+      ],
+      "ke_max": 0.0,
+      "ke_mean": 0.0,
+      "ke_min": 0.0,
+      "ke_n": 0,
+      "ke_sigma": 0.0,
+      "n": 6,
+      "normal": "x",
+      "normal_mean": 20.0,
+      "normal_sigma": 0.0,
+      "plane_label": "x=+20",
+      "r_mean": 0.5333339444374098,
+      "r_p95": 0.7564168161114454,
+      "r_rms": 0.5493382317923152,
+      "sigma": [
+       0.4119719577486993,
+       0.36338904625402685
+      ],
+      "tof_R": 0.0,
+      "tof_fwhm": 0.0,
+      "tof_mean": 0.0,
+      "tof_n": 0,
+      "tof_note": "mixed masses \u2014 see the per-mass tabs",
+      "v_norm_mean": 0.0,
+      "v_norm_sigma": 0.0,
+      "v_perp_mean": 0.0,
+      "v_perp_rms": 0.0,
+      "v_perp_sigma": 0.0
+     }
+    },
+    "n_col_mean": 0.0,
+    "n_total": 6,
+    "n_transmitted": 6,
+    "per_mz": [
+     {
+      "label": "100 Da, 1+",
+      "mz": 100.0,
+      "n": 3,
+      "resolving_power": 548.6920291940135,
+      "tof_fwhm": 0.004229507518470793,
+      "tof_mean": 4.641394125602151,
+      "tof_note": null,
+      "tof_sigma": 0.001796106469960387
+     },
+     {
+      "label": "200 Da, 1+",
+      "mz": 200.0,
+      "n": 3,
+      "resolving_power": 206.32749615727639,
+      "tof_fwhm": 0.01590622552525732,
+      "tof_mean": 6.5637833718786025,
+      "tof_note": null,
+      "tof_sigma": 0.006754752049452117
+     }
+    ],
+    "r_end_mean": 0.5462300741253614,
+    "r_end_sigma": 0.15121840855325372,
+    "transmission": 1.0,
+    "transmitted_fate": 3
+   },
+   "by_mass": {
+    "100.0": {
+     "end_spread": {
+      "x": [
+       20.0,
+       0.0
+      ],
+      "y": [
+       0.03888511988348906,
+       0.5148079258984133
+      ],
+      "z": [
+       -0.1808011457426887,
+       0.22761879934154838
+      ]
+     },
+     "fate_counts": {
+      "3": 3
+     },
+     "impact_spread": {},
+     "landing": {
+      "3:x=+20": {
+       "centroid": [
+        0.03888511988348906,
+        -0.1808011457426887
+       ],
+       "div_mrad_p95": 0.0,
+       "div_mrad_rms": 0.0,
+       "fate": 3,
+       "in_plane": [
+        "y",
+        "z"
+       ],
+       "ke_max": 0.0,
+       "ke_mean": 0.0,
+       "ke_min": 0.0,
+       "ke_n": 0,
+       "ke_sigma": 0.0,
+       "n": 3,
+       "normal": "x",
+       "normal_mean": 20.0,
+       "normal_sigma": 0.0,
+       "plane_label": "x=+20",
+       "r_mean": 0.5251704771488449,
+       "r_p95": 0.7876222884343123,
+       "r_rms": 0.562883219132987,
+       "sigma": [
+        0.5148079258984133,
+        0.22761879934154838
+       ],
+       "tof_R": 548.6920291940135,
+       "tof_fwhm": 0.004229507518470793,
+       "tof_mean": 4.641394125602151,
+       "tof_n": 3,
+       "tof_note": "",
+       "v_norm_mean": 0.0,
+       "v_norm_sigma": 0.0,
+       "v_perp_mean": 0.0,
+       "v_perp_rms": 0.0,
+       "v_perp_sigma": 0.0
+      }
+     },
+     "n_col_mean": 0.0,
+     "n_total": 3,
+     "n_transmitted": 3,
+     "per_mz": [
+      {
+       "label": "100 Da, 1+",
+       "mz": 100.0,
+       "n": 3,
+       "resolving_power": 548.6920291940135,
+       "tof_fwhm": 0.004229507518470793,
+       "tof_mean": 4.641394125602151,
+       "tof_note": null,
+       "tof_sigma": 0.001796106469960387
+      }
+     ],
+     "r_end_mean": 0.5822489852157068,
+     "r_end_sigma": 0.10965739576980754,
+     "transmission": 1.0,
+     "transmitted_fate": 3
+    },
+    "200.0": {
+     "end_spread": {
+      "x": [
+       20.0,
+       0.0
+      ],
+      "y": [
+       0.007425311713114178,
+       0.2718818265528383
+      ],
+      "z": [
+       -0.09433986564604117,
+       0.45667833710737693
+      ]
+     },
+     "fate_counts": {
+      "3": 3
+     },
+     "impact_spread": {},
+     "landing": {
+      "3:x=+20": {
+       "centroid": [
+        0.007425311713114178,
+        -0.09433986564604117
+       ],
+       "div_mrad_p95": 0.0,
+       "div_mrad_rms": 0.0,
+       "fate": 3,
+       "in_plane": [
+        "y",
+        "z"
+       ],
+       "ke_max": 0.0,
+       "ke_mean": 0.0,
+       "ke_min": 0.0,
+       "ke_n": 0,
+       "ke_sigma": 0.0,
+       "n": 3,
+       "normal": "x",
+       "normal_mean": 20.0,
+       "normal_sigma": 0.0,
+       "plane_label": "x=+20",
+       "r_mean": 0.5215194067728551,
+       "r_p95": 0.6663746136254723,
+       "r_rms": 0.5314836132872458,
+       "sigma": [
+        0.2718818265528383,
+        0.45667833710737693
+       ],
+       "tof_R": 206.32749615727639,
+       "tof_fwhm": 0.01590622552525732,
+       "tof_mean": 6.5637833718786025,
+       "tof_n": 3,
+       "tof_note": "",
+       "v_norm_mean": 0.0,
+       "v_norm_sigma": 0.0,
+       "v_perp_mean": 0.0,
+       "v_perp_rms": 0.0,
+       "v_perp_sigma": 0.0
+      }
+     },
+     "n_col_mean": 0.0,
+     "n_total": 3,
+     "n_transmitted": 3,
+     "per_mz": [
+      {
+       "label": "200 Da, 1+",
+       "mz": 200.0,
+       "n": 3,
+       "resolving_power": 206.32749615727639,
+       "tof_fwhm": 0.01590622552525732,
+       "tof_mean": 6.5637833718786025,
+       "tof_note": null,
+       "tof_sigma": 0.006754752049452117
+      }
+     ],
+     "r_end_mean": 0.5102111630350161,
+     "r_end_sigma": 0.17639315692926671,
+     "transmission": 1.0,
+     "transmitted_fate": 3
+    }
+   },
+   "delivered_spread": {
+    "advisory": "axis r below the 2-cell advisory \u2014 packet-derived observables need a pitch ladder there",
+    "cells": {
+     "r": 1.0674678436679466,
+     "x": 0.0
+    },
+    "mm_per_gu": 0.5,
+    "text": "delivered spread: x none (every ion born at one x) \u00b7 r 1.07 cells @ 0.5 mm/gu"
+   },
+   "display": {
+    "tof_fwhm": {
+     "base": "us",
+     "steps": [
+      {
+       "at_least": 0.0,
+       "scale": 1000.0,
+       "unit": "ns"
+      }
+     ]
+    },
+    "tof_sigma": {
+     "base": "us",
+     "steps": [
+      {
+       "at_least": 0.0,
+       "scale": 1000.0,
+       "unit": "ns"
+      }
+     ]
+    },
+    "transmission": {
+     "base": "fraction (0 to 1)",
+     "steps": [
+      {
+       "at_least": 0.0,
+       "scale": 100.0,
+       "unit": "%"
+      }
+     ]
+    }
+   },
+   "fate_names": {
+    "3": "bounding plane"
+   },
+   "mass_columns": [
+    [
+     "mz",
+     "Mass"
+    ],
+    [
+     "n",
+     "Ions"
+    ],
+    [
+     "tof_mean",
+     "TOF mean"
+    ],
+    [
+     "tof_sigma",
+     "TOF \u03c3"
+    ],
+    [
+     "tof_fwhm",
+     "FWHM, 2.355 \u03c3"
+    ],
+    [
+     "resolving_power",
+     "R"
+    ]
+   ],
+   "species_heading": "mass (Da)",
+   "station_column_help": {
+    "fwhm_ns": "The width between the 11.73rd and 88.27th percentiles of the crossing times: the FWHM of a Gaussian peak, and not widened by a tail of late ions as 2.355 \u03c3 is",
+    "k_families": "The crossing ordinals seen at the station: 0 is an ion's first crossing of the plane"
+   },
+   "station_columns": [
+    [
+     "name",
+     "Station"
+    ],
+    [
+     "kind",
+     "Kind"
+    ],
+    [
+     "plane",
+     "Plane"
+    ],
+    [
+     "window_text",
+     "Window"
+    ],
+    [
+     "n_hit",
+     "Hits"
+    ],
+    [
+     "t_us",
+     "t"
+    ],
+    [
+     "fwhm_ns",
+     "FWHM, 11.7\u201388.3 % width"
+    ],
+    [
+     "R",
+     "R"
+    ],
+    [
+     "k_families",
+     "Families"
+    ]
+   ],
+   "station_footnote": "R here is t / (2 FWHM) with the percentile-width FWHM at the station, from the same declared window the View tab draws.",
+   "station_note": null,
+   "stations": [
+    {
+     "axis": "x",
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "n_hit": 6,
+     "n_total": 6,
+     "name": "mid",
+     "plane": "x=9.5 mm",
+     "pos_mm": 9.5,
+     "reason": "mixed masses \u2014 see the per-mass rows",
+     "window": {
+      "y": [
+       -2.0,
+       2.0
+      ],
+      "z": [
+       -2.0,
+       2.0
+      ]
+     },
+     "window_text": "y=[-2, 2], z=[-2, 2]"
+    },
+    {
+     "R": 1996.9265344019666,
+     "axis": "x",
+     "fwhm_ns": 0.515807747897945,
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "mz": 100.0,
+     "n_hit": 3,
+     "n_total": 3,
+     "name": "mid",
+     "plane": "x=9.5 mm",
+     "pos_mm": 9.5,
+     "species": "100 Da, 1+",
+     "t_us": 2.060060356855053,
+     "window": {
+      "y": [
+       -2.0,
+       2.0
+      ],
+      "z": [
+       -2.0,
+       2.0
+      ]
+     },
+     "window_text": "y=[-2, 2], z=[-2, 2]"
+    },
+    {
+     "R": 718.9421719751883,
+     "axis": "x",
+     "fwhm_ns": 2.0261319416303714,
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "mz": 200.0,
+     "n_hit": 3,
+     "n_total": 3,
+     "name": "mid",
+     "plane": "x=9.5 mm",
+     "pos_mm": 9.5,
+     "species": "200 Da, 1+",
+     "t_us": 2.9133433976480894,
+     "window": {
+      "y": [
+       -2.0,
+       2.0
+      ],
+      "z": [
+       -2.0,
+       2.0
+      ]
+     },
+     "window_text": "y=[-2, 2], z=[-2, 2]"
+    },
+    {
+     "axis": "x",
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "n_hit": 6,
+     "n_total": 6,
+     "name": "detector",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "reason": "mixed masses \u2014 see the per-mass rows",
+     "window": {
+      "y": [
+       -3.0,
+       3.0
+      ],
+      "z": [
+       -3.0,
+       3.0
+      ]
+     },
+     "window_text": "y=[-3, 3], z=[-3, 3]"
+    },
+    {
+     "R": 671.8271194196755,
+     "axis": "x",
+     "fwhm_ns": 3.284889975478933,
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "mz": 100.0,
+     "n_hit": 3,
+     "n_total": 3,
+     "name": "detector",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "species": "100 Da, 1+",
+     "t_us": 4.413756339673159,
+     "window": {
+      "y": [
+       -3.0,
+       3.0
+      ],
+      "z": [
+       -3.0,
+       3.0
+      ]
+     },
+     "window_text": "y=[-3, 3], z=[-3, 3]"
+    },
+    {
+     "R": 273.0523847901012,
+     "axis": "x",
+     "fwhm_ns": 11.429601297487046,
+     "k_families": [
+      0
+     ],
+     "kind": "detect",
+     "mz": 200.0,
+     "n_hit": 3,
+     "n_total": 3,
+     "name": "detector",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "species": "200 Da, 1+",
+     "t_us": 6.241759782957746,
+     "window": {
+      "y": [
+       -3.0,
+       3.0
+      ],
+      "z": [
+       -3.0,
+       3.0
+      ]
+     },
+     "window_text": "y=[-3, 3], z=[-3, 3]"
+    },
+    {
+     "axis": "x",
+     "k_families": [],
+     "kind": "detect",
+     "n_hit": 0,
+     "n_total": 6,
+     "name": "halo",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "reason": "no ion reached this station's window within t_max",
+     "window": {
+      "y": [
+       2.5,
+       3.5
+      ]
+     },
+     "window_text": "y=[2.5, 3.5]"
+    },
+    {
+     "axis": "x",
+     "k_families": [],
+     "kind": "detect",
+     "mz": 100.0,
+     "n_hit": 0,
+     "n_total": 3,
+     "name": "halo",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "reason": "no ion reached this station's window within t_max",
+     "species": "100 Da, 1+",
+     "window": {
+      "y": [
+       2.5,
+       3.5
+      ]
+     },
+     "window_text": "y=[2.5, 3.5]"
+    },
+    {
+     "axis": "x",
+     "k_families": [],
+     "kind": "detect",
+     "mz": 200.0,
+     "n_hit": 0,
+     "n_total": 3,
+     "name": "halo",
+     "plane": "x=19 mm",
+     "pos_mm": 19.0,
+     "reason": "no ion reached this station's window within t_max",
+     "species": "200 Da, 1+",
+     "window": {
+      "y": [
+       2.5,
+       3.5
+      ]
+     },
+     "window_text": "y=[2.5, 3.5]"
+    }
+   ],
+   "statistics_for": {
+    "label": "Statistics for",
+    "planes": "Planes",
+    "stations": "Stations"
+   },
+   "units": {
+    "R": "dimensionless (t / (2 FWHM))",
+    "centroid": "mm",
+    "div_mrad_p95": "mrad",
+    "div_mrad_rms": "mrad",
+    "end_spread": "mm: axis -> (mean, sigma), transmitted ions",
+    "fate_counts": "ions per fate code",
+    "fwhm_ns": "ns",
+    "impact_spread": "mm: axis -> (mean, sigma), fate-0 ions",
+    "ke_max": "eV",
+    "ke_mean": "eV",
+    "ke_min": "eV",
+    "ke_n": "ions",
+    "ke_sigma": "eV",
+    "mz": "Da (the ion's mass)",
+    "n": "ions",
+    "n_col_mean": "collisions per ion",
+    "n_hit": "ions",
+    "n_total": "ions",
+    "n_transmitted": "ions",
+    "normal_mean": "mm",
+    "normal_sigma": "mm",
+    "pos_mm": "mm",
+    "r_end_mean": "mm",
+    "r_end_sigma": "mm",
+    "r_mean": "mm",
+    "r_p95": "mm",
+    "r_rms": "mm",
+    "resolving_power": "dimensionless (t / (2 FWHM))",
+    "sigma": "mm",
+    "t_us": "us",
+    "tof_R": "dimensionless (t / (2 FWHM))",
+    "tof_fwhm": "us",
+    "tof_mean": "us",
+    "tof_n": "ions",
+    "tof_sigma": "us",
+    "transmission": "fraction of all ions (0 to 1)",
+    "v_norm_mean": "mm/us",
+    "v_norm_sigma": "mm/us",
+    "v_perp_mean": "mm/us",
+    "v_perp_rms": "mm/us",
+    "v_perp_sigma": "mm/us",
+    "window": "mm",
+    "window_text": "mm"
+   }
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 3
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "analyzed since the last flight",
+     "status": "fresh"
+    },
+    "fly": {
+     "reason": "flown with the deck as it stands",
+     "status": "fresh"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "9a11eb79cddd1b5aca8df961df5cc25309dc6fe4fc9b8f448713f58e3104a64b",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

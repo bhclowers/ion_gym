@@ -1,0 +1,18 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "subject": "assembly"
+   },
+   "name": "view.field"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.field",
+  "kind": "refused",
+  "message": "view.field: the whole assembly draws no field: each stage's field is its own and is never joined across a seam; Show one stage to draw its field",
+  "ok": false
+ }
+}

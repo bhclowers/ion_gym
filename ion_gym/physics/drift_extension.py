@@ -36,9 +36,10 @@ WHAT IT DELIBERATELY DOES NOT DO: extend to t_max for its own sake.
 The extension honors DECLARATIONS. With a reachable enabled bound the
 drift ends exactly ON the bound plane (kind becomes 3 -- and note this
 endpoint is exact, where the kernel's own bound crossing overshoots by
-up to one step). A TERMINATING station on the ray -- an impact_plane
-crossed outside its window, a detect+splat patch crossed inside it --
-ends the drift ON that plane with its fate (5 / 6), nearest first and
+up to one step). A TERMINATING station on the ray -- an aperture_plate
+crossed outside its opening, a detect+splat patch or an impact_plane
+crossed inside its window -- ends the drift ON that plane with its fate
+(5 / 6 / 7), nearest first and
 ahead of any bound, exactly as the kernels treat it inside the domain
 (stations.station_terminates holds the window rule). With only
 pass stations declared, the drift ends at the
@@ -82,7 +83,7 @@ _CHANNEL_RULES = {
 }
 
 
-def edge_field_max(components, axis, side, inset=0):
+def edge_field_max(components, axis, side):
     """Conservative max |E| (V/mm) over one boundary face of a solved
     field pack.
 
@@ -90,12 +91,10 @@ def edge_field_max(components, axis, side, inset=0):
     of (array, weight) pairs whose worst-case magnitude is
     sum(|weight * array|) -- the drive-channel bound. `axis` 0/1(/2)
     selects the array axis of the face, `side` "lo"/"hi" the face.
-    `inset` reads that many node rows inside the face: the planar
-    gradient (build_planar._grad2d) computes interior nodes only and
-    leaves the boundary row exactly zero, so a planar face read at
-    inset 0 always measured 0 and the hot-edge guard could never fire
-    (measured: an RF quad reads 0 on row 0 and up to 29 V/mm on
-    row 1). Returns the max over face nodes of the component-wise norm.
+    The face is read on its own boundary row on every route: the
+    gradients carry the field along an open edge there, and its normal
+    component is 0 (the even reflection the solvers apply).
+    Returns the max over face nodes of the component-wise norm.
     """
     acc = None
     for comp in components:
@@ -103,7 +102,7 @@ def edge_field_max(components, axis, side, inset=0):
         for arr, w in comp:
             a = np.asarray(arr, float)
             sl = [slice(None)] * a.ndim
-            sl[axis] = int(inset) if side == "lo" else -1 - int(inset)
+            sl[axis] = 0 if side == "lo" else -1
             face = np.abs(float(w) * a[tuple(sl)])
             mag = face if mag is None else mag + face
         if mag is None:
@@ -199,8 +198,9 @@ def extend_ballistic(traj, col_names, kind, spec, *,
             tb, bface = dt, k
     st_dts = []
     # TERMINATING stations on the ray (the station contract): an
-    # impact_plane crossed outside its window, or a detect+splat patch
-    # crossed inside it, ENDS the drift on that plane with its fate, as
+    # aperture_plate crossed outside its opening, or a detect+splat patch
+    # or an impact_plane crossed inside its window, ENDS the drift on that
+    # plane with its fate, as
     # the kernels do inside the domain -- a wall downstream of the solved
     # domain used to be drifted straight through.
     from ion_gym.physics.stations import station_terminates
@@ -334,17 +334,19 @@ def pack_edge_fields(fields):
         cy = [(fields["EyA"], 1.0)] + [(fields["EyK"][k], w[k])
                                        for k in range(fields["EyK"].shape[0])]
         # planar basis arrays are V/m (build_planar's own hook converts
-        # the same way), and their boundary row is zero by construction,
-        # so the face is read one row in (edge_field_max's `inset`)
-        return {f"{ax}_{s}": 1e-3 * edge_field_max([cx, cy], i, s, inset=1)
+        # the same way)
+        return {f"{ax}_{s}": 1e-3 * edge_field_max([cx, cy], i, s)
                 for i, ax in enumerate("xy") for s in ("lo", "hi")}
     if route == "rz":
+        # every drive channel at its worst-case gain, as planar above:
+        # |w| <= 1 for sin/square, max|table| for a table channel
+        tv = np.asarray(fields["tab_v"], float)
+        tmax = float(np.max(np.abs(tv))) if tv.size else 1.0
+        w = [(tmax if int(k) in (3, 4) else 1.0) for k in fields["ch_kind"]]
         cz = ([(fields["EzA"], 1.0)]
-              + [(fields["EzK"][k], 1.0) for k in range(fields["EzK"].shape[0])]
-              + [(fields["EzG"], 1.0)])
+              + [(fields["EzK"][k], w[k]) for k in range(fields["EzK"].shape[0])])
         cu = ([(fields["EuA"], 1.0)]
-              + [(fields["EuK"][k], 1.0) for k in range(fields["EuK"].shape[0])]
-              + [(fields["EuG"], 1.0)])
+              + [(fields["EuK"][k], w[k]) for k in range(fields["EuK"].shape[0])])
         # V/m, as build_rz's own hook converts
         return {"x_lo": 1e-3 * edge_field_max([cz, cu], 0, "lo"),
                 "x_hi": 1e-3 * edge_field_max([cz, cu], 0, "hi"),

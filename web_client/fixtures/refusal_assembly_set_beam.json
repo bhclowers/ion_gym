@@ -1,0 +1,49 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "axis": "x",
+    "axis_sign": 1.0,
+    "n": 2000,
+    "planes": {
+     "y": {
+      "divergence_mrad": 12.0,
+      "focus_mm": 0.0,
+      "size_mm": 0.5
+     },
+     "z": {
+      "divergence_mrad": 8.0,
+      "focus_mm": 5.0,
+      "size_mm": 0.5
+     }
+    },
+    "position_format": "beam_envelope",
+    "scalars": {
+     "ke_ev": {
+      "kind": "gaussian",
+      "mean": 10.0,
+      "sigma": 0.5
+     },
+     "tob_us": {
+      "kind": "single",
+      "value": 0.0
+     },
+     "x_mm": {
+      "kind": "single",
+      "value": 1.0
+     }
+    },
+    "velocity_format": "beam_envelope"
+   },
+   "name": "assembly.set_beam"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.set_beam",
+  "kind": "refused",
+  "message": "assembly.set_beam: mz: the assembly declares no ion mass (beam.mz), and a beam cannot be generated without one: energy, speed and temperature all convert through mass. Set beam.mz in the JSON.",
+  "ok": false
+ }
+}

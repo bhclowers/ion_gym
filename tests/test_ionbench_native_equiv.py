@@ -28,6 +28,11 @@ the retired gate's PASS — recorded, fixture deleted.
 
 Run: python tests/test_ionbench_native_equiv.py   (~1-3 min incl JIT)
 """
+# Read by the pytest bridge: a kernel-equivalence benchmark (machine-
+# precision TOF, impact and KE bars, and a speed ratio), so it runs with
+# the slow tier.
+GATE_MARKS = ("slow",)
+
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 import time
 

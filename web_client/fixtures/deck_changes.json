@@ -1,0 +1,147 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "deck.changes"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.changes",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "base": {
+    "how": "loaded",
+    "name": "toy r-z lens",
+    "path": "<toy_decks>/rz.json"
+   },
+   "commands": [
+    {
+     "args": {
+      "n_ions": 3
+     },
+     "command": "source.set",
+     "namespace": "source",
+     "parts": [
+      {
+       "after": 3,
+       "before": 2,
+       "label": "Num Ions",
+       "text": "Num Ions 2 \u2192 3"
+      }
+     ]
+    },
+    {
+     "args": {
+      "seed": 7
+     },
+     "command": "source.set_seed",
+     "namespace": "source",
+     "parts": [
+      {
+       "after": 7,
+       "before": null,
+       "label": "Seed",
+       "text": "Seed none \u2192 7"
+      }
+     ]
+    }
+   ],
+   "n_changes": 2,
+   "other": [],
+   "refused": [],
+   "reproduces": true,
+   "save_default": {
+    "exists": false,
+    "folder": "<repo>/outputs",
+    "name": "rz.json",
+    "path": "<repo>/outputs/rz.json",
+    "plan": null,
+    "why": "the deck's folder <toy_decks> is not an allowed folder: the outputs folder instead"
+   },
+   "save_text_default": {
+    "exists": false,
+    "folder": "<repo>/outputs",
+    "name": "rz_edited.json",
+    "path": "<repo>/outputs/rz_edited.json",
+    "why": "the deck's folder <toy_decks> is not an allowed folder: the outputs folder instead"
+   },
+   "why": null
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "c46317bd6011d9f7f425f8cc9e7aa950d2ab1d67ccf907071c40523f431bf8be",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

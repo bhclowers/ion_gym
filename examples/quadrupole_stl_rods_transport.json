@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "name": "quadrupole (STL rods, axial transport)",
- "notes": "Four-rod RF quadrupole (STL rod meshes), flown as a 2-D cross-section with axial transport. Two masses are flown together: the stable m/z stays bounded while the unstable m/z grows and strikes a rod \u2014 the Mathieu stable/unstable demonstration in one flight. The rod meshes are pristine origin-centred CAD exports; their placement in the solve domain is declared in geometry.frame_offset_mm and applied at mesh ingest, so re-exporting the rods from CAD is safe.",
+ "notes": "Four-rod RF quadrupole from STL rod meshes, a 2-D cross-section with axial transport.\nFour-rod RF quadrupole (STL rod meshes), flown as a 2-D cross-section with axial transport. Two masses are flown together: the stable m/z stays bounded while the unstable m/z grows and strikes a rod \u2014 the Mathieu stable/unstable demonstration in one flight. The rod meshes are pristine origin-centered CAD exports; their placement in the solve domain is declared in geometry.frame_offset_mm and applied at mesh ingest, so re-exporting the rods from CAD is safe.",
  "geometry": {
   "width_mm": 27.8,
   "height_mm": 27.8,

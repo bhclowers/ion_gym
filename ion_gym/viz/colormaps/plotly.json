@@ -1,0 +1,83 @@
+{
+ "id": "plotly",
+ "label": "Plotly",
+ "kind": "categorical",
+ "menus": {
+  "fills": {
+   "order": 3
+  }
+ },
+ "source": {
+  "name": "Plotly",
+  "author": "Plotly Technologies Inc.",
+  "license": "MIT License",
+  "library": "plotly"
+ },
+ "about": "plotly's default qualitative set",
+ "versions": {
+  "light": {
+   "fills": [
+    "#ef553b",
+    "#00cc96",
+    "#ab63fa",
+    "#ffa15a",
+    "#ff6692",
+    "#b6e880",
+    "#ff97ff"
+   ]
+  },
+  "dark": {
+   "fills": [
+    "#ef553b",
+    "#00cc96",
+    "#ab63fa",
+    "#ffa15a",
+    "#ff6692",
+    "#b6e880",
+    "#ff97ff"
+   ]
+  },
+  "slate": {
+   "fills": [
+    "#ef553b",
+    "#00cc96",
+    "#ab63fa",
+    "#ffa15a",
+    "#ff6692",
+    "#b6e880",
+    "#ff97ff"
+   ]
+  },
+  "paper": {
+   "fills": [
+    "#ef553b",
+    "#00cc96",
+    "#ab63fa",
+    "#ffa15a",
+    "#ff6692",
+    "#b6e880",
+    "#ff97ff"
+   ]
+  }
+ },
+ "left_out": [
+  "#636efa",
+  "#19d3f3"
+ ],
+ "stated_misses": {
+  "light": {
+   "contrast": "5 under 3:1 on the Light surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 11.8 from Sand, warned in the note for the neutral chosen"
+  },
+  "dark": {
+   "neutral": "ΔE 11.5 from Sand, warned in the note for the neutral chosen"
+  },
+  "slate": {
+   "neutral": "ΔE 11.5 from Sand, warned in the note for the neutral chosen"
+  },
+  "paper": {
+   "contrast": "5 under 3:1 on the Paper surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 11.8 from Sand, warned in the note for the neutral chosen"
+  }
+ }
+}

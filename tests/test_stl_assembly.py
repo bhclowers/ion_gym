@@ -15,6 +15,11 @@ pairing A+C / B+D = the 1+3 / 2+4 convention). Asserts, untouched:
     measured from the assembly itself — which also settled the r0
     question at ~the user's stated 3.84).
 """
+# Read by the pytest bridge: quadrupole field numbers (antisymmetry,
+# cos(2 theta) purity, A2 against hyperbolic) on the real assembly meshes,
+# so it runs with the slow tier.
+GATE_MARKS = ("slow",)
+
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 import glob
 import sys

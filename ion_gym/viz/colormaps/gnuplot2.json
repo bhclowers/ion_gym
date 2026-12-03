@@ -1,0 +1,205 @@
+{
+ "id": "gnuplot2",
+ "label": "gnuplot2",
+ "kind": "sequential",
+ "menus": {
+  "magnitude": {
+   "order": 101
+  }
+ },
+ "source": {
+  "name": "gnuplot2",
+  "author": "Matplotlib Development Team",
+  "license": "Matplotlib License",
+  "library": "matplotlib"
+ },
+ "imported": {
+  "file": "matplotlib/gnuplot2",
+  "project": "matplotlib"
+ },
+ "versions": {
+  "light": {
+   "stops": [
+    "#000000",
+    "#000049",
+    "#000093",
+    "#0000dc",
+    "#1e00ff",
+    "#5800ff",
+    "#9106f9",
+    "#ca2bd4",
+    "#ff50af",
+    "#ff748b",
+    "#ff9966"
+   ]
+  },
+  "dark": {
+   "stops": [
+    "#0100fe",
+    "#3c00ff",
+    "#7800ff",
+    "#b31ce3",
+    "#ef42bd",
+    "#ff6996",
+    "#ff8f70",
+    "#ffb54a",
+    "#ffdb24",
+    "#ffff10",
+    "#ffffff"
+   ]
+  },
+  "bugaloo": {
+   "stops": [
+    "#0000e0",
+    "#2600ff",
+    "#6400ff",
+    "#a311ee",
+    "#e139c6",
+    "#ff619e",
+    "#ff8976",
+    "#ffb04f",
+    "#ffd827",
+    "#ffff06",
+    "#ffffff"
+   ]
+  },
+  "slate": {
+   "stops": [
+    "#5800ff",
+    "#8b02fd",
+    "#be23dc",
+    "#f143bc",
+    "#ff649b",
+    "#ff857a",
+    "#ffa55a",
+    "#ffc639",
+    "#ffe718",
+    "#ffff33",
+    "#ffffff"
+   ]
+  },
+  "blueprint": {
+   "stops": [
+    "#6800ff",
+    "#990bf4",
+    "#ca2bd4",
+    "#fc4ab5",
+    "#ff6a95",
+    "#ff8a75",
+    "#ffa956",
+    "#ffc936",
+    "#ffe916",
+    "#ffff39",
+    "#ffffff"
+   ]
+  },
+  "paper": {
+   "stops": [
+    "#000000",
+    "#000048",
+    "#000091",
+    "#0000d9",
+    "#1b00ff",
+    "#5400ff",
+    "#8c03fc",
+    "#c527d8",
+    "#fd4bb4",
+    "#ff708f",
+    "#ff946b"
+   ]
+  }
+ },
+ "density": {
+  "light": {
+   "stops": [
+    "#ff9966",
+    "#ff748b",
+    "#ff50af",
+    "#ca2bd4",
+    "#9106f9",
+    "#5800ff",
+    "#1e00ff",
+    "#0000dc",
+    "#000093",
+    "#000049",
+    "#000000"
+   ]
+  },
+  "dark": {
+   "stops": [
+    "#0100fe",
+    "#3c00ff",
+    "#7800ff",
+    "#b31ce3",
+    "#ef42bd",
+    "#ff6996",
+    "#ff8f70",
+    "#ffb54a",
+    "#ffdb24",
+    "#ffff10",
+    "#ffffff"
+   ]
+  },
+  "bugaloo": {
+   "stops": [
+    "#0000e0",
+    "#2600ff",
+    "#6400ff",
+    "#a311ee",
+    "#e139c6",
+    "#ff619e",
+    "#ff8976",
+    "#ffb04f",
+    "#ffd827",
+    "#ffff06",
+    "#ffffff"
+   ]
+  },
+  "slate": {
+   "stops": [
+    "#5800ff",
+    "#8b02fd",
+    "#be23dc",
+    "#f143bc",
+    "#ff649b",
+    "#ff857a",
+    "#ffa55a",
+    "#ffc639",
+    "#ffe718",
+    "#ffff33",
+    "#ffffff"
+   ]
+  },
+  "blueprint": {
+   "stops": [
+    "#6800ff",
+    "#990bf4",
+    "#ca2bd4",
+    "#fc4ab5",
+    "#ff6a95",
+    "#ff8a75",
+    "#ffa956",
+    "#ffc936",
+    "#ffe916",
+    "#ffff39",
+    "#ffffff"
+   ]
+  },
+  "paper": {
+   "stops": [
+    "#ff946b",
+    "#ff708f",
+    "#fd4bb4",
+    "#c527d8",
+    "#8c03fc",
+    "#5400ff",
+    "#1b00ff",
+    "#0000d9",
+    "#000091",
+    "#000048",
+    "#000000"
+   ]
+  }
+ },
+ "blurb": "trimmed per theme so its low end shows"
+}

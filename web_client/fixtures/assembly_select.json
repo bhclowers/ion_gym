@@ -1,0 +1,141 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "stage": "lens2"
+   },
+   "name": "assembly.select"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.select",
+  "history_length": 4,
+  "ok": true,
+  "result": {
+   "editing": "lens2",
+   "was": "stack"
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": "stack",
+    "edited": false,
+    "editing": "lens2",
+    "flight": "toy gas stack (2-stage variant) [00:00:00]",
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant)",
+    "pipeline": {
+     "analyze": {
+      "reason": "the flight's Handoff counts (Analyze \u203a Handoff)",
+      "status": "fresh"
+     },
+     "fly": {
+      "reason": "the assembly flown as it stands",
+      "status": "fresh"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": true,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 4,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

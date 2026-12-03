@@ -31,6 +31,7 @@ import numpy as np
 
 import json
 import math
+import numbers
 import os
 import platform
 import threading
@@ -63,19 +64,32 @@ MG_NODES_PER_S = 2.2e5   # [measured, then re-measured
 #   * every LU factorisation (solver2d.laplace_factor) and every
 #     multigrid basis (multigrid3d.solve_bases_mg) records its node
 #     count and seconds -- the solves the user runs anyway;
-#   * the quote scales the record NEAREST in size;
+#   * the quote scales each of the SOLVE_RATES_NEAR records nearest in
+#     size to the grid and takes their median (one record's timing swings
+#     several-fold from run to run); when even the nearest record is more
+#     than SOLVE_RATES_FAR times smaller than the grid, the quote also
+#     states a range, the spread of those records scaled up;
 #   * LU has a sub-second PROBE (LU_PROBE_SIDES) run on the first LU
 #     quote with no record; multigrid cannot be probed honestly (its
 #     smallest solve is >1 s and does not predict a large one), so until
 #     a multigrid solve is recorded the quote uses MG_NODES_PER_S and
 #     says it is not yet calibrated.
 # Records live in cache_root()/SOLVE_RATES_FILE, keyed by machine, so a
-# cache folder shared between machines keeps each machine's own rates.
+# cache folder shared between machines keeps each machine's own rates. A
+# process holds them per file: one that first quoted under another cache
+# root (a test's) once wrote that root's records over the real file's.
+# Every write MERGES: the file is read again and its records joined with
+# the ones this process measured since its last write, so two processes on
+# one cache (a web server and a capture) keep each other's records, and a
+# record one of them trimmed is not brought back by the other.
 SOLVER_OF_ROUTE = {"planar": "lu", "rz": "lu", "stl2d": "mg",
                    "stl3d": "mg", "shapes3d": "mg", "scene3d": "mg"}
 SOLVE_RATES_FILE = "solve_rates.json"
 SOLVE_RATES_KEEP = 200        # most recent records kept per solver
 SOLVE_RATES_MIN_NODES = 10_000  # smaller solves are timer noise
+SOLVE_RATES_NEAR = 3          # records the quote takes the median of
+SOLVE_RATES_FAR = 10.0        # nearest record this many times smaller than
+                              # the grid: the quote states a range
 # Scaling exponents (up, down) from the nearest record to the quoted N:
 # t = t_rec * (N / N_rec) ** exp, `up` when N > N_rec. Each pair rounds
 # toward LONG: up uses the steepest local slope measured, down the
@@ -88,7 +102,17 @@ MG_BASIS_EXP = (1.0, 0.5)
 LU_PROBE_SIDES = (150, 250, 350)   # square toy grids; ~0.5 s in all
 
 _RATES_LOCK = threading.Lock()
-_RATES = None                 # this machine's records, loaded lazily
+# this machine's records, loaded lazily, by rates file: cache_root() is
+# resolved at call time, so one process can quote under two roots (a test
+# or tool sets ION_GYM_CACHE), and records read from one root must never
+# be written over another's
+_RATES = {}
+# records this process measured that the rates file at a path has not
+# taken yet (a write that failed keeps them for the next), by rates file
+# and solver: the only records a write adds to the file's. A record this
+# process loaded or wrote that the file no longer holds was trimmed by
+# another process's write, and stays trimmed.
+_PENDING = {}
 _RATES_WRITE_WARNED = False
 
 
@@ -101,35 +125,85 @@ def _rates_path():
     return os.path.join(str(cache_root()), SOLVE_RATES_FILE)
 
 
-def _load_rates():
-    """This machine's records, {"lu": [...], "mg": [...]}. A missing file
+def _load_rates(path=None):
+    """This machine's records in the rates file at `path` (default: the
+    current cache root's), {"lu": [...], "mg": [...]}. A missing file
     is no records; an unreadable one is announced and then ignored --
     rates are an estimate input, never physics."""
-    global _RATES
-    if _RATES is None:
-        _RATES = {"lu": [], "mg": []}
-        path = _rates_path()
+    path = _rates_path() if path is None else path
+    if path not in _RATES:
+        recs = {"lu": [], "mg": []}
         if os.path.exists(path):
             try:
                 with open(path, encoding="utf-8") as f:
                     mine = json.load(f).get(_machine_key(), {})
-                for s in _RATES:
-                    _RATES[s] = list(mine.get(s, []))
+                for s in recs:
+                    recs[s] = list(mine.get(s, []))
             except (OSError, ValueError, AttributeError) as e:
                 print(f"[sizing] solve-rate records at {path} unreadable "
                       f"({e}); quoting as if this machine had none")
-    return _RATES
+        _RATES[path] = recs
+    return _RATES[path]
 
 
-def _store_rates():
-    """Atomic rewrite of this machine's section. A failure is announced
-    once per process and the records stay in memory: a cost estimate
-    must never fail a solve."""
+def _pending(path):
+    return _PENDING.setdefault(path, {"lu": [], "mg": []})
+
+
+def _when_key(r):
+    """A record's time as it sorts: its own "when" ("%Y-%m-%d %H:%M", the
+    form record_solve writes, which sorts as text in time order). A
+    record whose "when" is not in that form has no time to place it by
+    and sorts as the oldest, so it is the first trimmed."""
+    w = r.get("when") if isinstance(r, dict) else None
+    try:
+        time.strptime(w, "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return ""
+    return w
+
+
+def _merged_records(on_file, new):
+    """One solver's records: the file's, and `new` (this process's records
+    the file has not taken yet, _PENDING), each identical record once, in
+    the order of their own times (_when_key; records of one time keep
+    the file's order, then this process's), the most recent
+    SOLVE_RATES_KEEP kept. Another process's records written since this
+    one loaded the file are kept; a record the file has dropped is not
+    brought back, since only `new` is added to it."""
+    out, seen = [], set()
+    for r in list(on_file) + list(new):
+        key = json.dumps(r, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    out.sort(key=_when_key)
+    return out[-SOLVE_RATES_KEEP:]
+
+
+def _store_rates(path=None):
+    """Atomic rewrite of this machine's section of the rates file at
+    `path` (default: the current cache root's): the records on file now,
+    read again, merged with the records this process measured that the
+    file has not taken (_PENDING; _merged_records), which this process
+    then holds too, so a record another process trimmed stays trimmed.
+    When the file holds no readable section for this machine (no file,
+    an unreadable one), this process's records are written as it holds
+    them. A failure is announced once per process and the records stay
+    in memory, the new ones still pending: a cost estimate must never
+    fail a solve."""
     global _RATES_WRITE_WARNED
-    path = _rates_path()
+    path = _rates_path() if path is None else path
+    mine = _load_rates(path)
+    new = _pending(path)
     try:
         allm = {}
-        if os.path.exists(path):
+        # whether the file holds this machine's section in a form that can
+        # be read (a file with no section for it holds an empty one); when
+        # it does not, nothing tells a record another process trimmed from
+        # one this process holds
+        readable = os.path.exists(path)
+        if readable:
             try:
                 with open(path, encoding="utf-8") as f:
                     allm = json.load(f)
@@ -137,18 +211,36 @@ def _store_rates():
                 print(f"[sizing] solve-rate records at {path} unreadable "
                       f"({type(e).__name__}: {e}); rewriting it with this "
                       f"machine's records only (other machines' are lost)")
-                allm = {}
+                allm, readable = {}, False
         if not isinstance(allm, dict):
             print(f"[sizing] solve-rate records at {path} are not a "
                   f"mapping ({type(allm).__name__}); rewriting it with this "
                   f"machine's records only")
-            allm = {}
-        allm[_machine_key()] = _RATES
+            allm, readable = {}, False
+        on_file = allm.get(_machine_key(), {})
+        if not isinstance(on_file, dict):
+            print(f"[sizing] this machine's solve-rate records at {path} "
+                  f"are not a mapping ({type(on_file).__name__}); rewriting "
+                  f"them with this process's records only")
+            on_file, readable = {}, False
+        for s in mine:
+            had = on_file.get(s, []) if readable else None
+            if had is not None and not isinstance(had, list):
+                print(f"[sizing] this machine's {s!r} solve-rate records at "
+                      f"{path} are not a list ({type(had).__name__}); "
+                      f"rewriting them with this process's records only")
+                had = None
+            mine[s][:] = (_merged_records(mine[s], []) if had is None
+                          else _merged_records(had, new[s]))
+        allm[_machine_key()] = mine
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(allm, f, indent=1)
         os.replace(tmp, path)
+        # the file has taken them
+        for s in new:
+            new[s].clear()
     except OSError as e:
         if not _RATES_WRITE_WARNED:
             print(f"[sizing] solve-rate record not saved ({e}); this "
@@ -173,10 +265,12 @@ def record_solve(solver, n_nodes, **seconds):
     rec = {"n": n, "when": time.strftime("%Y-%m-%d %H:%M")}
     rec.update({k: float(v) for k, v in seconds.items()})
     with _RATES_LOCK:
-        recs = _load_rates()[solver]
+        path = _rates_path()
+        recs = _load_rates(path)[solver]
         recs.append(rec)
         del recs[:-SOLVE_RATES_KEEP]
-        _store_rates()
+        _pending(path)[solver].append(rec)
+        _store_rates(path)
 
 
 def lu_probe():
@@ -198,19 +292,52 @@ def _scale(t, n, n_rec, exps):
     return t * (n / n_rec) ** (up if n > n_rec else down)
 
 
-def _nearest(recs, n):
-    """Record nearest to n in log size; the most recent wins a tie."""
-    best = None
-    for r in recs:
-        d = abs(math.log(n / r["n"]))
-        if best is None or d <= best[0]:
-            best = (d, r)
-    return best[1]
+def _nearest(recs, n, k=SOLVE_RATES_NEAR):
+    """The (up to) k records nearest to n in log size, nearest first, each
+    with its place in recs (records are appended as they are measured, so
+    a later place is a more recent record); of two at one distance the
+    more recent comes first."""
+    order = sorted(range(len(recs)),
+                   key=lambda i: (abs(math.log(n / recs[i]["n"])), -i))
+    return [(i, recs[i]) for i in order[:k]]
+
+
+def _quote(recs, n, scaled):
+    """(seconds, (low, high) or None, provenance clause) for n nodes from
+    `recs`: the median over the records nearest n (_nearest) of each one's
+    time scaled to n, `scaled(record)`. When even the nearest record is more
+    than SOLVE_RATES_FAR times smaller than the grid, the spread of those
+    scaled times is the range, stated in the clause (two or more records
+    whose times differ are needed for one; the clause says so if not)."""
+    near = _nearest(recs, n)
+    times = sorted(scaled(r) for _i, r in near)
+    t = float(np.median(times))
+    first = near[0][1]
+    if len(near) == 1:
+        clause = f"scaled from this machine's {first['n']:,}-node solve"
+    else:
+        lo, hi = (min(r["n"] for _i, r in near),
+                  max(r["n"] for _i, r in near))
+        sizes = f"{lo:,}" if lo == hi else f"{lo:,} to {hi:,}"
+        clause = (f"the median of this machine's {len(near)} solves nearest "
+                  f"in size, scaled ({sizes} nodes)")
+    far = n / first["n"]
+    if far <= SOLVE_RATES_FAR:
+        return t, None, clause
+    if len(near) >= 2 and times[0] < times[-1]:
+        return t, (times[0], times[-1]), (
+            f"{clause}; the nearest is {far:,.0f}× smaller than this grid, "
+            f"so the estimate is a range: their spread, scaled up")
+    return t, None, (
+        f"{clause}; the nearest is {far:,.0f}× smaller than this grid, and "
+        f"a range needs two or more solves whose times differ")
 
 
 def solve_seconds(solver, n_solved, n_electrodes):
-    """(seconds, provenance line) to solve n_electrodes bases on
-    n_solved nodes with this solver, on THIS machine."""
+    """(seconds, provenance line, range) to solve n_electrodes bases on
+    n_solved nodes with this solver, on THIS machine. range is (low,
+    high) seconds when the records are far smaller than the grid (_quote),
+    else None."""
     n = max(float(n_solved), 1.0)
     k = int(n_electrodes)
     if solver == "lu":
@@ -221,12 +348,11 @@ def solve_seconds(solver, n_solved, n_electrodes):
                   "a sub-second probe once")
             lu_probe()
         with _RATES_LOCK:
-            r = _nearest(_load_rates()["lu"], n)
-        t = (_scale(r["factor_s"], n, r["n"], LU_FACTOR_EXP)
-             + k * _scale(r["back_s"], n, r["n"], LU_BACK_EXP))
-        return t, (f"LU: one factorisation + {k} back-solve(s), scaled "
-                   f"from this machine's {r['n']:,}-node solve "
-                   f"({r['when']})")
+            recs = list(_load_rates()["lu"])
+        t, rng, clause = _quote(recs, n, lambda r: (
+            _scale(r["factor_s"], n, r["n"], LU_FACTOR_EXP)
+            + k * _scale(r["back_s"], n, r["n"], LU_BACK_EXP)))
+        return t, f"LU: one factorization + {k} back-solve(s), {clause}", rng
     if solver == "mg":
         with _RATES_LOCK:
             recs = list(_load_rates()["mg"])
@@ -235,11 +361,10 @@ def solve_seconds(solver, n_solved, n_electrodes):
                 f"multigrid: NOT YET CALIBRATED on this machine -- "
                 f"default {MG_NODES_PER_S:.3g} nodes/s per basis, which "
                 f"can be several times short; the first 3-D solve here "
-                f"calibrates it")
-        r = _nearest(recs, n)
-        return k * _scale(r["basis_s"], n, r["n"], MG_BASIS_EXP), (
-            f"multigrid: {k} basis solve(s), scaled from this machine's "
-            f"{r['n']:,}-node solve ({r['when']})")
+                f"calibrates it"), None
+        t, rng, clause = _quote(recs, n, lambda r: (
+            k * _scale(r["basis_s"], n, r["n"], MG_BASIS_EXP)))
+        return t, f"multigrid: {k} basis solve(s), {clause}", rng
     raise ValueError(f"solve_seconds: unknown solver {solver!r}; known: "
                      f"'lu' (planar, r-z), 'mg' (stl2d and the 3-D routes)")
 
@@ -272,7 +397,14 @@ class SizingProposal:
     mirror_stored: str = ""
     solver: str = "mg"                # "lu" (planar, r-z) | "mg" (the rest)
     rate_note: str = ""               # where est_solve_s's rate came from
+    # (low, high) s when the records are far smaller than the grid
+    # (solve_seconds), else None
+    est_range_s: tuple | None = None
     warnings: List[str] = field(default_factory=list)
+    # information, not warnings: cost advice that holds for any deck (a
+    # symmetry fold not declared), which a front end shows in its
+    # information tone
+    notes: List[str] = field(default_factory=list)
     # field-build options (GeometrySpec.field_method / channel_dtype): they
     # change the COMPOSE cost and the channel memory, not the Laplace solve
     n_drive_channels: int = 0         # RF/time-domain groups + static DC
@@ -284,26 +416,44 @@ class SizingProposal:
         """Nodes actually solved, after the declared symmetry fold."""
         return int(self.n_voxels / (2 ** len(set(self.fold) & set("xyz"))))
 
-    def markdown(self) -> str:
+    def lines(self) -> List[dict]:
+        """The proposal as labeled lines, [{key, label, text}]: domain,
+        pitch, grid, fold and mirror (when declared), memory and est.
+        solve (with its range and where its rate came from). The one
+        wording of these lines: markdown() writes the same ones."""
         gb = 1024 ** 3
         d = self.domain_max - self.domain_min
-        L = [f"**domain:** {d[0]:.1f} × {d[1]:.1f} × {d[2]:.1f} mm",
-             f"**pitch:** {self.pitch:g} mm/gu",
-             f"**grid:** {self.dims[0]} × {self.dims[1]} × {self.dims[2]} "
-             f"= {self.n_voxels:,} nodes"]
+        L = [("domain", "Domain", f"{d[0]:.1f} × {d[1]:.1f} × {d[2]:.1f} mm"),
+             ("pitch", "Pitch", f"{self.pitch:g} mm/gu"),
+             ("grid", "Grid", f"{self.dims[0]} × {self.dims[1]} × "
+                              f"{self.dims[2]} = {self.n_voxels:,} nodes")]
         if self.fold:
-            L.append(f"**fold:** mirror {self.fold} → "
-                     f"{self.n_voxels_solved:,} nodes solved "
-                     f"({2 ** len(set(self.fold) & set('xyz'))}× reduction)")
+            L.append(("fold", "Fold",
+                      f"mirror {self.fold} → {self.n_voxels_solved:,} nodes "
+                      f"solved ({2 ** len(set(self.fold) & set('xyz'))}× "
+                      f"reduction)"))
         if self.mirror_stored:
-            L.append(f"**mirror:** {self.mirror_stored} declared — this grid "
-                     f"is already the reduced domain, solved as stored "
-                     f"(no further fold)")
-        L += [f"**memory:** bases {self.mem_bases_bytes / gb:.2f} GB "
-              f"({self.n_electrodes} × float32) + solver "
-              f"~{self.mem_solver_bytes / gb:.2f} GB",
-              f"**est. solve:** ~{fmt_time(self.est_solve_s)}"
-              + (f" ({self.rate_note})" if self.rate_note else "")]
+            L.append(("mirror", "Mirror",
+                      f"{self.mirror_stored} declared — this grid is already "
+                      f"the reduced domain, solved as stored (no further "
+                      f"fold)"))
+        L += [("memory", "Memory",
+               f"bases {self.mem_bases_bytes / gb:.2f} GB "
+               f"({self.n_electrodes} × float32) + solver "
+               f"~{self.mem_solver_bytes / gb:.2f} GB"),
+              ("est", "Est. solve",
+               # under a second the rounding would read "~0 s"
+               ("< 1 s" if self.est_solve_s < 1.0
+                else f"~{fmt_time(self.est_solve_s)}")
+               + (f" (range {fmt_time(self.est_range_s[0])} to "
+                  f"{fmt_time(self.est_range_s[1])})"
+                  if self.est_range_s else "")
+               + (f" ({self.rate_note})" if self.rate_note else ""))]
+        return [dict(key=k, label=lb, text=t) for k, lb, t in L]
+
+    def markdown(self) -> str:
+        gb = 1024 ** 3
+        L = [f"**{ln['label'].lower()}:** {ln['text']}" for ln in self.lines()]
         if self.n_drive_channels:
             it = np.dtype(self.channel_dtype).itemsize
             mem_ch = 3 * self.n_drive_channels * self.n_voxels * it
@@ -323,6 +473,8 @@ class SizingProposal:
                      f"{self.min_feature_mm:g} mm = **{c:.1f} cells**")
         for w in self.warnings:
             L.append(f"⚠️ {w}")
+        for n in self.notes:
+            L.append(f"**note:** {n}")
         return "\n\n".join(L)
 
 
@@ -332,6 +484,37 @@ def fmt_time(s):
     if s < 5400:
         return f"{s / 60:.1f} min"
     return f"{s / 3600:.1f} h"
+
+
+# The units check: ion_gym reads every length in mm, so a geometry whose
+# boxes together span less than UNITS_LOW_MM or more than UNITS_HIGH_MM
+# is named as possibly authored in other units. A named check for every
+# deck and mesh set, never a guess at the units or a rescale.
+UNITS_LOW_MM = 1.0
+UNITS_HIGH_MM = 2000.0
+# a declared smallest feature narrower than this many cells at the pitch is
+# a sizing warning (measured: notebook V01 case E, within 10% at about 6)
+MIN_FEATURE_CELLS = 6.0
+
+
+def aabb_span_mm(aabb_min: Sequence, aabb_max: Sequence) -> float:
+    """The longest side of the union of (N, 3) boxes (mm): what the
+    geometry itself spans, with no margin."""
+    lo = np.min(np.atleast_2d(np.asarray(aabb_min, float)), axis=0)
+    hi = np.max(np.atleast_2d(np.asarray(aabb_max, float)), axis=0)
+    return float(np.max(hi - lo))
+
+
+def units_warnings(span_mm: float) -> List[str]:
+    """The units check's warnings for a geometry spanning `span_mm` (its
+    longest side, aabb_span_mm): [] inside [UNITS_LOW_MM, UNITS_HIGH_MM]."""
+    span = float(span_mm)
+    if span < UNITS_LOW_MM:
+        return [f"total extent {span:.3g} mm — if authored in "
+                "meters/inches the units are wrong (ion_gym assumes mm)"]
+    if span > UNITS_HIGH_MM:
+        return [f"total extent {span:.0f} mm — check units"]
+    return []
 
 
 def propose_sizing_from_aabbs(aabb_min: Sequence, aabb_max: Sequence,
@@ -345,7 +528,9 @@ def propose_sizing_from_aabbs(aabb_min: Sequence, aabb_max: Sequence,
     STL upload or scene, which build 3-D) -- SOLVER_OF_ROUTE.
     fold: axes the SOLVE halves out of this domain (planar only).
     mirror_stored: axes declared mirror on a domain that is ALREADY the
-    reduced part (3-D routes, scenes) -- reported, not divided out."""
+    reduced part (3-D routes, scenes) -- reported, not divided out.
+    The units check (units_warnings) reads the boxes' own union
+    (aabb_span_mm), before the margin and the lattice snap."""
     lo = np.min(np.atleast_2d(aabb_min), axis=0) - margin_mm
     hi = np.max(np.atleast_2d(aabb_max), axis=0) + margin_mm
     p = float(pitch)
@@ -407,26 +592,34 @@ def propose_sizing_from_aabbs(aabb_min: Sequence, aabb_max: Sequence,
     # machine's measured rate (solve_seconds). It was one
     # multigrid constant for every route, which priced the 2-D LU
     # routes' cheap per-electrode back-solves as full solves.
-    est_s, rate_note = solve_seconds(solver, nsolved, n_electrodes)
+    est_s, rate_note, est_range = solve_seconds(solver, nsolved, n_electrodes)
 
-    warns = []
-    span = float(np.max(hi - lo))
-    if span < 1.0:
-        warns.append(f"total extent {span:.3g} mm — if authored in "
-                     "metres/inches the units are wrong (ion_gym assumes mm)")
-    if span > 2000.0:
-        warns.append(f"total extent {span:.0f} mm — check units")
-    if min_feature_mm and min_feature_mm / p < 3.0:
+    # the units check reads what the boxes themselves span, before the
+    # margin and the lattice snap: measured on the padded domain (as it
+    # was), the 2 mm margins of an STL upload kept every span above 4 mm,
+    # so a mesh exported in inches or meters never met the low bound
+    warns = units_warnings(aabb_span_mm(aabb_min, aabb_max))
+    # notebook V01 case E: a slit as deep as it is wide, against a fine
+    # reference, misses its own contribution to the potential by 20-29% at
+    # 2-3 cells and 11-13% at 4; about 6 cells (8 with its edges between
+    # nodes) brings it within 10%
+    if min_feature_mm and min_feature_mm / p < MIN_FEATURE_CELLS:
         warns.append(
             f"the smallest declared feature ({min_feature_mm:g} mm) is only "
             f"{min_feature_mm / p:.1f} cells at this pitch — it will be "
-            f"smeared. Below ~3 cells the field through it is not resolved.")
+            f"smeared. Notebook V01 measures a slit 2 to 3 cells across "
+            f"20–29% off and 4 cells 11–13% off; about "
+            f"{MIN_FEATURE_CELLS:g} cells (8 with its edges between nodes) "
+            f"brings it within 10%.")
     if mem_b > 8 * 1024 ** 3:
         warns.append(f"bases need {mem_b / 1024**3:.1f} GB — consider a "
                      f"coarser pitch, a declared symmetry fold, or fewer "
                      f"conductors")
+    # cost advice, not a warning: nothing is wrong with a deck that declares
+    # no fold, and most geometries have no mirror plane to declare
+    notes = []
     if not fold and not mirror_stored:
-        warns.append("no symmetry fold declared — if the geometry has a "
+        notes.append("no symmetry fold declared — if the geometry has a "
                      "mirror plane, declaring it (and letting the solver "
                      "VERIFY it) halves the cost per plane")
 
@@ -435,7 +628,9 @@ def propose_sizing_from_aabbs(aabb_min: Sequence, aabb_max: Sequence,
                           mem_bases_bytes=mem_b, mem_solver_bytes=mem_s,
                           est_solve_s=est_s, fold=fold,
                           min_feature_mm=min_feature_mm, warnings=warns,
+                          notes=notes,
                           solver=solver, rate_note=rate_note,
+                          est_range_s=est_range,
                           mirror_stored="".join(
                               c for c in mirror_stored if c in "xyz"))
 
@@ -623,6 +818,32 @@ def default_record_budget_gb():
     return int(round(ram * RECORD_REFUSE_FRACTION))
 
 
+def numba_threads_clause() -> str:
+    """How many threads numba's parallel kernels (the 3-D solver sweeps)
+    will use, and through which threading layer, as one clause. The
+    layer is only known once a parallel kernel has run, so before that
+    it is reported as the configured preference. A count of 1 on a
+    multi-core machine is the thing to notice: every 3-D basis solve
+    then runs on one core, whatever the worker count says."""
+    import numba
+    n = numba.get_num_threads()
+    layer = (numba.threading_layer() if _numba_layer_known()
+             else f"{numba.config.THREADING_LAYER} (preferred; fixed by "
+                  f"the first parallel kernel)")
+    return f"numba {n} thread(s), layer {layer}"
+
+
+def _numba_layer_known() -> bool:
+    """True once a parallel kernel has run and the threading layer is
+    fixed; numba.threading_layer() raises before that."""
+    import numba
+    try:
+        numba.threading_layer()
+    except ValueError:
+        return False
+    return True
+
+
 def resources_line(n_workers, budget_gb):
     """One printable line naming the throughput choices of a session:
     the worker-thread count against the machine's logical cores, and the
@@ -643,12 +864,46 @@ def resources_line(n_workers, budget_gb):
         cpu = (f"{n_workers} worker thread(s) of {cores} logical cores"
                if cores else f"{n_workers} worker thread(s), core count "
                              f"unavailable")
-    mem = (f"record budget {budget:.0f} GB declared" if budget is not None
+    cpu += f"; {numba_threads_clause()}"
+    mem = (f"record budget {budget:g} GB declared" if budget is not None
            else "record budget derived from the machine")
     mem += (f" of {ram:.0f} GB RAM" if ram else
             " (RAM unavailable, fixed fallback limits)")
     return (f"{cpu}; {mem}, warn at {warn_gb:.1f} GB, refuse at "
             f"{refuse_gb:.1f} GB")
+
+
+def check_record_budget_gb(budget_gb) -> float:
+    """A declared record budget as a float GB, or ValueError saying why it
+    is not one. It must be a positive, finite number: zero or less would
+    refuse every flight, and an infinite budget is no ceiling at all (a
+    large finite number states the intent instead). None is not checked
+    here: it means "derive the ceiling from system RAM"."""
+    if (isinstance(budget_gb, bool)
+            or not isinstance(budget_gb, numbers.Real)):
+        raise ValueError(f"the record budget must be a number of gigabytes, "
+                         f"got {budget_gb!r}")
+    value = float(budget_gb)
+    if not (math.isfinite(value) and value > 0):
+        raise ValueError(
+            f"the record budget must be a positive, finite number of "
+            f"gigabytes, got {budget_gb!r}. Leave it unset (None) to derive "
+            f"the limit from system RAM instead of declaring one.")
+    return value
+
+
+def record_ceiling(budget_gb=None) -> dict:
+    """The record ceiling in force for a declared budget (None: derived
+    from the machine), as plain data: budget_gb (as declared, or None),
+    ram_gb (None when the platform will not say), warn_gb, refuse_gb, and
+    text, one line saying where the ceiling comes from and its levels.
+    The same ceiling record_volume tiers a quote against."""
+    budget, ram, warn_gb, refuse_gb = _record_ceiling(budget_gb)
+    return dict(budget_gb=budget, ram_gb=ram, warn_gb=warn_gb,
+                refuse_gb=refuse_gb,
+                text=_ceiling_line(budget, ram, warn_gb, refuse_gb,
+                                   declared_for="this session"
+                                   ).replace("**", ""))
 
 
 def _record_ceiling(budget_gb):
@@ -657,12 +912,7 @@ def _record_ceiling(budget_gb):
     on the same machine and budget cannot disagree about what fits."""
     ram = system_memory_gb()
     if budget_gb is not None:
-        budget_gb = float(budget_gb)
-        if not (budget_gb > 0):
-            raise ValueError(
-                f"record_volume: budget_gb must be a positive number of "
-                f"gigabytes, got {budget_gb!r}. Pass None to derive the "
-                f"limit from system RAM instead of declaring one.")
+        budget_gb = check_record_budget_gb(budget_gb)
         return (budget_gb, ram, budget_gb * RECORD_WARN_OF_BUDGET,
                 budget_gb)
     if ram:
@@ -671,12 +921,15 @@ def _record_ceiling(budget_gb):
     return (None, ram, RECORD_WARN_GB_FALLBACK, RECORD_REFUSE_GB_FALLBACK)
 
 
-def _ceiling_line(budget_gb, ram, warn_gb, refuse_gb):
+def _ceiling_line(budget_gb, ram, warn_gb, refuse_gb,
+                  declared_for="this run"):
+    # the declared budget as given (:g), never rounded: a 0.5 GB budget
+    # read "0 GB declared" in the refusal that it caused
     if budget_gb is not None:
-        return (f"**budget:** {budget_gb:.0f} GB declared for this run"
+        return (f"**budget:** {budget_gb:g} GB declared for {declared_for}"
                 + (f" (machine has {ram:.0f} GB)" if ram else "")
-                + f" — warn at {warn_gb:.1f} GB, refuse at "
-                  f"{refuse_gb:.1f} GB")
+                + f" — warn at {warn_gb:.3g} GB, refuse at "
+                  f"{refuse_gb:.3g} GB")
     if ram:
         return (f"**machine:** {ram:.0f} GB RAM — warn at "
                 f"{warn_gb:.1f} GB, refuse at {refuse_gb:.1f} GB")
@@ -782,70 +1035,3 @@ def record_volume(spec, *, n_cols=None, budget_gb=None):
                 tier=tier,
                 warn_gb=warn_gb, refuse_gb=refuse_gb,
                 lines=lines, levers=levers, assumed_width=assumed)
-
-
-# A staged packet KEEPS x, y, z, t per region for its drawn traces only
-# (staged_flight.fly_packet); every other ion's region records live for
-# that ion's flight and are dropped, so they are not a retained cost.
-STAGED_TRACE_COLS = 4
-
-
-def staged_record_volume(regions, n_traces, *, budget_gb=None):
-    """What a staged packet flight will KEEP, before it flies.
-
-    regions  : the loaded staged_flight Regions (dt_ns, t_max_us,
-               rec_every, max_records -- the stage overrides already
-               applied by load_assembly).
-    n_traces : how many ions keep their path (trace_keep_count).
-
-    Each region stores at most min(t_max/dt // rec_every + 1,
-    max_records) samples per ion -- the same per-region count
-    record_volume uses -- and a kept trace holds STAGED_TRACE_COLS of
-    them in every region it crosses. Upper bound: a trace is cut at
-    detection and an ion may never reach later regions. Tiered against
-    the same ceiling as record_volume and returns the same keys, so one
-    guard renders both.
-    """
-    n = int(n_traces)
-    per_region, samples = [], 0
-    for rg in regions:
-        dt_us = float(rg.dt_ns) * 1e-3
-        if dt_us <= 0:
-            raise ValueError(f"staged_record_volume: region {rg.name!r} "
-                             f"dt_ns must be positive, got {rg.dt_ns!r}")
-        rec_every = max(int(rg.rec_every), 1)
-        wanted = int(float(rg.t_max_us) / dt_us // rec_every) + 1
-        cap = int(rg.max_records)
-        s = min(wanted, cap) if cap > 0 else wanted
-        per_region.append((rg.name, s, rec_every))
-        samples += s
-    total = samples * STAGED_TRACE_COLS * RECORD_BYTES_PER_VALUE * n
-    gb = total / (1024.0 ** 3)
-    budget_gb, ram, warn_gb, refuse_gb = _record_ceiling(budget_gb)
-    tier = ("refuse" if gb >= refuse_gb else
-            "warn" if gb >= warn_gb else "ok")
-    lines = [
-        f"**staged trajectory record:** {n:,} kept trace(s) x {samples:,} "
-        f"samples over {len(per_region)} region(s) x {STAGED_TRACE_COLS} "
-        f"channels x {RECORD_BYTES_PER_VALUE} B = **{gb:.2f} GB** "
-        f"(upper bound)",
-        "**per region:** " + ", ".join(
-            f"{nm} {s:,} (rec_every {re})" for nm, s, re in per_region),
-        _ceiling_line(budget_gb, ram, warn_gb, refuse_gb),
-    ]
-    levers = []
-    if tier != "ok":
-        big = max(per_region, key=lambda p: p[1])
-        levers.append(f"raise rec_every on stage {big[0]!r} (it holds "
-                      f"{big[1]:,} of the {samples:,} samples per trace)")
-        levers.append(f"lower the instrument's trace fraction/floor: "
-                      f"{n:,} traces -> {max(n // 10, 1):,} is "
-                      f"{gb / 10:.2f} GB")
-        # NOT the single-stage "storage only" lever: staged detect
-        # crossings are found post-hoc on the stored records, so a
-        # coarser rec_every can move an interpolated arrival.
-    return dict(samples_per_ion=samples, n_ions=n,
-                n_cols=STAGED_TRACE_COLS, bytes=int(total), gb=gb,
-                ram_gb=ram, budget_gb=budget_gb, tier=tier,
-                warn_gb=warn_gb, refuse_gb=refuse_gb,
-                lines=lines, levers=levers, per_region=per_region)

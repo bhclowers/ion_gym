@@ -169,3 +169,47 @@ def cover_extent_mm(extent_mm: float, mm_per_gu: float, *,
     if n % step:
         n += step - (n % step)
     return derived_extent_mm(n, h)
+
+
+def axial_mask_axis(coords: str, ndim: int):
+    """Which axis of a solve MASK array is the transport (axial) direction,
+    or None when the mask has none.
+
+    The axial coordinate is drawn horizontal everywhere, and an r-z spec
+    stores the physical axial coordinate in the width/x slot, so:
+
+      * coords 'rz'      -> axis 0 (the width/x slot IS the axial axis)
+      * a 3-D mask       -> axis 2 (z, as written)
+      * a 2-D x-y mask   -> None. The cross-section has no axial axis; z
+                            is the uniform direction and is not in the
+                            mask, so an axial measurement there has no
+                            meaning.
+
+    Stated once: "the last axis is the axial one" is true for 3-D, false
+    for r-z (where the last axis is r), and meaningless for a planar
+    cross-section."""
+    if coords == "rz":
+        return 0
+    if ndim >= 3:
+        return 2
+    if ndim == 2:
+        # a planar cross-section: no axial axis, on purpose (see above)
+        return None
+    raise ValueError(f"axial_mask_axis: a {ndim}-D mask is neither a 2-D "
+                     f"cross-section nor a 3-D volume")
+
+
+def mask_axial_center_mm(mask, coords: str, mm_per_gu: float):
+    """Mean axial position (mm from the grid's first node) of the cells a
+    solve mask marks, or None when the mask has no axial axis
+    (axial_mask_axis). Refuses an empty mask: it has no position."""
+    import numpy as np
+    m = np.asarray(mask)
+    ax = axial_mask_axis(coords, m.ndim)
+    if ax is None:
+        return None
+    idx = np.argwhere(m)
+    if idx.size == 0:
+        raise ValueError("mask_axial_center_mm: the mask marks no cell, so "
+                         "it has no axial position")
+    return float(idx[:, ax].mean() * float(mm_per_gu))

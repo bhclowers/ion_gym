@@ -1,0 +1,16 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "assembly.beam"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.beam",
+  "kind": "refused",
+  "message": "assembly.beam: no assembly is loaded; open one with assembly.load",
+  "ok": false
+ }
+}

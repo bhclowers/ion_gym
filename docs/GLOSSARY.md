@@ -34,7 +34,7 @@ internal plumbing, invisible to any objective.
 **Space focus** — the plane where ions born at different positions along
 the extraction axis arrive simultaneously to first order (deeper ions gain
 more energy and catch up). Closed-form for two fields (Wiley & McLaren
-1955); `ion_gym/physics/w1_wiley.py` generalises it exactly to any plate
+1955); `ion_gym/physics/w1_wiley.py` generalizes it exactly to any plate
 table. Slot penetration (below) moves the focus away from the ideal
 plate-table value, so a focus distance is finished on the solved field.
 
@@ -63,12 +63,28 @@ gaps. Consequence: plate-table analytics are for scaling and sanity;
 
 **Emittance** — conserved phase-space area (size × divergence).
 Conservation is why a beam that is "small but divergent" grows to
-millimetres over a long drift, and why optics can trade shape but never
+millimeters over a long drift, and why optics can trade shape but never
 shrink the product.
 
 **Rp (resolving power)** — `Rp = median(T) / (2·FWHM)` with a robust FWHM
 of the arrival-time distribution. A quoted Rp without its operating point
 (deck, filter/aperture, flight length, tune, convention) is not a number.
+
+**Transmitted (`transmitted`)** — the ending that counts as success for
+transmission statistics, the optimizer's metrics and the stats card. A
+deck may state it at the top level as one word: `domain_exit` (left the
+solved domain, fate 1), `held` (still in flight at `t_max`, fate 2; the
+success case of a trap), `bounding_plane` (fate 3), `aperture_plate`
+(fate 5), `detector` (a detect station with `on_hit` `splat`, fate 6) or
+`impact_plane` (fate 7).
+A declared word the deck cannot produce is refused at validation, for
+example `detector` with no detector that stops ions. Left out, the deck's
+terminating geometry decides: a detector that stops ions counts its hits,
+otherwise an enabled bounding plane counts its crossings, otherwise
+leaving the domain counts. A deck with both a stopping detector and a
+bounding plane must state which one it means, since either reading is
+plausible and a guess would report the wrong transmission. A timeout is
+never inferred as transmission.
 
 ---
 

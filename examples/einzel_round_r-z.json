@@ -1,9 +1,9 @@
 {
  "schema_version": 1,
- "name": "einzel lens (r-z, three-tube) \u2014 Abdulla & Hussein 2020 geometry, decelerating mode",
- "notes": "Three-tube einzel lens, cylindrically symmetric, solved in r-z. Geometry after Abdulla & Hussein (2020): three coaxial tubes each 25 mm long, bores 30/24/30 mm diameter, with 6 mm axial overlap between adjacent tubes -- the tubes interleave rather than butting end-to-end, which keeps the gap fields short. Outer tubes grounded; the centre tube carries V2. This is the DECELERATING mode: a positive ion slows through the centre element and re-accelerates out, so the lens changes focal length WITHOUT changing the beam energy. Operating point: V2 = +57 V tuned for m/z 120 at 100 eV. Vacuum (no gas): this deck is about optics, not transport. Detector station (transparent, on_hit pass) on x at 189 mm, ten grid pitches inside the terminal bound so recorded steps bracket the crossing; it feeds the Impact Analysis tab and changes no flight. Detector window: window y, z = +/-15 mm: the bore radius of the electrode nearest the plane (exit), as a square about the axis because station windows are rectangles.",
+ "name": "Einzel Lens (r-z)",
+ "notes": "Three-tube einzel lens in decelerating mode, in vacuum, solved in r-z.\nThree-tube einzel lens, cylindrically symmetric, solved in r-z. Geometry after Abdulla & Hussein (2020): three coaxial tubes each 25 mm long, bores 30/24/30 mm diameter, with 6 mm axial overlap between adjacent tubes -- the tubes interleave rather than butting end-to-end, which keeps the gap fields short. Outer tubes grounded; the center tube carries V2. This is the DECELERATING mode: a positive ion slows through the center element and re-accelerates out, so the lens changes focal length WITHOUT changing the beam energy. Operating point: V2 = +55.2 V tuned for m/z 120 at 100 eV (the RMS-spot minimum at the exit plane; the spot doubles within about 0.25 V of it). The source plane sits at x = 1 mm, 41 mm in front of the entrance tube, where the lens field has fallen to a few mV of the drift region, so the ions leave with the 100 eV they are born with. Vacuum (no gas): this deck is about optics, not transport. Detector station (transparent, on_hit pass) on x at 219 mm, ten grid pitches inside the terminal bound so recorded steps bracket the crossing; it feeds the Impact Analysis tab and changes no flight. Detector window: window y, z = +/-15 mm: the bore radius of the electrode nearest the plane (exit), as a square about the axis because station windows are rectangles.\nDescriptive name: einzel lens (r-z, three-tube) — Abdulla & Hussein 2020 geometry, decelerating mode",
  "geometry": {
-  "width_mm": 190.0,
+  "width_mm": 220.0,
   "height_mm": 22.0,
   "depth_mm": 0.0,
   "axial_extent_mm": null,
@@ -24,7 +24,7 @@
     "shapes": [
      {
       "type": "rect",
-      "x_mm": 12.0,
+      "x_mm": 42.0,
       "y_mm": 15.0,
       "width_mm": 25.0,
       "height_mm": 1.5
@@ -49,7 +49,7 @@
     "shapes": [
      {
       "type": "rect",
-      "x_mm": 31.0,
+      "x_mm": 61.0,
       "y_mm": 12.0,
       "width_mm": 25.0,
       "height_mm": 1.5
@@ -57,7 +57,7 @@
     ],
     "stl": null,
     "is_grid": false,
-    "dc": 57.0,
+    "dc": 55.2,
     "rf_groups": [],
     "dc_group": null,
     "dc_index": null,
@@ -74,7 +74,7 @@
     "shapes": [
      {
       "type": "rect",
-      "x_mm": 50.0,
+      "x_mm": 80.0,
       "y_mm": 15.0,
       "width_mm": 25.0,
       "height_mm": 1.5
@@ -160,7 +160,7 @@
   "z_min_on": false,
   "z_max_on": false,
   "x_min": 0.0,
-  "x_max": 190.0,
+  "x_max": 220.0,
   "y_min": -50.0,
   "y_max": 50.0,
   "z_min": -50.0,
@@ -179,14 +179,13 @@
  "builder": "",
  "import_path": "",
  "scene": null,
- "_display_name": "Einzel Lens (r-z)",
  "stations": [
   {
    "name": "detector",
    "kind": "detect",
    "on_hit": "pass",
    "axis": "x",
-   "pos_mm": 189.0,
+   "pos_mm": 219.0,
    "window": {
     "y": [
      -15.0,

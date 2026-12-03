@@ -1,0 +1,1906 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "have": "ace0afb541eb5437",
+    "radial": "r"
+   },
+   "name": "view.scene"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.scene",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "advisories": [],
+   "arrays_omitted": true,
+   "authored": {
+    "dash_px": [
+     3.0,
+     2.0
+    ],
+    "reason": null,
+    "views": {
+     "3d": {
+      "note": "the declared shapes, dashed (SCHEMATIC): the Design outlines, over the metal the solver saw",
+      "reported": [],
+      "stamp": "SCHEMATIC"
+     },
+     "xy": {
+      "reason": "the end-on view is the section revolved and projected; the Design outlines draw in the z\u2013r section and on the 3-D view's cut faces"
+     },
+     "zr": {
+      "note": "the declared shapes, dashed (SCHEMATIC): the Design outlines, over the metal the solver saw",
+      "reported": [],
+      "stamp": "SCHEMATIC"
+     }
+    },
+    "width": 0.9
+   },
+   "axes3d": [
+    {
+     "deck_axis": "x",
+     "name": "z",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "y",
+     "name": "x",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "z",
+     "name": "y",
+     "unit": "mm"
+    }
+   ],
+   "banner": null,
+   "colors": {
+    "authored": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#454c54",
+     "gruvbox_dark_hard": "#d5c4a1",
+     "gruvbox_light_hard": "#504945",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f8f8f2",
+     "outrun_dark": "#d0d0fa",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#93a1a1",
+     "token": "text"
+    },
+    "axis": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#59636e",
+     "gruvbox_dark_hard": "#bdae93",
+     "gruvbox_light_hard": "#665c54",
+     "kicad_2020": "#c2c2c2",
+     "light": "#52514e",
+     "monokai": "#a59f85",
+     "outrun_dark": "#b0b0da",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#839496",
+     "token": "axis"
+    },
+    "cut_frame": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "field.cut_frame"
+    },
+    "field_contour": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#1f1f1e",
+     "gruvbox_dark_hard": "#f0efec",
+     "gruvbox_light_hard": "#1f1f1e",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f0efec",
+     "outrun_dark": "#f0efec",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#f0efec",
+     "token": "field.contour"
+    },
+    "grid_electrode": {
+     "blueprint": "#8fb0d4",
+     "bugaloo": "#7d7dff",
+     "dark": "#9a9992",
+     "github_light_colorblind": "#8a8984",
+     "gruvbox_dark_hard": "#9a9992",
+     "gruvbox_light_hard": "#8a8984",
+     "kicad_2020": "#9a9992",
+     "light": "#8a8984",
+     "monokai": "#9a9992",
+     "outrun_dark": "#9a9992",
+     "paper": "#77818e",
+     "slate": "#8c98a5",
+     "solarized_dark": "#9a9992",
+     "token": "semantic.grid_electrode"
+    },
+    "kill_bound": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "semantic.kill_bound"
+    },
+    "metal": {
+     "blueprint": "#9fb6cf",
+     "bugaloo": "#4b4bff",
+     "dark": "#6e6d68",
+     "github_light_colorblind": "#c8c8c8",
+     "gruvbox_dark_hard": "#6e6d68",
+     "gruvbox_light_hard": "#c8c8c8",
+     "kicad_2020": "#b39c00",
+     "light": "#c8c8c8",
+     "monokai": "#6e6d68",
+     "outrun_dark": "#6e6d68",
+     "paper": "#c5cbd3",
+     "slate": "#7d8894",
+     "solarized_dark": "#6e6d68",
+     "token": "metal"
+    },
+    "path_casing": {
+     "blueprint": "#0d2b52",
+     "bugaloo": "#05000a",
+     "dark": "#1a1a19",
+     "github_light_colorblind": "#ffffff",
+     "gruvbox_dark_hard": "#1a1a19",
+     "gruvbox_light_hard": "#ffffff",
+     "kicad_2020": "#1a1a19",
+     "light": "#ffffff",
+     "monokai": "#1a1a19",
+     "outrun_dark": "#1a1a19",
+     "paper": "#ffffff",
+     "slate": "#212830",
+     "solarized_dark": "#1a1a19",
+     "token": "field.path_casing"
+    },
+    "seam": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#00f0ff",
+     "dark": "#3987e5",
+     "github_light_colorblind": "#0969da",
+     "gruvbox_dark_hard": "#83a598",
+     "gruvbox_light_hard": "#076678",
+     "kicad_2020": "#3987e5",
+     "light": "#2672cd",
+     "monokai": "#66d9ef",
+     "outrun_dark": "#66b0ff",
+     "paper": "#2a6acb",
+     "slate": "#36b4d8",
+     "solarized_dark": "#268bd2",
+     "token": "ui.accent"
+    },
+    "stale_hatch": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ffe600",
+     "dark": "#f3cf6e",
+     "github_light_colorblind": "#6b4b00",
+     "gruvbox_dark_hard": "#f3cf6e",
+     "gruvbox_light_hard": "#6b4b00",
+     "kicad_2020": "#f3cf6e",
+     "light": "#6b4b00",
+     "monokai": "#f3cf6e",
+     "outrun_dark": "#f3cf6e",
+     "paper": "#6b4b00",
+     "slate": "#f0d060",
+     "solarized_dark": "#f3cf6e",
+     "token": "field.stale_hatch"
+    },
+    "station_aperture_plate": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ff6a00",
+     "dark": "#bcbd22",
+     "github_light_colorblind": "#bcbd22",
+     "gruvbox_dark_hard": "#bcbd22",
+     "gruvbox_light_hard": "#bcbd22",
+     "kicad_2020": "#bcbd22",
+     "light": "#bcbd22",
+     "monokai": "#bcbd22",
+     "outrun_dark": "#bcbd22",
+     "paper": "#bcbd22",
+     "slate": "#bcbd22",
+     "solarized_dark": "#bcbd22",
+     "token": "stations.aperture_plate"
+    },
+    "station_detect": {
+     "blueprint": "#7fdc6f",
+     "bugaloo": "#39ff14",
+     "dark": "#2ca02c",
+     "github_light_colorblind": "#2ca02c",
+     "gruvbox_dark_hard": "#2ca02c",
+     "gruvbox_light_hard": "#2ca02c",
+     "kicad_2020": "#2ca02c",
+     "light": "#2ca02c",
+     "monokai": "#2ca02c",
+     "outrun_dark": "#2ca02c",
+     "paper": "#2ca02c",
+     "slate": "#2ca02c",
+     "solarized_dark": "#2ca02c",
+     "token": "stations.detect"
+    },
+    "station_impact_plane": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#7df9ff",
+     "dark": "#17becf",
+     "github_light_colorblind": "#17becf",
+     "gruvbox_dark_hard": "#17becf",
+     "gruvbox_light_hard": "#17becf",
+     "kicad_2020": "#17becf",
+     "light": "#17becf",
+     "monokai": "#17becf",
+     "outrun_dark": "#17becf",
+     "paper": "#17becf",
+     "slate": "#17becf",
+     "solarized_dark": "#17becf",
+     "token": "stations.impact_plane"
+    }
+   },
+   "coords": "rz",
+   "cut3d": {
+    "at_mm": null,
+    "axis": null,
+    "keep": null,
+    "node": null,
+    "opening": "quarter",
+    "text": "opening 90\u00b0"
+   },
+   "cut_frames": [],
+   "cut_menu": {
+    "keep_default": "below",
+    "keeps": [],
+    "note": "The 3-D view's opening: its cut faces are the z\u2013r section itself.",
+    "opening_default": "quarter",
+    "openings": [
+     {
+      "help": "The revolve from 90\u00b0 to 360\u00b0: a quarter cut away",
+      "id": "quarter",
+      "label": "Quarter"
+     },
+     {
+      "help": "The revolve from 180\u00b0 to 360\u00b0: the z\u2013r section faces the camera",
+      "id": "half",
+      "label": "Half"
+     },
+     {
+      "help": "The whole revolve, with no cut faces",
+      "id": "none",
+      "label": "None"
+     }
+    ],
+    "planes": [],
+    "title": "Cut"
+   },
+   "deck_kind": "rz",
+   "declared": {
+    "mesh3d": {
+     "caps": null,
+     "cut": null,
+     "cutaway": null,
+     "feature_edges": {
+      "bare": [],
+      "bodies": [
+       {
+        "label": 1,
+        "n_cap_edges": 0,
+        "n_edges": 296
+       },
+       {
+        "label": 2,
+        "n_cap_edges": 0,
+        "n_edges": 296
+       },
+       {
+        "label": 3,
+        "n_cap_edges": 0,
+        "n_edges": 296
+       }
+      ],
+      "n_edges": 888,
+      "note": "outline only: each body's feature edges (where a face stops continuing in its plane), no fill"
+     },
+     "note": "the declared section revolved about the axis",
+     "reported": [],
+     "stamp": "SCHEMATIC"
+    },
+    "note": "the declared shapes, filled (SCHEMATIC): what was designed, not what the solver received",
+    "reason": null,
+    "reason_3d": null,
+    "views": {
+     "xy": {
+      "extent_mm": [
+       -5.25,
+       5.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "mesh",
+      "note": "the declared section revolved about the axis, projected along it \u00b7 paths projected",
+      "reported": [],
+      "stamp": "SCHEMATIC"
+     },
+     "zr": {
+      "extent_mm": [
+       -0.25,
+       20.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "mesh",
+      "note": "the declared shapes mirrored about the axis \u00b7 paths at r = sqrt(y\u00b2 + z\u00b2), the distance from the axis",
+      "reported": [],
+      "stamp": "SCHEMATIC"
+     }
+    }
+   },
+   "default_layout": "one_large",
+   "domain": {
+    "axes": [
+     "x",
+     "y"
+    ],
+    "hi": [
+     20.25,
+     5.25
+    ],
+    "lo": [
+     -0.25,
+     -5.25
+    ]
+   },
+   "draw": {
+    "choices": [
+     {
+      "help": "The shapes the deck declares, smooth and filled: what was designed, not what the solver received.",
+      "id": "as_designed",
+      "label": "As designed"
+     },
+     {
+      "help": "The metal as the solver received it, on its grid at the solve\u2019s pitch.",
+      "id": "as_solved",
+      "label": "As solved"
+     }
+    ],
+    "default": "as_designed",
+    "designed_reason": null,
+    "enabled": true,
+    "label": "Draw",
+    "overlay": {
+     "as_designed": {
+      "help": "The solver\u2019s grid (its outline, dashed) over the declared shapes: what the solve received at its pitch",
+      "label": "Solved grid",
+      "reason": null
+     },
+     "as_solved": {
+      "help": "The shapes the deck declares, dashed over the solved metal (SCHEMATIC), in every view, the 3-D view included; a view that has none says why under it",
+      "label": "Design",
+      "reason": null
+     }
+    },
+    "reason": null,
+    "stamp_labels": {
+     "as_designed": {
+      "stamp": "SCHEMATIC",
+      "text": "Metal: declared shapes \u00b7 not the solved grid",
+      "title": "The views draw the shapes the deck declares, smooth (stamp SCHEMATIC): what was designed, not what the solver received. The solver's grid is h 0.5 mm; Show \u203a Solved grid draws its outline, or Draw \u203a As solved draws it. Hover and pick read the solver's grid."
+     },
+     "as_solved": {
+      "stamp": "SOLVER-DERIVED",
+      "text": "Metal: solved grid \u00b7 h 0.5 mm",
+      "title": "The metal every view draws is the solver's own grid (stamp SOLVER-DERIVED), at the pitch it solved on, h 0.5 mm."
+     }
+    }
+   },
+   "drives": {
+    "default": null,
+    "dimensions": [],
+    "none": {
+     "blueprint": "#e6e9ed",
+     "bugaloo": "#4b4bff",
+     "dark": "#c3c2bc",
+     "github_light_colorblind": "#484844",
+     "gruvbox_dark_hard": "#c3c2bc",
+     "gruvbox_light_hard": "#484844",
+     "kicad_2020": "#c3c2bc",
+     "light": "#484844",
+     "monokai": "#c3c2bc",
+     "outrun_dark": "#c3c2bc",
+     "paper": "#484844",
+     "slate": "#c3c2bc",
+     "solarized_dark": "#c3c2bc",
+     "token": "electrode.neutral"
+    },
+    "reason": "the deck declares no RF group, traveling wave or DC ladder, so no electrode has a drive color",
+    "split_px": 6.0,
+    "waves": []
+   },
+   "electrode_colors": {
+    "choices": [
+     {
+      "enabled": false,
+      "help": "Each electrode by the kinds of drive it carries: RF, traveling wave, DC ladder; gray: fixed DC only",
+      "id": "kind",
+      "label": "Drive kind",
+      "reason": "the deck declares fewer than two kinds of drive (RF, traveling wave, DC ladder)",
+      "target": "fill"
+     },
+     {
+      "enabled": false,
+      "help": "Each electrode by its RF group (a traveling wave's phase groups are listed under TW phase)",
+      "id": "rf_group",
+      "label": "RF group",
+      "reason": "the deck declares no RF group",
+      "target": "fill"
+     },
+     {
+      "enabled": false,
+      "help": "Each electrode by its traveling-wave phase group",
+      "id": "tw_phase",
+      "label": "TW phase",
+      "reason": "the deck declares no traveling wave",
+      "target": "fill"
+     },
+     {
+      "enabled": false,
+      "help": "Each electrode by its DC ladder; gray: on no ladder",
+      "id": "dc_ladder",
+      "label": "DC ladder",
+      "reason": "the deck declares no DC ladder",
+      "target": "fill"
+     },
+     {
+      "enabled": true,
+      "help": "Each electrode filled by its DC voltage (its own, or its ladder\u2019s value) on a scale centered on 0 V; RF is not shown",
+      "id": "dc_voltage",
+      "label": "DC voltage",
+      "reason": null,
+      "target": "fill"
+     },
+     {
+      "enabled": true,
+      "help": "Each electrode its own color, in deck order; past the fill set\u2019s last color the rest share the neutral, named in the legend",
+      "id": "each",
+      "label": "Each electrode",
+      "reason": null,
+      "target": "fill"
+     }
+    ],
+    "default": "dc_voltage",
+    "foot": "Every choice fills each electrode; its edge stays in the axis ink. The legend under the views names every color.",
+    "label": "Colors",
+    "legends": {
+     "dc_voltage": {
+      "hi_v": 5.0,
+      "kept": null,
+      "lo_v": -5.0,
+      "marks": [
+       {
+        "at": 0.5,
+        "names": [
+         "entrance",
+         "exit"
+        ],
+        "text": "entrance, exit: 0 V",
+        "value": 0.0
+       },
+       {
+        "at": 1.0,
+        "names": [
+         "centre"
+        ],
+        "text": "centre: 5 V",
+        "value": 5.0
+       }
+      ],
+      "rule": "symmetric about 0 V: from minus to plus the largest |V| over the deck's electrodes",
+      "stops": {
+       "blueprint": [
+        "#c5d65a",
+        "#cbda7e",
+        "#d1df9c",
+        "#d8e2b8",
+        "#dfe6d3",
+        "#e6e9ed",
+        "#ebd8e4",
+        "#efc6db",
+        "#f2b5d2",
+        "#f4a3c9",
+        "#f590c0"
+       ],
+       "bugaloo": [
+        "#00f0ff",
+        "#00c4dc",
+        "#0098b4",
+        "#0e6f8c",
+        "#2a4a6a",
+        "#3d3d5c",
+        "#6a2f73",
+        "#94268f",
+        "#c01aac",
+        "#e60dd6",
+        "#ff00ff"
+       ],
+       "dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "github_light_colorblind": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "gruvbox_dark_hard": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "gruvbox_light_hard": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "kicad_2020": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "light": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "monokai": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "outrun_dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "paper": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "slate": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "solarized_dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ]
+      },
+      "text": "entrance 0 V \u00b7 centre 5 V \u00b7 exit 0 V",
+      "ticks": [
+       {
+        "text": "\u22125",
+        "value": -5.0
+       },
+       {
+        "text": "0",
+        "value": 0.0
+       },
+       {
+        "text": "5",
+        "value": 5.0
+       }
+      ],
+      "title": "Electrodes by DC voltage (V) \u00b7 Teal\u2013orange (ion_gym)",
+      "unit": "V"
+     },
+     "each": {
+      "items": [
+       {
+        "color": {
+         "blueprint": "#f0a050",
+         "bugaloo": "#39ff14",
+         "dark": "#06a89f",
+         "dash_px": null,
+         "github_light_colorblind": "#02948c",
+         "gruvbox_dark_hard": "#06a89f",
+         "gruvbox_light_hard": "#02948c",
+         "kicad_2020": "#06a89f",
+         "light": "#02948c",
+         "monokai": "#06a89f",
+         "outrun_dark": "#06a89f",
+         "paper": "#02948c",
+         "slate": "#06a89f",
+         "slot": 1,
+         "solarized_dark": "#06a89f",
+         "token": "groups.0"
+        },
+        "label": 1,
+        "name": "entrance",
+        "own": false,
+        "pick_note": "entrance: Teal\u2013orange slot 1, its place in deck order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "entrance\u2019s color",
+        "pick_warn": false,
+        "text": "entrance"
+       },
+       {
+        "color": {
+         "blueprint": "#9be07a",
+         "bugaloo": "#ff00ff",
+         "dark": "#ef7926",
+         "dash_px": null,
+         "github_light_colorblind": "#d35d31",
+         "gruvbox_dark_hard": "#ef7926",
+         "gruvbox_light_hard": "#d35d31",
+         "kicad_2020": "#ef7926",
+         "light": "#d35d31",
+         "monokai": "#ef7926",
+         "outrun_dark": "#ef7926",
+         "paper": "#d35d31",
+         "slate": "#ef7926",
+         "slot": 2,
+         "solarized_dark": "#ef7926",
+         "token": "groups.1"
+        },
+        "label": 2,
+        "name": "centre",
+        "own": false,
+        "pick_note": "centre: Teal\u2013orange slot 2, its place in deck order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "centre\u2019s color",
+        "pick_warn": false,
+        "text": "centre"
+       },
+       {
+        "color": {
+         "blueprint": "#f590c0",
+         "bugaloo": "#00f0ff",
+         "dark": "#9eb909",
+         "dash_px": null,
+         "github_light_colorblind": "#ac43a5",
+         "gruvbox_dark_hard": "#9eb909",
+         "gruvbox_light_hard": "#ac43a5",
+         "kicad_2020": "#9eb909",
+         "light": "#ac43a5",
+         "monokai": "#9eb909",
+         "outrun_dark": "#9eb909",
+         "paper": "#ac43a5",
+         "slate": "#9eb909",
+         "slot": 3,
+         "solarized_dark": "#9eb909",
+         "token": "groups.2"
+        },
+        "label": 3,
+        "name": "exit",
+        "own": false,
+        "pick_note": "exit: Teal\u2013orange slot 3, its place in deck order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "exit\u2019s color",
+        "pick_warn": false,
+        "text": "exit"
+       }
+      ],
+      "rest": null,
+      "title": "Electrodes by electrode \u00b7 Teal\u2013orange (ion_gym)"
+     }
+    },
+    "pick": {
+     "family": "Teal\u2013orange",
+     "neutral": {
+      "blueprint": "#e6e9ed",
+      "bugaloo": "#4b4bff",
+      "dark": "#c3c2bc",
+      "github_light_colorblind": "#484844",
+      "gruvbox_dark_hard": "#c3c2bc",
+      "gruvbox_light_hard": "#484844",
+      "kicad_2020": "#c3c2bc",
+      "light": "#484844",
+      "monokai": "#c3c2bc",
+      "outrun_dark": "#c3c2bc",
+      "paper": "#484844",
+      "slate": "#c3c2bc",
+      "solarized_dark": "#c3c2bc",
+      "token": "electrode.neutral"
+     },
+     "palette": [
+      {
+       "blueprint": "#f0a050",
+       "bugaloo": "#39ff14",
+       "dark": "#06a89f",
+       "github_light_colorblind": "#02948c",
+       "gruvbox_dark_hard": "#06a89f",
+       "gruvbox_light_hard": "#02948c",
+       "kicad_2020": "#06a89f",
+       "light": "#02948c",
+       "monokai": "#06a89f",
+       "outrun_dark": "#06a89f",
+       "paper": "#02948c",
+       "slate": "#06a89f",
+       "slot": 1,
+       "solarized_dark": "#06a89f",
+       "token": "groups.0"
+      },
+      {
+       "blueprint": "#9be07a",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "slot": 2,
+       "solarized_dark": "#ef7926",
+       "token": "groups.1"
+      },
+      {
+       "blueprint": "#f590c0",
+       "bugaloo": "#00f0ff",
+       "dark": "#9eb909",
+       "github_light_colorblind": "#ac43a5",
+       "gruvbox_dark_hard": "#9eb909",
+       "gruvbox_light_hard": "#ac43a5",
+       "kicad_2020": "#9eb909",
+       "light": "#ac43a5",
+       "monokai": "#9eb909",
+       "outrun_dark": "#9eb909",
+       "paper": "#ac43a5",
+       "slate": "#9eb909",
+       "slot": 3,
+       "solarized_dark": "#9eb909",
+       "token": "groups.2"
+      },
+      {
+       "blueprint": "#e8cf6a",
+       "bugaloo": "#ffe600",
+       "dark": "#cd86fe",
+       "github_light_colorblind": "#8c8c06",
+       "gruvbox_dark_hard": "#cd86fe",
+       "gruvbox_light_hard": "#8c8c06",
+       "kicad_2020": "#cd86fe",
+       "light": "#8c8c06",
+       "monokai": "#cd86fe",
+       "outrun_dark": "#cd86fe",
+       "paper": "#8c8c06",
+       "slate": "#cd86fe",
+       "slot": 4,
+       "solarized_dark": "#cd86fe",
+       "token": "groups.3"
+      },
+      {
+       "blueprint": "#c9a6ff",
+       "bugaloo": "#ff6a00",
+       "dark": "#0bca86",
+       "github_light_colorblind": "#ba73ea",
+       "gruvbox_dark_hard": "#0bca86",
+       "gruvbox_light_hard": "#ba73ea",
+       "kicad_2020": "#0bca86",
+       "light": "#ba73ea",
+       "monokai": "#0bca86",
+       "outrun_dark": "#0bca86",
+       "paper": "#ba73ea",
+       "slate": "#0bca86",
+       "slot": 5,
+       "solarized_dark": "#0bca86",
+       "token": "groups.4"
+      },
+      {
+       "blueprint": "#ff7a6b",
+       "bugaloo": "#7df9ff",
+       "dark": "#fb75bb",
+       "github_light_colorblind": "#a06604",
+       "gruvbox_dark_hard": "#fb75bb",
+       "gruvbox_light_hard": "#a06604",
+       "kicad_2020": "#fb75bb",
+       "light": "#a06604",
+       "monokai": "#fb75bb",
+       "outrun_dark": "#fb75bb",
+       "paper": "#a06604",
+       "slate": "#fb75bb",
+       "slot": 6,
+       "solarized_dark": "#fb75bb",
+       "token": "groups.5"
+      },
+      {
+       "blueprint": "#b5d96a",
+       "bugaloo": "#ff2079",
+       "dark": "#b45bc8",
+       "github_light_colorblind": "#03a14a",
+       "gruvbox_dark_hard": "#b45bc8",
+       "gruvbox_light_hard": "#03a14a",
+       "kicad_2020": "#b45bc8",
+       "light": "#03a14a",
+       "monokai": "#b45bc8",
+       "outrun_dark": "#b45bc8",
+       "paper": "#03a14a",
+       "slate": "#b45bc8",
+       "slot": 7,
+       "solarized_dark": "#b45bc8",
+       "token": "groups.6"
+      },
+      {
+       "blueprint": "#e0a6e8",
+       "bugaloo": "#b026ff",
+       "dark": "#7c9205",
+       "github_light_colorblind": "#d74c82",
+       "gruvbox_dark_hard": "#7c9205",
+       "gruvbox_light_hard": "#d74c82",
+       "kicad_2020": "#7c9205",
+       "light": "#d74c82",
+       "monokai": "#7c9205",
+       "outrun_dark": "#7c9205",
+       "paper": "#d74c82",
+       "slate": "#7c9205",
+       "slot": 8,
+       "solarized_dark": "#7c9205",
+       "token": "groups.7"
+      }
+     ],
+     "scopes": {
+      "each": "Each electrode \u00b7 this workspace"
+     },
+     "words": {
+      "choose": "Choose\u2026",
+      "close": "Esc closes",
+      "custom": "Custom",
+      "hint": "Click to choose this entry\u2019s color",
+      "neutral": "Neutral",
+      "palette": "Palette",
+      "reset": "Reset to the palette"
+     }
+    },
+    "picks": {
+     "counts": {},
+     "dropped": [],
+     "reset": {},
+     "statements": []
+    },
+    "scheme": {
+     "dc": {
+      "default": true,
+      "id": "teal",
+      "label": "Teal\u2013orange",
+      "library": "ion_gym",
+      "name": "Teal\u2013orange (ion_gym)"
+     },
+     "fills": {
+      "count": 8,
+      "default": true,
+      "id": "teal",
+      "label": "Teal\u2013orange",
+      "library": "ion_gym",
+      "name": "Teal\u2013orange (ion_gym)"
+     },
+     "foot": {
+      "link": "Preferences",
+      "text": "Scheme: DC voltage scale Teal\u2013orange (ion_gym) \u00b7 Electrode fills Teal\u2013orange (ion_gym)",
+      "title": "Opens Preferences \u203a Appearance \u203a Electrode colors"
+     }
+    },
+    "scope": "every view in this workspace \u00b7 not saved in the deck",
+    "title": "What the electrodes\u2019 fills show: a drive dimension, their DC voltage, or each electrode"
+   },
+   "electrodes": [
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f0a050",
+       "bugaloo": "#39ff14",
+       "dark": "#06a89f",
+       "dash_px": null,
+       "github_light_colorblind": "#02948c",
+       "gruvbox_dark_hard": "#06a89f",
+       "gruvbox_light_hard": "#02948c",
+       "kicad_2020": "#06a89f",
+       "light": "#02948c",
+       "monokai": "#06a89f",
+       "outrun_dark": "#06a89f",
+       "paper": "#02948c",
+       "slate": "#06a89f",
+       "slot": 1,
+       "solarized_dark": "#06a89f",
+       "token": "groups.0"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {},
+     "groups": [],
+     "hover_text": [
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "label": 1,
+     "name": "entrance",
+     "note": null
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#f590c0",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "solarized_dark": "#ef7926",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#9be07a",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "dash_px": null,
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "slot": 2,
+       "solarized_dark": "#ef7926",
+       "token": "groups.1"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 5.0,
+     "drives": {},
+     "groups": [],
+     "hover_text": [
+      "DC 5 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "label": 2,
+     "name": "centre",
+     "note": null
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f590c0",
+       "bugaloo": "#00f0ff",
+       "dark": "#9eb909",
+       "dash_px": null,
+       "github_light_colorblind": "#ac43a5",
+       "gruvbox_dark_hard": "#9eb909",
+       "gruvbox_light_hard": "#ac43a5",
+       "kicad_2020": "#9eb909",
+       "light": "#ac43a5",
+       "monokai": "#9eb909",
+       "outrun_dark": "#9eb909",
+       "paper": "#ac43a5",
+       "slate": "#9eb909",
+       "slot": 3,
+       "solarized_dark": "#9eb909",
+       "token": "groups.2"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {},
+     "groups": [],
+     "hover_text": [
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "label": 3,
+     "name": "exit",
+     "note": null
+    }
+   ],
+   "field_dims": 2,
+   "field_key": "3c1b0902a225673a",
+   "field_layer": {
+    "defaults": {
+     "contours": true,
+     "drive": "rf_peak",
+     "lines": 8,
+     "opacity": 0.85,
+     "quantity": "potential",
+     "range": "auto",
+     "shading": false
+    },
+    "drives": [
+     {
+      "help": "Every drive group at the reference peak instant \u03c9 t = \u03c0/2 on its own clock (a sine group at its amplitude times cos(phase)), on the DC: the one convention for every view",
+      "id": "rf_peak",
+      "label": "RF peak"
+     },
+     {
+      "help": "Every drive group at 0 V (offsets kept): the static field the DC sets",
+      "id": "dc",
+      "label": "DC only"
+     }
+    ],
+    "line_steps": [
+     4,
+     8,
+     12,
+     16,
+     24,
+     32,
+     40
+    ],
+    "note": "One scale for every view, from every vacuum node of the solved field, so moving a cut never rescales. Metal nodes carry no field value.",
+    "off": {
+     "help": "No field layer: shading and contours are both off.",
+     "label": "Off"
+    },
+    "opacity_steps": [
+     0.25,
+     0.4,
+     0.55,
+     0.7,
+     0.85,
+     1.0
+    ],
+    "quantities": [
+     {
+      "help": "The potential \u03c6 in V; the signed scale, neutral at 0 V",
+      "id": "potential",
+      "kind": "signed",
+      "label": "Potential"
+     },
+     {
+      "help": "The field magnitude in V/mm; the magnitude scale",
+      "id": "e_mag",
+      "kind": "magnitude",
+      "label": "|E|"
+     },
+     {
+      "help": "The axial component of E in V/mm, signed; the signed scale, neutral at 0",
+      "id": "e_axial",
+      "kind": "signed",
+      "label": "E axial"
+     }
+    ],
+    "ranges": [
+     {
+      "help": "Vacuum nodes up to the 99th percentile of |value|; nodes beyond draw at the end colors",
+      "id": "auto",
+      "label": "Auto"
+     },
+     {
+      "help": "Every vacuum node, the largest included",
+      "id": "full",
+      "label": "Full"
+     }
+    ]
+   },
+   "geometry_id": "ace0afb541eb5437",
+   "marks": {
+    "bounds": [
+     {
+      "at_mm": 20.0,
+      "axis": "x",
+      "label": "x=+20 mm (bound)"
+     }
+    ],
+    "stations": [
+     {
+      "axis": "x",
+      "kind": "detect",
+      "name": "detector",
+      "on_hit": "pass",
+      "pos_mm": 19.0,
+      "window": {
+       "y": [
+        -3.0,
+        3.0
+       ],
+       "z": [
+        -3.0,
+        3.0
+       ]
+      }
+     }
+    ]
+   },
+   "mesh3d": null,
+   "notes": [
+    "electrodes: the solved labels"
+   ],
+   "path_radial": {
+    "choices": [
+     {
+      "help": "Each point at its signed position across the section plane: x, the end-on view's horizontal axis (the deck's y). An orbit about the axis swings between + and \u2212, as the mirrored metal does; a point off the plane is projected onto it.",
+      "id": "signed",
+      "label": "Signed x",
+      "paths_note": "paths at their signed x, across the section plane",
+      "section_label": "z\u2013x section",
+      "v_axis": {
+       "axial": false,
+       "channel": "y",
+       "deck_axis": "y",
+       "name": "x",
+       "unit": "mm"
+      }
+     },
+     {
+      "help": "Each point at its distance from the axis, r = \u221a(y\u00b2 + z\u00b2), never negative: for clearance questions, such as how near the ions come to an ion funnel's rings. An orbit about the axis draws as one line, and a crossing of the axis looks like a bounce.",
+      "id": "r",
+      "label": "Distance r",
+      "paths_note": "paths at r = sqrt(y\u00b2 + z\u00b2), the distance from the axis",
+      "section_label": "z\u2013r section",
+      "v_axis": {
+       "axial": false,
+       "channel": "r",
+       "deck_axis": "y",
+       "name": "r",
+       "unit": "mm"
+      }
+     }
+    ],
+    "chosen": "r",
+    "default": "signed",
+    "help": "Where the axial section draws each path point across the axis, and so its title: z\u2013x under Signed x, z\u2013r under Distance r. Only that section changes; the end-on and 3-D views draw the recorded position.",
+    "label": "Radial",
+    "view": "zr"
+   },
+   "path_scales": {
+    "magnitude": {
+     "blueprint": [
+      "#a51f99",
+      "#b7318a",
+      "#c8437b",
+      "#d7566c",
+      "#e4695e",
+      "#ef7e50",
+      "#f79342",
+      "#fca934",
+      "#fdc328",
+      "#f9dd25",
+      "#f0f921"
+     ],
+     "bugaloo": [
+      "#33005c",
+      "#52008f",
+      "#7400c2",
+      "#9a00e6",
+      "#c010f0",
+      "#e830e0",
+      "#ff50b8",
+      "#ff7a80",
+      "#ffa040",
+      "#ffd000",
+      "#fffaa0"
+     ],
+     "choice": "plasma",
+     "dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "github_light_colorblind": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "gruvbox_dark_hard": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "gruvbox_light_hard": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "kicad_2020": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "light": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "monokai": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "outrun_dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "paper": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "slate": [
+      "#9a169f",
+      "#b02991",
+      "#c23c81",
+      "#d24f71",
+      "#e16462",
+      "#ed7953",
+      "#f68f44",
+      "#fca636",
+      "#fec029",
+      "#f9dc24",
+      "#f0f921"
+     ],
+     "solarized_dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ]
+    },
+    "signed": {
+     "blueprint": [
+      "#9fd8ff",
+      "#95c6e9",
+      "#8bb3d4",
+      "#82a2bf",
+      "#7890aa",
+      "#6e7f96",
+      "#8d848e",
+      "#ab8784",
+      "#c78979",
+      "#e38a6c",
+      "#ff8a5c"
+     ],
+     "bugaloo": [
+      "#00f0ff",
+      "#00c4dc",
+      "#0098b4",
+      "#0e6f8c",
+      "#2a4a6a",
+      "#3d3d5c",
+      "#6a2f73",
+      "#94268f",
+      "#c01aac",
+      "#e60dd6",
+      "#ff00ff"
+     ],
+     "choice": "blue_red",
+     "dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "github_light_colorblind": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "gruvbox_dark_hard": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "gruvbox_light_hard": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "kicad_2020": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "light": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "monokai": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "outrun_dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "paper": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "slate": [
+      "#88a7fd",
+      "#809be1",
+      "#788fc5",
+      "#7182a9",
+      "#69768e",
+      "#626a74",
+      "#827175",
+      "#a07676",
+      "#be7b76",
+      "#dd7f75",
+      "#fb8274"
+     ],
+     "solarized_dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ]
+    }
+   },
+   "pitch_mm": 0.5,
+   "pooled": null,
+   "route": "rz",
+   "sections": {
+    "xy": {
+     "extent_mm": [
+      -5.25,
+      5.25,
+      -5.25,
+      5.25
+     ],
+     "hover": {
+      "axial_order": [
+       1,
+       2,
+       3
+      ],
+      "note": "the end-on view stacks every axial node",
+      "radius": "r"
+     },
+     "kind": "mesh"
+    },
+    "zr": {
+     "cell_mm": [
+      0.5,
+      0.5
+     ],
+     "extent_mm": [
+      -0.25,
+      20.25,
+      -5.25,
+      5.25
+     ],
+     "kind": "cells"
+    }
+   },
+   "solve_pitch_mm": 0.5,
+   "source": "solved",
+   "stamp": "SOLVER-DERIVED",
+   "stamp_label": {
+    "stamp": "SOLVER-DERIVED",
+    "text": "Metal: solved grid \u00b7 h 0.5 mm",
+    "title": "The metal every view draws is the solver's own grid (stamp SOLVER-DERIVED), at the pitch it solved on, h 0.5 mm."
+   },
+   "units": {
+    "at_mm": "mm",
+    "cell_mm": "mm",
+    "dash_px": "px",
+    "dc_v": "V",
+    "edges": "mm",
+    "extent_mm": "mm",
+    "first_mm": "mm",
+    "ghost_runs": "mm",
+    "hi": "mm",
+    "last_mm": "mm",
+    "lo": "mm",
+    "pitch_mm": "mm",
+    "points": "mm",
+    "pooled_pitch_mm": "mm",
+    "pos_mm": "mm",
+    "positions": "mm",
+    "runs": "mm",
+    "solve_pitch_mm": "mm",
+    "split_px": "px",
+    "step_mm": "mm"
+   },
+   "views": [
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -0.25,
+      20.25,
+      -5.25,
+      5.25
+     ],
+     "h_axis": {
+      "axial": true,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zr",
+     "kind": "section",
+     "label": "z\u2013r section",
+     "note": "the solved half plane mirrored about the axis \u00b7 paths at r = sqrt(y\u00b2 + z\u00b2), the distance from the axis",
+     "primary": true,
+     "reason": null,
+     "stamp": "SOLVER-DERIVED",
+     "v_axis": {
+      "axial": false,
+      "channel": "r",
+      "deck_axis": "y",
+      "name": "r",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": false,
+     "extent_mm": null,
+     "h_axis": {
+      "axial": true,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zy",
+     "kind": "section",
+     "label": "z\u2013y",
+     "note": "",
+     "primary": false,
+     "reason": "identical to the z\u2013r section: the deck is axisymmetric",
+     "stamp": "SOLVER-DERIVED",
+     "v_axis": {
+      "axial": false,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -5.25,
+      5.25,
+      -5.25,
+      5.25
+     ],
+     "h_axis": {
+      "axial": false,
+      "channel": "y",
+      "deck_axis": "y",
+      "name": "x",
+      "unit": "mm"
+     },
+     "id": "xy",
+     "kind": "end-on",
+     "label": "x\u2013y end-on",
+     "note": "the section revolved about the axis, projected along it \u00b7 paths projected",
+     "primary": false,
+     "reason": null,
+     "stamp": "SOLVER-DERIVED",
+     "v_axis": {
+      "axial": false,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -0.25,
+      20.25,
+      -5.25,
+      5.25,
+      -5.25,
+      5.25
+     ],
+     "h_axis": null,
+     "id": "3d",
+     "kind": "3d",
+     "label": "3-D",
+     "note": "the section revolved about the axis (270\u00b0 cutaway)",
+     "primary": false,
+     "reason": null,
+     "stamp": "SOLVER-DERIVED",
+     "v_axis": null
+    }
+   ]
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

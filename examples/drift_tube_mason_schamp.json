@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
- "name": "drift_tube_mason_schamp",
- "notes": "Certified example: Mason-Schamp absolute-rate referee (all four gates PASS). Stacked-ring DC guide, NO RF: 28 rings w 0.5 / pitch 3 / r_in 8 / depth 6 mm (Bohnhorst-2016 ratios w/p 0.167, d/p 2.0), ladder 16.2->0 V = 0.2 V/mm (6.9 Td). Gas: C60 m/z 720 in He, 1.000 Torr, 298 K, sigma 1.25e-18 m^2 from measured Gillig K0 4.310. Smoothness certified pre-flight: on-axis max dev 8.6e-4, Eq.(7) delay bias <=7.9e-5 to Gamma 0.75, window x=[26,59] (>=3 R_ap from ends). CERTIFIED at dt=0.25 ns (plateau shown: 75.54/73.96/73.01/72.80 m/s at 2/1/0.5/0.25 ns): v_d 72.80+-0.32 m/s (n=413 window-complete of 500; walls 87 == diffusion prediction), K0 4.356 (+1.07% of anchor), Omega 123.4 A^2 (-1.30% of authored sigma), transit spread 40.4 vs Einstein 40.3 us. dt >= 1 ns is fast-biased O(dt) even DC-only \u2014 quote at plateau. Detector station (transparent, on_hit pass) on x at 81 mm, ten grid pitches upstream of the last ring's downstream face (83.5 mm): past the stack the drift field decays and ions stall before the domain edge, so the plane sits inside the stack where arrivals are guaranteed; it feeds the Impact Analysis tab and changes no flight. Detector window: window y, z = +/-8 mm: the bore radius of the electrode nearest the plane (ring_27), as a square about the axis because station windows are rectangles.",
+ "name": "Drift Tube IMS",
+ "notes": "Stacked-ring DC drift tube, no RF, flying C60 ions in 1 Torr helium, solved in r-z.\nCertified example: Mason-Schamp absolute-rate referee (all four gates PASS). Stacked-ring DC guide, NO RF: 28 rings w 0.5 / pitch 3 / r_in 8 / depth 6 mm (Bohnhorst-2016 ratios w/p 0.167, d/p 2.0), ladder 16.2->0 V = 0.2 V/mm (6.9 Td). Gas: C60 m/z 720 in He, 1.000 Torr, 298 K, sigma 1.25e-18 m^2 from measured Gillig K0 4.310. Smoothness certified pre-flight: on-axis max dev 8.6e-4, Eq.(7) delay bias <=7.9e-5 to Gamma 0.75, window x=[26,59] (>=3 R_ap from ends). CERTIFIED at dt=0.25 ns (plateau shown: 75.54/73.96/73.01/72.80 m/s at 2/1/0.5/0.25 ns): v_d 72.80+-0.32 m/s (n=413 window-complete of 500; walls 87 == diffusion prediction), K0 4.356 (+1.07% of anchor), Omega 123.4 A^2 (-1.30% of authored sigma), transit spread 40.4 vs Einstein 40.3 us. dt >= 1 ns is fast-biased O(dt) even DC-only \u2014 quote at plateau. Detector station (transparent, on_hit pass) on x at 81 mm, ten grid pitches upstream of the last ring's downstream face (83.5 mm): past the stack the drift field decays and ions stall before the domain edge, so the plane sits inside the stack where arrivals are guaranteed; it feeds the Impact Analysis tab and changes no flight. Detector window: window y, z = +/-8 mm: the bore radius of the electrode nearest the plane (ring_27), as a square about the axis because station windows are rectangles.\nDescriptive name: drift_tube_mason_schamp",
  "geometry": {
   "width_mm": 85.5,
   "height_mm": 14.5,
@@ -41,8 +41,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_02",
@@ -67,8 +66,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_03",
@@ -93,8 +91,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_04",
@@ -119,8 +116,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_05",
@@ -145,8 +141,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_06",
@@ -171,8 +166,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_07",
@@ -197,8 +191,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_08",
@@ -223,8 +216,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_09",
@@ -249,8 +241,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_10",
@@ -275,8 +266,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_11",
@@ -301,8 +291,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_12",
@@ -327,8 +316,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_13",
@@ -353,8 +341,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_14",
@@ -379,8 +366,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_15",
@@ -405,8 +391,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_16",
@@ -431,8 +416,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_17",
@@ -457,8 +441,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_18",
@@ -483,8 +466,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_19",
@@ -509,8 +491,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_20",
@@ -535,8 +516,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_21",
@@ -561,8 +541,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_22",
@@ -587,8 +566,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_23",
@@ -613,8 +591,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_24",
@@ -639,8 +616,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_25",
@@ -665,8 +641,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_26",
@@ -691,8 +666,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_27",
@@ -717,8 +691,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    },
    {
     "name": "ring_28",
@@ -743,8 +716,7 @@
      120,
      200
     ],
-    "basis": null,
-    "rf_group": null
+    "basis": null
    }
   ],
   "rf_groups": [],
@@ -839,7 +811,6 @@
  "builder": "",
  "import_path": "",
  "scene": null,
- "_display_name": "Drift Tube (Mason-Schamp)",
  "stations": [
   {
    "name": "detector",

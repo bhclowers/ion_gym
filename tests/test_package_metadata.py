@@ -2,14 +2,15 @@
 PACKAGE METADATA: the two install routes declare the same environment,
 and the package metadata is complete.
 
-README offers `pip install -e ".[all]"` and `pip install -r
+README offers `pip install -e ".[all,web]"` and `pip install -r
 requirements.txt` as equivalent routes. Two package lists drift: a
 package added to one and not the other installs on one route only. And a
 requirements file that lists dependencies installs everything except
 ion_gym itself. So requirements.txt holds no list. Checked:
 
-  * requirements.txt is the one requirement `-e .[all]`: this checkout,
-    with the `all` extra, and nothing else;
+  * requirements.txt is the one requirement `-e .[all,web]`: this
+    checkout, with the `all` extra and the web client's `web` extra (the
+    README's install line), and nothing else;
   * `all` contains every other extra's packages, except the extras
     named in ALL_EXCLUDES with their reason;
   * the `notebooks` extra brings a server to open the notebooks in;
@@ -32,11 +33,18 @@ HERE = Path(__file__).resolve().parent
 ALL_EXCLUDES = {
     "cad": "cadquery pulls the OpenCascade wheels, a heavy install that no "
            "solve or flight path needs",
+    "mcp": "the MCP server's SDK brings a web stack (starlette, uvicorn, "
+           "httpx) that no solve, flight or dashboard needs; opt in for "
+           "`ion-gym mcp`",
+    "web": "the web client's server stack (starlette, uvicorn, "
+           "python-multipart) that no solve, flight or dashboard needs; opt "
+           "in for `ion-gym ui`",
 }
 
 _REQ = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(.*?)\s*$")
-# the only requirement requirements.txt may hold: this checkout + `all`
-THIS_PACKAGE_ALL = "-e .[all]"
+# the only requirement requirements.txt may hold: this checkout + `all` +
+# `web`, the README's install line (`all` holds no web client)
+THIS_PACKAGE_ALL = "-e .[all,web]"
 # a server to open the notebooks with (any one of these)
 NOTEBOOK_SERVERS = {"jupyterlab", "notebook"}
 # numpy attributes that exist only from numpy 2 on
@@ -70,7 +78,8 @@ def check(root):
     reqs = _requirement_lines(root / "requirements.txt")
     if reqs != [THIS_PACKAGE_ALL]:
         fails.append(f"requirements.txt must hold exactly "
-                     f"{THIS_PACKAGE_ALL!r} (this package with `all`; the "
+                     f"{THIS_PACKAGE_ALL!r} (this package with `all` and "
+                     f"`web`, as the README installs it; the "
                      f"dependency list lives in pyproject only), found "
                      f"{reqs}")
     if not NOTEBOOK_SERVERS & set(extras.get("notebooks", {})):

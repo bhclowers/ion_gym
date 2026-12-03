@@ -1,0 +1,10 @@
+{
+ "id": "teal_orange_dc",
+ "label": "Teal–orange",
+ "kind": "diverging",
+ "menus": {"dc": {"order": 1, "as": "teal"}},
+ "source": {"name": "Teal–orange", "author": "ion_gym", "license": "GPL-3.0-or-later", "library": "own"},
+ "about": "The default, ion_gym's own, built for the electrodes",
+ "direction": "teal to orange",
+ "versions": "scales.dc_voltage_versions"
+}

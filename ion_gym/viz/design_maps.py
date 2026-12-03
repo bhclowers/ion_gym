@@ -93,7 +93,7 @@ class ProfileCurve:
 
 def render_profiles(curves, *, xlabel, ylabel, title, subtitle,
                     vmarks=(), hmarks=(), hmark_legend=False,
-                    show_titles=True, logy=False, logx=False,
+                    hmark_style=None, show_titles=True, logy=False, logx=False,
                     figsize=(7.0, 4.6), legend_loc="best", legend_ncol=1,
                     legend_fontsize=8, title_fontsize=9,
                     label_fontsize=None, tick_fontsize=None):
@@ -110,6 +110,10 @@ def render_profiles(curves, *, xlabel, ylabel, title, subtitle,
         line that enters the legend under its label (an empty label
         adds no entry, so identical lines can share one); False keeps
         the annotated line.
+    hmark_style: optional matplotlib line kwargs (color, ls, lw) for the
+        hmarks, for a reference line that must not look like a data
+        segment; None draws the grey dotted line as before.
+    A curve's style may carry "capsize" for its error bars (default 3).
 
     Publication styling (every default reproduces the
     previous hardcoded value, so existing callers render identically --
@@ -133,19 +137,23 @@ def render_profiles(curves, *, xlabel, ylabel, title, subtitle,
         if c.yerr is None:
             ax.plot(c.x, c.y, label=c.label, **c.style)
         else:
-            ax.errorbar(c.x, c.y, yerr=c.yerr, label=c.label, capsize=3,
-                        **c.style)
+            st = dict(c.style)
+            cap = st.pop("capsize", 3)
+            ax.errorbar(c.x, c.y, yerr=c.yerr, label=c.label, capsize=cap,
+                        **st)
     for xv, lbl in vmarks:
         ax.axvline(float(xv), color="#555555", ls="--", lw=0.9)
         ax.annotate(f" {lbl}", (float(xv), ax.get_ylim()[1]),
                     ha="left", va="top", fontsize=8, rotation=90,
                     color="#333333")
+    hm = dict(color="#888888", ls=":", lw=0.9)
+    hm.update(hmark_style or {})
     for yv, lbl in hmarks:
         if hmark_legend:
-            ax.axhline(float(yv), color="#888888", ls=":", lw=0.9,
-                       label=(str(lbl) if str(lbl) else None))
+            ax.axhline(float(yv), label=(str(lbl) if str(lbl) else None),
+                       **hm)
         else:
-            ax.axhline(float(yv), color="#888888", ls=":", lw=0.9)
+            ax.axhline(float(yv), **hm)
             ax.annotate(f" {lbl}", (ax.get_xlim()[0], float(yv)),
                         ha="left", va="bottom", fontsize=8,
                         color="#333333")
@@ -261,7 +269,7 @@ def render_scalar_map(xvals, yvals, values, *, xlabel, ylabel, title,
             raise VizError("render_scalar_map: invalid_mask shape mismatch")
         if m.any() and not str(invalid_note).strip():
             raise VizError("render_scalar_map: invalid cells present but "
-                           "invalid_note empty -- grey without a stated "
+                           "invalid_note empty -- gray without a stated "
                            "reason is a hidden branch")
         v[m] = np.nan
     _mpl_headless_if_needed()
@@ -280,7 +288,7 @@ def render_scalar_map(xvals, yvals, values, *, xlabel, ylabel, title,
                     ha="left", va="bottom")
     t = f"{_wrap_title(title)}\n{_wrap_sub(subtitle)}"
     if invalid_mask is not None and np.asarray(invalid_mask).any():
-        t += f"\n[grey = {invalid_note}]"
+        t += f"\n[gray = {invalid_note}]"
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_title(t, fontsize=9)

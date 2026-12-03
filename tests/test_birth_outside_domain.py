@@ -7,24 +7,21 @@ on a 20 mm deck looked like an ordinary loss). Now each route's birth
 check raises BirthOutsideDomain, which the per-ion handler records as
 fate 1 with born_outside_domain and a warning, while the other ions fly.
 """
-import json
 import warnings
 
 import numpy as np
 import pytest
 
-from ion_gym.io.paths import repo_root
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.ion_envelope import summary_fate
 from ion_gym.physics.birth_domain import (BirthOutsideDomain,
                                           refuse_birth_outside)
 from ion_gym.physics.sim_build import build_run
-
-EXAMPLES = repo_root() / "examples"
+from tests.support import toy_decks
 
 
 def _fly_one(deck, shift):
-    d = json.loads((EXAMPLES / deck).read_text())
+    d = toy_decks.deck(deck)
     d["source"].update(n_ions=1, seed=1, distribution="point")
     d["source"].update(shift)
     with warnings.catch_warnings():
@@ -35,9 +32,9 @@ def _fly_one(deck, shift):
 
 
 @pytest.mark.parametrize("deck,shift", [
-    ("einzel_round_r-z.json", {"x0_mm": 1.0e4}),                    # r-z
-    ("quadrupole_analytic_rods_2d.json", {"y0_mm": -500.0}),        # planar
-    ("hexapole_native_3d.json", {"x0_mm": 1.0e4}),                  # 3-D
+    ("rz", {"x0_mm": 1.0e4}),                   # r-z
+    ("planar_rf", {"y0_mm": -500.0}),           # planar
+    ("xyz_rf", {"x0_mm": 1.0e4}),               # 3-D
 ])
 def test_a_birth_outside_the_domain_is_reported(deck, shift, capsys):
     s = _fly_one(deck, shift)
@@ -54,6 +51,6 @@ def test_the_edge_node_is_inside():
 
 
 def test_an_inside_birth_is_untouched():
-    s = _fly_one("einzel_round_r-z.json", {})
+    s = _fly_one("rz", {})
     assert "born_outside_domain" not in s
     assert np.isfinite(s["tof"])

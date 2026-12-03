@@ -1,0 +1,35 @@
+{
+ "id": "slate",
+ "label": "Slate CAD",
+ "about": "A CAD viewport's blue-charcoal: low glare, steel-gray metal, a cyan accent and yellow warnings.",
+ "order": 4,
+ "base": "dark",
+ "system": null,
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later"},
+ "colors": {
+  "surface": "#212830",
+  "text": "#e6ebf0",
+  "axis": "#b4bfca",
+  "grid": "#36404c",
+  "metal": "#7d8894",
+  "field": {"contour": "#e6ebf0", "path_casing": "#212830",
+            "cut_frame": "#b4bfca", "stale_hatch": "#f0d060"},
+  "semantic": {"unknown": "#8c98a5", "kill_bound": "#b4bfca",
+               "grid_electrode": "#8c98a5", "dc_electrode": "#8c98a5",
+               "warning": "#f0c419"},
+  "ui": {
+   "bg": "#1a2027", "panel": "#212830", "raised": "#29313b",
+   "border": "#36404c", "border_strong": "#45505e",
+   "border_control": "#6f7c8a",
+   "text": "#e6ebf0", "muted": "#b4bfca", "faint": "#93a0ad",
+   "accent": "#36b4d8", "accent_text": "#a8e3f2", "accent_soft": "#1b3440",
+   "on_accent": "#0b1014", "focus": "#36b4d8",
+   "fresh_bg": "#17332a", "fresh_fg": "#8fdcb0",
+   "stale_bg": "#3a3216", "stale_fg": "#f0d060",
+   "error_bg": "#3d1d24", "error_fg": "#f5a3ae",
+   "grid_dot": "#45505e"
+  }
+ },
+ "theme_checks": {"electrode_fills": {"stated_misses": null}},
+ "electrode_schemes": true
+}

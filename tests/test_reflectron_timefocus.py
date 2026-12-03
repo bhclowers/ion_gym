@@ -21,6 +21,11 @@ first-order focus (~160 mm for this mirror). Vacuum, r-z, dt=0.2 ns.
 """
 import _bootstrap  # noqa: F401
 import numpy as np
+import pytest
+
+# both gates measure the reflectron's own physics (the time focus, the
+# penetration law) against references on the 97-ring deck: the slow tier
+pytestmark = pytest.mark.slow
 
 from ion_gym.io.sim_spec import (SimSpec, GeometrySpec, ElectrodeSpec,
                                  ShapeSpec, SymmetrySpec, SourceSpec,

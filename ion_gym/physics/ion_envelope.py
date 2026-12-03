@@ -97,14 +97,21 @@ def per_ion(spec, i, seed_base=None):
 # consumers had guessed 2 (timeout) or -1.
 UNKNOWN_FATE = -1
 
-FATE_NAME = {0: "impact / exit", 1: "boundary exit", 2: "timeout",
+# Fate 0 is a metal strike and nothing else: every kernel sets it only
+# when the ion is in metal by its own test (raster2d._metal_nn on the
+# planar and r-z routes, tracer3d._in_metal_3d in 3-D; both False outside
+# the box), and leaving the box is fate 1, tested after metal.
+FATE_NAME = {0: "struck metal", 1: "boundary exit", 2: "timeout",
              3: "bounding plane", 4: "transporter max_passes",
-             5: "station impact plane", 6: "station detect",
+             5: "station aperture plate", 6: "station detect",
+             7: "station impact plane",
              UNKNOWN_FATE: "unknown (no fate recorded)"}
 
-FATE_COLOR = {0: "#2ca02c", 1: "#d62728", 2: "#ff7f0e", 3: "#9467bd",
-              4: "#8c564b", 5: "#e377c2", 6: "#17becf"}
-
+# The deck key `transmitted` names which fate counts as success, by one of
+# these words. Every fate a device can end on by design has a word; fate 0
+# (struck metal) and 4 (transporter pass ceiling) are never success.
+TRANSMITTED_FATE = {"domain_exit": 1, "held": 2, "bounding_plane": 3,
+                    "aperture_plate": 5, "detector": 6, "impact_plane": 7}
 
 def fate_name(kind):
     """Label for a fate code, for display. THE one table.
@@ -112,19 +119,15 @@ def fate_name(kind):
     It previously lived in four places — sim_app._FATE_NAME,
     stats.FATE_NAME, viz_core.FATE_NAMES and tracer3d._KIND_NAME — and
     the copies drifted: three of them stopped at 3, so the station fates
-    the kernels have been emitting (5 impact_plane, 6 detect) had no
+    the kernels emit (5 aperture_plate, 6 detect, 7 impact_plane) had no
     label and no colour anywhere in the UI. An absorbed ion therefore
     looked like nothing had happened, which is part of why a working
     splat still read as "does nothing". Fates are constructed here by
     make_summary, so the naming lives here too and every consumer
-    imports it.
+    imports it. Their colours are display, and live in
+    ion_gym.viz.theme.fate_color.
     """
     return FATE_NAME.get(int(kind), f"unknown fate {int(kind)}")
-
-
-def fate_color(kind):
-    """Colour for a fate code, from the same single table."""
-    return FATE_COLOR.get(int(kind), "#7f7f7f")
 
 
 # --------------------------------------------------- summary accessors

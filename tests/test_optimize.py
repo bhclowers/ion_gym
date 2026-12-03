@@ -26,6 +26,10 @@ except ImportError:
     _pytest.skip("no trimesh boolean backend (pip install manifold3d) "
                  "— STL-boolean tests need it", allow_module_level=True)
 
+# both gates recover a lens focus that must beat known references (in
+# vacuum, and under He with a paired audit): physics numbers on a solved
+# 3-D einzel, so they run with the slow tier
+pytestmark = _pytest.mark.slow
 
 
 def test_einzel_focus_recovery():

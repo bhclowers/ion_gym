@@ -20,6 +20,10 @@ reddens G.ion1 (TOF moves ~0.1 ns >> tol).
 
 Run: python tests/test_tdep_native.py   (~1 min incl solve + JIT)
 """
+# Read by the pytest bridge: flight outputs locked to a frozen golden, so
+# it runs with the slow tier.
+GATE_MARKS = ("slow",)
+
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 import numpy as np
 

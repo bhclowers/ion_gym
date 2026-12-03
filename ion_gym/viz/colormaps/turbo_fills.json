@@ -1,0 +1,86 @@
+{
+ "id": "turbo_fills",
+ "label": "turbo",
+ "kind": "categorical",
+ "menus": {
+  "fills": {
+   "order": 5,
+   "as": "turbo"
+  }
+ },
+ "source": {
+  "name": "turbo",
+  "author": "Google (Anton Mikhailov), via matplotlib",
+  "license": "Apache License 2.0",
+  "library": "matplotlib"
+ },
+ "about": "turbo sampled at nine points from 0.06 to 0.94, each next color the one most unlike the last two",
+ "versions": {
+  "light": {
+   "fills": [
+    "#a4fc3c",
+    "#e5470b",
+    "#3cf58e",
+    "#a91601",
+    "#fe962b",
+    "#1ecbda",
+    "#e7d739"
+   ]
+  },
+  "dark": {
+   "fills": [
+    "#a4fc3c",
+    "#e5470b",
+    "#3cf58e",
+    "#a91601",
+    "#fe962b",
+    "#1ecbda",
+    "#e7d739"
+   ]
+  },
+  "slate": {
+   "fills": [
+    "#a4fc3c",
+    "#e5470b",
+    "#3cf58e",
+    "#a91601",
+    "#fe962b",
+    "#1ecbda",
+    "#e7d739"
+   ]
+  },
+  "paper": {
+   "fills": [
+    "#a4fc3c",
+    "#e5470b",
+    "#3cf58e",
+    "#a91601",
+    "#fe962b",
+    "#1ecbda",
+    "#e7d739"
+   ]
+  }
+ },
+ "left_out": [
+  "#3f3e9c",
+  "#4687fb"
+ ],
+ "stated_misses": {
+  "light": {
+   "contrast": "5 under 3:1 on the Light surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 13.2 from Pale gray, warned in the note for the neutral chosen"
+  },
+  "dark": {
+   "contrast": "1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 13.7 from Pale gray, warned in the note for the neutral chosen"
+  },
+  "slate": {
+   "contrast": "1 under 3:1 on the Slate CAD surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 13.7 from Pale gray, warned in the note for the neutral chosen"
+  },
+  "paper": {
+   "contrast": "5 under 3:1 on the Paper surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 13.2 from Pale gray, warned in the note for the neutral chosen"
+  }
+ }
+}

@@ -27,7 +27,7 @@ data_path("funnel/ionfunnel") also works.
 __all__ = ["set_data_root", "data_root", "data_dir", "data_path",
            "fields_dir", "trajectories_dir", "panels_dir", "repo_root",
            "examples_dir", "is_shipped_example", "uploads_dir",
-           "cache_root", "default_deck", "outputs_dir", "pkg_dir"]
+           "cache_root", "outputs_dir", "pkg_dir"]
 
 import os
 from pathlib import Path
@@ -61,7 +61,7 @@ def set_data_root(path):
             raise FileNotFoundError(
                 f"set_data_root({str(path)!r}): {p} is not a folder. Create "
                 f"it first; an explicit data root is never skipped in "
-                f"favour of another folder.")
+                f"favor of another folder.")
         _OVERRIDE = p
     else:
         _OVERRIDE = None
@@ -244,7 +244,18 @@ def uploads_dir(*parts):
     'uploads' dataset, so it moves with the data root (set_data_root /
     ION_GYM_DATA) like every other registered name -- callers used to
     rebuild repo_root()/'uploads' by hand beside this entry. PURE -- no
-    mkdir; the writer creates what it needs."""
+    mkdir; the writer creates what it needs.
+
+    An installed package with no explicit data root (set_data_root or
+    ION_GYM_DATA) writes uploads under the output root, the working
+    folder, as it does outputs, fields and trajectories: its data-root
+    fallback is the package folder, inside the Python installation, which
+    is no place for a user's files (and may be read-only). An explicit
+    data root still wins, and a clone is unchanged (<checkout>/uploads)."""
+    explicit = _OVERRIDE is not None or bool(os.environ.get("ION_GYM_DATA"))
+    if not explicit and _checkout_root() is None:
+        base = _output_root() / _REGISTRY["uploads"]
+        return base.joinpath(*parts) if parts else base
     return data_path("uploads", *parts)
 
 
@@ -259,15 +270,24 @@ def cache_root():
     return Path(env).expanduser() if env else Path.home() / ".ion_gym_cache"
 
 
-# The deck SimApp() opens when given no spec, relative to examples_dir().
-# Registered here, as a registry entry rather than a user config value, so
-# the app does not carry its own path literal.
-_DEFAULT_DECK = "ion_funnel_rz.json"
+def config_root():
+    """Home of the viewer's own settings (the preferences file with its
+    named profiles, io.preferences): the ION_GYM_CONFIG environment
+    variable if set, else ~/.ion_gym. Kept apart from cache_root so
+    clearing the field cache never loses them. Resolved at CALL time,
+    every call, as cache_root is, so setting the variable after import (a
+    test, a tool) takes effect. PURE -- no mkdir; the writer creates it."""
+    env = os.environ.get("ION_GYM_CONFIG")
+    return Path(env).expanduser() if env else Path.home() / ".ion_gym"
 
 
-def default_deck():
-    """Path of the deck SimApp() opens when given no spec."""
-    return examples_dir() / _DEFAULT_DECK
+def downloads_dir():
+    """Where a front end keeps the files it is sending to the browser: the
+    cache root's 'downloads'. Each file there is a temporary copy, deleted
+    once it is sent or its link expires (web.downloads); no file listing
+    shows the folder, since nothing in it is the user's to open. PURE -- no
+    mkdir; the writer creates it."""
+    return cache_root() / "downloads"
 
 
 def outputs_dir(*parts):

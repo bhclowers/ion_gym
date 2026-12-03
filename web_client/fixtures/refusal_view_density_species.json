@@ -1,0 +1,18 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "species": "300"
+   },
+   "name": "view.density"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.density",
+  "kind": "refused",
+  "message": "view.density: run 'toy r-z lens [00:00:00]' holds no species '300'; it holds ['all', '100']",
+  "ok": false
+ }
+}

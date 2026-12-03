@@ -1,0 +1,196 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "axis": "x",
+    "axis_sign": 1.0,
+    "n": 2000,
+    "planes": {
+     "y": {
+      "divergence_mrad": 12.0,
+      "focus_mm": 0.0,
+      "size_mm": 0.5
+     },
+     "z": {
+      "divergence_mrad": 8.0,
+      "focus_mm": 5.0,
+      "size_mm": 0.5
+     }
+    },
+    "position_format": "beam_envelope",
+    "scalars": {
+     "ke_ev": {
+      "kind": "gaussian",
+      "mean": 10.0,
+      "sigma": 0.5
+     },
+     "tob_us": {
+      "kind": "single",
+      "value": 0.0
+     },
+     "x_mm": {
+      "kind": "single",
+      "value": 1.0
+     }
+    },
+    "velocity_format": "beam_envelope"
+   },
+   "name": "assembly.beam_check"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.beam_check",
+  "history_length": 2,
+  "ok": true,
+  "result": {
+   "describe": [
+    "y: size 0.5 mm \u00b7 divergence 12 mrad \u00b7 focus 0 mm  \u2192  \u03b5 6 mm\u00b7mrad (\u03b2 41.67 mm, \u03b1 0)",
+    "z: size 0.5 mm \u00b7 divergence 8 mrad \u00b7 focus 5 mm  \u2192  \u03b5 3.987 mm\u00b7mrad (\u03b2 62.7 mm, \u03b1 0.08026)"
+   ],
+   "ok": true,
+   "planes": {
+    "y": {
+     "alpha": 0.0,
+     "alpha_text": "0",
+     "beta": 41.666666666666664,
+     "beta_text": "41.67 mm",
+     "emittance": 6.0,
+     "emittance_text": "6 mm\u00b7mrad"
+    },
+    "z": {
+     "alpha": 0.08025723539051281,
+     "alpha_text": "0.08026",
+     "beta": 62.70096514883813,
+     "beta_text": "62.7 mm",
+     "emittance": 3.9871794542006755,
+     "emittance_text": "3.987 mm\u00b7mrad"
+    }
+   },
+   "refusals": [],
+   "seed": 7,
+   "status": "assembly.beam_check: the declaration passes; \u03b5 y 6 mm\u00b7mrad; \u03b5 z 3.987 mm\u00b7mrad"
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": null,
+    "edited": false,
+    "editing": "stack",
+    "flight": null,
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant, declared packet)",
+    "pipeline": {
+     "analyze": {
+      "reason": "waits on fly",
+      "status": "pending"
+     },
+     "fly": {
+      "reason": "the assembly has not flown yet",
+      "status": "pending"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": false,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 2,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8917cb1aba7af371d7534d6b00314888bc1562f0d60c21773c6b714331e890e0",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

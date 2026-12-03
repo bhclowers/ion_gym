@@ -1,0 +1,19 @@
+{
+ "id": "blue_red",
+ "label": "Blue–red",
+ "kind": "diverging",
+ "menus": {"signed": {"order": 1}},
+ "source": {"name": "coolwarm", "author": "Kenneth Moreland", "license": "Matplotlib License", "library": "matplotlib"},
+ "blurb": "coolwarm; dark-neutral in dark; neon in Electric Bugaloo",
+ "versions": {
+  "light": {"cmap": "coolwarm"},
+  "dark": {"stops": ["#88a7fd", "#7b94d8", "#7082b3", "#647090", "#585f6e", "#4d4d4d",
+                     "#6f5955", "#91645d", "#b46e65", "#d7786d", "#fb8274"]},
+  "bugaloo": {"stops": ["#00f0ff", "#00c4dc", "#0098b4", "#0e6f8c", "#2a4a6a", "#3d3d5c",
+                        "#6a2f73", "#94268f", "#c01aac", "#e60dd6", "#ff00ff"]},
+  "slate": {"stops": ["#88a7fd", "#809be1", "#788fc5", "#7182a9", "#69768e", "#626a74",
+                      "#827175", "#a07676", "#be7b76", "#dd7f75", "#fb8274"]},
+  "blueprint": {"stops": ["#9fd8ff", "#95c6e9", "#8bb3d4", "#82a2bf", "#7890aa", "#6e7f96",
+                          "#8d848e", "#ab8784", "#c78979", "#e38a6c", "#ff8a5c"]}
+ }
+}

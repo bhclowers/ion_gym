@@ -1,0 +1,24 @@
+{
+ "id": "plasma",
+ "label": "plasma",
+ "kind": "sequential",
+ "menus": {"magnitude": {"order": 1}},
+ "source": {"name": "plasma", "author": "Stéfan van der Walt and Nathaniel J. Smith", "license": "Matplotlib License", "library": "matplotlib"},
+ "blurb": "dark from 0.25; neon in Electric Bugaloo",
+ "versions": {
+  "light": {"cmap": "plasma"},
+  "dark": {"cmap": "plasma", "from": 0.25},
+  "bugaloo": {"stops": ["#33005c", "#52008f", "#7400c2", "#9a00e6", "#c010f0", "#e830e0",
+                        "#ff50b8", "#ff7a80", "#ffa040", "#ffd000", "#fffaa0"]},
+  "slate": {"cmap": "plasma", "from": 0.33},
+  "blueprint": {"cmap": "plasma", "from": 0.36}
+ },
+ "density": {
+  "light": {"cmap": "plasma", "from": 0.75, "to": 0.0},
+  "dark": {"cmap": "plasma", "from": 0.25},
+  "bugaloo": {"stops": ["#33005c", "#52008f", "#7400c2", "#9a00e6", "#c010f0", "#e830e0",
+                        "#ff50b8", "#ff7a80", "#ffa040", "#ffd000", "#fffaa0"]},
+  "slate": {"cmap": "plasma", "from": 0.33},
+  "blueprint": {"cmap": "plasma", "from": 0.36}
+ }
+}

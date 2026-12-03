@@ -219,36 +219,70 @@ def _shell_promote(mesh, inside, eps_gu):
     return out
 
 
+def _safe_div(num, den):
+    """num / den, with 0 where den is 0 (a degenerate triangle's region
+    test never selects that quotient)."""
+    ok = den != 0.0
+    return np.where(ok, num, 0.0) / np.where(ok, den, 1.0)
+
+
+def _closest_on_tris(p, a, b, c):
+    """Closest point on each triangle (a, b, c), each (T,3), to each point
+    p (P,3): (P,T,3). Ericson, Real-Time Collision Detection 5.1.5: the
+    point's Voronoi region of the triangle (a vertex, an edge or the
+    face) picks the projection, so the result is exact. Clamping the
+    barycentric coordinates and renormalizing, as this once did, is not
+    the closest point outside the face: off the end of a long thin
+    triangle it was more than 5 times too far."""
+    ab, ac = (b - a)[None], (c - a)[None]
+    ap = p[:, None, :] - a[None]
+    bp = p[:, None, :] - b[None]
+    cp = p[:, None, :] - c[None]
+    d1 = (ab * ap).sum(-1)
+    d2 = (ac * ap).sum(-1)
+    d3 = (ab * bp).sum(-1)
+    d4 = (ac * bp).sum(-1)
+    d5 = (ab * cp).sum(-1)
+    d6 = (ac * cp).sum(-1)
+    va = d3 * d6 - d5 * d4
+    vb = d5 * d2 - d1 * d6
+    vc = d1 * d4 - d3 * d2
+    # face region (the default), then each region overrides it, from the
+    # last test of the reference order to the first, so the first match
+    # of that order wins
+    den = va + vb + vc
+    v = _safe_div(vb, den)
+    w = _safe_div(vc, den)
+    q = a[None] + v[..., None] * ab + w[..., None] * ac
+    regions = (
+        ((va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0),            # edge bc
+         lambda: b[None] + _safe_div(d4 - d3, (d4 - d3) + (d5 - d6))[
+             ..., None] * (c - b)[None]),
+        ((vb <= 0) & (d2 >= 0) & (d6 <= 0),                       # edge ac
+         lambda: a[None] + _safe_div(d2, d2 - d6)[..., None] * ac),
+        ((d6 >= 0) & (d5 <= d6),                                  # vertex c
+         lambda: np.broadcast_to(c[None], q.shape)),
+        ((vc <= 0) & (d1 >= 0) & (d3 <= 0),                       # edge ab
+         lambda: a[None] + _safe_div(d1, d1 - d3)[..., None] * ab),
+        ((d3 >= 0) & (d4 <= d3),                                  # vertex b
+         lambda: np.broadcast_to(b[None], q.shape)),
+        ((d1 <= 0) & (d2 <= 0),                                   # vertex a
+         lambda: np.broadcast_to(a[None], q.shape)),
+    )
+    for sel, at in regions:
+        if sel.any():
+            q = np.where(sel[..., None], at(), q)
+    return q
+
+
 def _dist_to_tris(tris, pts, chunk=800):
     """Exact unsigned point-to-triangle-soup distance (numpy, chunked)."""
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
-    ab, ac = b - a, c - a
-    n = np.cross(ab, ac)
-    nn = (n * n).sum(1)
-    nn[nn == 0] = 1.0
     best = np.full(len(pts), np.inf)
     for s in range(0, len(pts), chunk):
         p = pts[s:s + chunk]                       # (P,3)
-        ap = p[:, None, :] - a[None, :, :]         # (P,T,3)
-        # project into triangle plane, barycentric clamp
-        d1 = (ap * ab[None]).sum(-1)
-        d2 = (ap * ac[None]).sum(-1)
-        aa = (ab * ab).sum(1)[None]
-        bb = (ac * ac).sum(1)[None]
-        abac = (ab * ac).sum(1)[None]
-        den = aa * bb - abac * abac
-        den = np.where(np.abs(den) < 1e-30, 1.0, den)
-        v = (bb * d1 - abac * d2) / den
-        w = (aa * d2 - abac * d1) / den
-        v = np.clip(v, 0, 1)
-        w = np.clip(w, 0, 1)
-        over = v + w > 1
-        scale = np.where(over, v + w, 1.0)
-        v, w = v / scale, w / scale
-        q = (a[None] + v[..., None] * ab[None] + w[..., None] * ac[None])
-        dv = p[:, None, :] - q
-        d2min = (dv * dv).sum(-1).min(1)
-        best[s:s + chunk] = np.sqrt(d2min)
+        dv = p[:, None, :] - _closest_on_tris(p, a, b, c)
+        best[s:s + chunk] = np.sqrt((dv * dv).sum(-1).min(1))
     return best
 
 

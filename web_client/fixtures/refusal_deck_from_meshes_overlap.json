@@ -1,0 +1,24 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "meshes": {
+     "rod_mx.stl": "ad7fe23a439489604d5273e0094ae510c663dddd290e545f7fcf889741da7395",
+     "rod_my.stl": "ad7fe23a439489604d5273e0094ae510c663dddd290e545f7fcf889741da7395",
+     "rod_px.stl": "ad7fe23a439489604d5273e0094ae510c663dddd290e545f7fcf889741da7395",
+     "rod_py.stl": "ad7fe23a439489604d5273e0094ae510c663dddd290e545f7fcf889741da7395"
+    },
+    "pitch_mm": 0.5
+   },
+   "name": "deck.from_meshes"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.from_meshes",
+  "kind": "refused",
+  "message": "deck.from_meshes: rod_my overlaps rod_mx at node (4,4,14) and 148 more nodes (voxelized at 0.5 mm); overlapping metal cannot be built. Every mesh's extent starts at 0, 0, 0 (the preview shows them in one place): if each was exported in its own part frame rather than the assembly's, export them from the assembly and upload them again.",
+  "ok": false
+ }
+}

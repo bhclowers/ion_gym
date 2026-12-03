@@ -3,10 +3,10 @@ A deck keys its solved 2-D field the same however its symmetry is spelled.
 
 The planar/r-z cache key took the symmetry block as written, so the same
 deck keyed apart with `planes: {}` (as a deck file usually has it) and
-with every plane spelled out as 'none' (as the app's synced copy has it).
-A field solved in a notebook or script from the deck as written was then
-not found by the app, which re-solved it, and a saved field would not
-match. The key now reads the normalised symmetry.
+with every plane spelled out as 'none' (as a front end's synced copy has
+it). A field solved in a notebook or script from the deck as written was
+then not found by the front end, which re-solved it, and a saved field
+would not match. The key now reads the normalised symmetry.
 """
 import pytest
 
@@ -46,17 +46,3 @@ def test_a_partial_spelling_keys_alike_too():
 def test_a_real_plane_still_changes_the_key():
     assert (basis_cache.key(_deck(planes={"y": "mirror"}))
             != basis_cache.key(_deck()))
-
-
-def test_the_app_finds_a_field_solved_from_the_deck_as_written(
-        tmp_path, monkeypatch):
-    monkeypatch.setenv("ION_GYM_CACHE", str(tmp_path))
-    from ion_gym.physics import build_planar
-    from ion_gym.physics.sim_build import build_run
-    from ion_gym.ui.sim_app import SimApp
-    monkeypatch.setattr(build_planar, "_PLANAR_BASIS_CACHE", {})
-    deck = _deck()
-    build_run(deck)                          # solved as written
-    app = SimApp(_deck())
-    app._sync_spec()                         # the app's spelled-out copy
-    assert basis_cache.load(app.spec)[0] is not None

@@ -15,7 +15,7 @@ the release that makes it.
 
 | Module | What it is for |
 |---|---|
-| `ion_gym.io.sim_spec` | The deck: `SimSpec` and its parts (`GeometrySpec`, `SourceSpec`, `CollisionSpec`, `IntegrationSpec`, ...), and the recording and travelling-wave helpers |
+| `ion_gym.io.sim_spec` | The deck: `SimSpec` and its parts (`GeometrySpec`, `SourceSpec`, `CollisionSpec`, `IntegrationSpec`, ...), and the recording and traveling-wave helpers |
 | `ion_gym.io.spec_io` | `load_any_spec`: open a deck, a 3-D scene or an assembly from JSON |
 | `ion_gym.physics.sim_build` | `build_run`: build a deck into a model and a fly function; `preflight`, the checks it makes first |
 | `ion_gym.physics.ensemble_driver` | `run`, `fly_all`, `run_threaded`: fly an ensemble, with progress and stopping |
@@ -26,6 +26,8 @@ the release that makes it.
 | `ion_gym.io.run_provenance` | What a saved run needs in order to be flown again; `replay_spec` |
 | `ion_gym.io.paths` | Where data, outputs, caches and the example decks live |
 | `ion_gym.advisories` | `IonGymAdvisory`, the warning category for legal but ill-advised configurations |
+| `ion_gym.engine` | `Session`: run the engine's commands from Python, the same commands the web client, the CLI and the MCP server run; `REGISTRY`, every command with its arguments, labels, units and help (`REGISTRY.schema(name)`); `CommandRefused`, raised when a command refuses, with the reason |
+| `ion_gym.engine.script` | A session's history as a replayable JSON script: `export_script(session)`, `replay(script)`, `load_script(path)`, and `to_json` for writing results |
 
 ## What `build_run` writes on the deck
 
@@ -40,12 +42,29 @@ voltages, which are derived from their group. Its docstring lists them.
 
 ```
 ion-gym --version
-ion-gym dashboard [deck.json] [--port N] [--no-show]
+ion-gym ui [--deck deck.json] [--port N] [--no-browser] [--allow-dir DIR] [--record-budget-gb GB] [--no-prewarm]   # the web client
+ion-gym mcp [--deck deck.json] [--allow-dir DIR] [--read-only] [--figure-dir DIR] [--record-budget-gb GB] [--no-prewarm]   # the MCP server, over stdio
+ion-gym run script.json [--deck deck.json] [--out results.json] [--effects]
 ion-gym validate deck.json        # exit 0 valid, 1 refused, 2 unreadable
-ion-gym edit [--port N] [--no-show]   # temporarily disabled: refuses, exit 2
 ```
 
 `python -m ion_gym ...` is the same command.
+
+- `--allow-dir DIR` (repeatable) adds a folder that path arguments may
+  name, beyond the examples, fields, trajectories and outputs folders (and,
+  for `ui`, the uploads folder).
+- `--record-budget-gb GB` is the memory a flight's trajectory record may
+  use: a larger record is refused before anything is built. By default it
+  is derived from this machine's RAM; `session.set_options` changes it
+  while the server runs.
+- `--no-prewarm` skips compiling the flight kernels in the background at
+  start; `--read-only` (MCP) leaves out the commands that write files or
+  the cache (save, export, relabel, cache remove and clear), but a solve
+  still fills the field cache, and figures and file answers (HTML, PNG,
+  CSV) are still written to the figure folder; `--figure-dir DIR` (MCP)
+  is where analysis figures are written
+  (default `outputs/mcp_figures`); `--effects` (`run`) also runs the
+  commands that write files, which a replay skips by default.
 
 ## Advisories
 

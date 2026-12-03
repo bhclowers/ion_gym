@@ -23,7 +23,6 @@ test_viz_core.py  --  the M-VIZ gate ladder
 """
 import re
 import glob
-import json
 import pathlib
 import dataclasses
 import numpy as np
@@ -720,70 +719,6 @@ def test_V16_z_is_horizontal_with_no_per_builder_escape_hatch():
     assert tuple(V.project(P, "xy")[0]) == (1.0, 2.0)
 
 
-# ---------------------------------------------------------------- V17
-def test_V17_every_example_is_json_and_nothing_special_cases_a_builder():
-    """Examples are JSON, full stop.  No builder special case.
-
-    The old registry was seven hand-written registrations, several inside
-    `except Exception: pass` -- so a release that dropped a module shipped an
-    app with a SILENTLY shorter menu -- and two of them imported example specs
-    out of build_stl.py, a CORE module shipping examples.
-
-    An example must take NO path a user's own JSON cannot take.  That is the
-    whole point: if the examples load, the loader works."""
-    from pathlib import Path
-    from ion_gym.ui import sim_app
-    from ion_gym.io import paths
-    from ion_gym.io.sim_spec import SimSpec
-
-    d = paths.repo_root() / "examples"
-    files = sorted(d.glob("*.json"))
-    assert files, "no example JSON shipped"
-
-    # The menu is not every file. A deck may ship and fly
-    # (notebooks reference it) while being kept OUT of the menu via
-    # _ui_hidden, and examples/ also carries assembly-format files that are
-    # not SimSpecs at all. Compare the menu against what is ACTUALLY
-    # menu-eligible, and name the offenders when it disagrees.
-    hidden, non_spec = [], []
-    for f in files:
-        _deck = json.loads(f.read_text())
-        if _deck.get("_ui_hidden"):
-            hidden.append(f.name)
-        elif "geometry" not in _deck:
-            non_spec.append(f.name)
-    specs = sim_app._example_specs()
-    eligible = len(files) - len(hidden) - len(non_spec)
-    assert len(specs) == eligible, (
-        f"menu and examples/ disagree: {len(specs)} menu entries vs "
-        f"{eligible} eligible files ({len(files)} total, hidden={hidden}, "
-        f"non-spec={non_spec})")
-
-    for k, f in specs.items():
-        sp = f()
-        assert sp.geometry.electrodes, f"{k}: no electrodes"
-        # round-trips through the SAME loader a user gets
-        assert SimSpec.from_json(sp.to_json()).to_json() == sp.to_json()
-
-    # no example may bake an ABSOLUTE path -- that is the funnel-STL disease:
-    # a spec that only loads on the machine that wrote it.
-    for p in files:
-        j = json.loads(p.read_text())
-        sd = j.get("geometry", {}).get("stl_dir")
-        if sd:
-            assert not Path(sd).is_absolute(), f"{p.name}: absolute stl_dir {sd}"
-            for e in j["geometry"]["electrodes"]:
-                if e.get("stl"):
-                    assert (d / sd / e["stl"]).exists(), (
-                        f"{p.name} names {e['stl']} which is not shipped")
-
-    # and the registry must not silently swallow a broken example
-    src = Path(sim_app.__file__).read_text()
-    body = src[src.index("def _example_specs"):src.index("def _mkw")]
-    assert "except Exception:\n        pass" not in body, (
-        "an example that cannot load is a BUG, not an absence")
-
-
 # ---------------------------------------------------------------- V18
 def test_V18_style_is_user_defined_and_rf_devices_are_not_all_grey():
     """The default colour is the user's, and an RF device must not
@@ -831,88 +766,6 @@ def test_V18_style_is_user_defined_and_rf_devices_are_not_all_grey():
     finally:
         V.STYLE.clear()
         V.STYLE.update(old)
-
-
-# ---------------------------------------------------------------- V19
-def test_V19_the_app_and_the_report_share_one_axis_convention():
-    """sim_app draws trajectories; viz_core draws reports.  They must not render
-    the same instrument two different ways.
-
-    They DID.  sim_app._plane_cols branched on `depth_mm > 0` -- its own comment
-    conceded "the swap is a fix for one specific pathology, so it applies only
-    where that pathology exists" -- so a planar spec got x horizontal while
-    viz_core gave z horizontal.  Worse, the correlate is wrong: the STL
-    quadrupole and the SLIM tetramer both transport down z and BOTH report
-    depth_mm == 0.0, so two genuinely 3-D instruments took the "2-D" branch.
-    (A conditional keyed on a correlate rather than a declared property.)
-
-    One convention: z horizontal.  This gate reads sim_app's table and compares
-    it to viz_core's, so they cannot drift apart again.
-
-    AMENDED with the r-z trajectory-column fix.
-    The gate used to also assert _plane_cols contains ZERO `if` statements.
-    That was a PROXY for the contract above, and it over-reached: the r-z
-    tracer records the AXIAL coordinate in trajectory column 1 (the
-    declared slot -- "an r-z spec stores physical z in the width/x
-    slot", see sim_app._axial_axis), so WHICH COLUMNS feed the axes
-    legitimately depends on the declared coords.  Keying the columns off
-    `spec.geometry.coords` is D1 dispatch on a declared property -- not the
-    correlate (`depth_mm`) this gate was written against.  What must
-    never branch is the ORIENTATION: the (la, lb) labels.  The gate now
-    asserts that invariant directly, and STRONGER than before: the old
-    regex saw only the first dict-literal binding per view; this walks the
-    AST and checks EVERY 6-tuple bound to a view key -- dict literal or
-    `m['xz'] = (...)` override -- so a branch that swapped labels in ANY
-    path fails.  The depth_mm ban stands unchanged."""
-    import ast
-    from pathlib import Path
-    from ion_gym.ui import sim_app
-
-    # Inspect the CODE, not the prose.  (My first version of this gate grepped
-    # the source text and matched `depth_mm` inside its own explanatory comment
-    # -- a gate that fails on its own documentation is a gate that will be
-    # deleted rather than obeyed.)
-    src = Path(sim_app.__file__).read_text()
-    fn = next(n for n in ast.walk(ast.parse(src))
-              if isinstance(n, ast.FunctionDef) and n.name == "_plane_cols")
-    code = ast.unparse(fn)                     # comments are gone
-
-    assert "depth_mm" not in code, "sim_app still keys orientation off depth_mm"
-
-    # Collect EVERY (ca, cb, ka, kb, la, lb) tuple bound to a view key,
-    # wherever it is bound: {'xz': (...)} dict entries AND m['xz'] = (...)
-    # subscript overrides.  A branch may change the COLUMNS (that is
-    # declared-property dispatch); if any binding changes the LABELS,
-    # orientation has become configuration-dependent again and this fails.
-    views = ("xy", "xz", "yz")
-    found = {}
-    for node in ast.walk(fn):
-        if isinstance(node, ast.Dict):
-            for k, v in zip(node.keys, node.values):
-                if (isinstance(k, ast.Constant) and k.value in views
-                        and isinstance(v, ast.Tuple) and len(v.elts) == 6):
-                    found.setdefault(k.value, []).append(v)
-        if (isinstance(node, ast.Assign)
-                and isinstance(node.value, ast.Tuple)
-                and len(node.value.elts) == 6):
-            for t in node.targets:
-                if (isinstance(t, ast.Subscript)
-                        and isinstance(t.slice, ast.Constant)
-                        and t.slice.value in views):
-                    found.setdefault(t.slice.value, []).append(node.value)
-
-    for view in views:
-        tups = found.get(view, [])
-        assert tups, f"sim_app has no {view} mapping"
-        for tup in tups:
-            la, lb = tup.elts[4], tup.elts[5]
-            assert (isinstance(la, ast.Constant)
-                    and isinstance(lb, ast.Constant)), (
-                f"{view}: the axis labels must be literals, not computed")
-            app = (f"{la.value} (mm)", f"{lb.value} (mm)")
-            assert app == V.view_labels(view), (
-                f"{view}: sim_app draws {app} (one of {len(tups)} bindings "
-                f"of this view), viz_core draws {V.view_labels(view)}")
 
 
 # ---------------------------------------------------------------- V20
@@ -1042,12 +895,16 @@ def test_V22_hotspot_map_is_the_binned_maximum_at_the_stated_floor():
     x = np.array([0.1, 0.2, 3.9, 3.8, 2.0])
     y = np.array([0.1, 0.2, 3.9, 3.8, 2.0])
     ke = np.array([0.01, 5.0, 0.02, 0.03, 0.04])   # one hot sample, cold peers
-    fig, n_hot = V.hotspot_figure(x, y, ke, threshold_ev=1.0, cell_mm=1.0)
+    axes = ("x (mm)", "y (mm)")
+    fig, n_hot = V.hotspot_figure(x, y, ke, threshold_ev=1.0, cell_mm=1.0,
+                                  axis_titles=axes)
     assert n_hot == 1, n_hot             # the lone 5 eV sample is not hidden
     z = np.array(fig.data[0].z, dtype=float)
     assert np.nanmax(z) == 5.0
-    _, n_all = V.hotspot_figure(x, y, ke, threshold_ev=0.0, cell_mm=1.0)
+    _, n_all = V.hotspot_figure(x, y, ke, threshold_ev=0.0, cell_mm=1.0,
+                                axis_titles=axes)
     assert n_all == 3, n_all             # every VISITED cell
     for bad in (0.0, -1.0):
         with pytest.raises(ValueError, match="cell_mm"):
-            V.hotspot_figure(x, y, ke, threshold_ev=1.0, cell_mm=bad)
+            V.hotspot_figure(x, y, ke, threshold_ev=1.0, cell_mm=bad,
+                             axis_titles=axes)

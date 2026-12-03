@@ -1,0 +1,155 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "loaded_from": "<toy_decks>/rz.json",
+    "text": "{\n \"schema_version\": 2,\n \"name\": \"toy r-z lens\",\n \"notes\": \"Toy three-tube lens in r-z: DC only, 0.5 mm lattice.\\nA toy deck for behavior tests: coarse lattice, few electrodes, short flights.\",\n \"geometry\": {\n  \"width_mm\": 20.0,\n  \"height_mm\": 5.0,\n  \"depth_mm\": 0.0,\n  \"metal_depth_mm\": 0.0,\n  \"axial_extent_mm\": null,\n  \"mm_per_gu\": 0.25,\n  \"symmetry\": {\n   \"coords\": \"rz\",\n   \"planes\": {\n    \"x\": \"none\",\n    \"y\": \"none\",\n    \"z\": \"none\"\n   }\n  },\n  \"stl_dir\": null,\n  \"stl_manifest\": null,\n  \"electrodes\": [\n   {\n    \"name\": \"entrance\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 4.0,\n      \"y_mm\": 3.0,\n      \"width_mm\": 4.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 0.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   },\n   {\n    \"name\": \"centre\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 8.5,\n      \"y_mm\": 2.5,\n      \"width_mm\": 3.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 6.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   },\n   {\n    \"name\": \"exit\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 12.0,\n      \"y_mm\": 3.0,\n      \"width_mm\": 4.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 0.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   }\n  ],\n  \"rf_groups\": [],\n  \"dc_groups\": []\n },\n \"source\": {\n  \"n_ions\": 3,\n  \"distribution\": \"disc\",\n  \"x0_mm\": 1.0,\n  \"y0_mm\": 0.0,\n  \"z0_mm\": 0.0,\n  \"r_mm\": 1.0,\n  \"len_mm\": 0.0,\n  \"box_mm\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"axis\": \"x\",\n  \"direction\": [\n   1.0,\n   0.0,\n   0.0\n  ],\n  \"ke_lo\": 10.0,\n  \"ke_hi\": 10.0,\n  \"temperature_k\": 0.0,\n  \"dv_fwhm_ms\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"fwhm_mm\": null,\n  \"trunc_mm\": null,\n  \"v_drift_mm_us\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"mz_list\": [\n   100.0\n  ],\n  \"charge\": 1,\n  \"tob_span_us\": 0.0,\n  \"births_file\": null,\n  \"seed\": 7\n },\n \"collisions\": {\n  \"enabled\": false,\n  \"gas\": \"N2\",\n  \"T_k\": 300.0,\n  \"P_torr\": 0.0,\n  \"model\": \"hs\",\n  \"gas_diam_nm\": 0.366,\n  \"flow_mm_us\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"sigma_model\": \"ccs_fit\"\n },\n \"integration\": {\n  \"dt_ns\": 2.0,\n  \"t_max_us\": 10.0,\n  \"rec_every\": 4,\n  \"max_records\": 100000,\n  \"record_channels\": [\n   \"speed\",\n   \"ke_ev\",\n   \"e_field\"\n  ]\n },\n \"bounds\": {\n  \"x_min_on\": false,\n  \"x_max_on\": true,\n  \"y_min_on\": false,\n  \"y_max_on\": false,\n  \"z_min_on\": false,\n  \"z_max_on\": false,\n  \"x_min\": 0.0,\n  \"x_max\": 20.0,\n  \"y_min\": 0.0,\n  \"y_max\": 5.0,\n  \"z_min\": 0.0,\n  \"z_max\": 0.0\n },\n \"stations\": [\n  {\n   \"name\": \"detector\",\n   \"kind\": \"detect\",\n   \"on_hit\": \"pass\",\n   \"axis\": \"x\",\n   \"pos_mm\": 19.0,\n   \"window\": {\n    \"y\": [\n     -3.0,\n     3.0\n    ],\n    \"z\": [\n     -3.0,\n     3.0\n    ]\n   }\n  }\n ],\n \"view\": {\n  \"mode\": \"2d\",\n  \"planes\": [\n   \"xy\"\n  ],\n  \"equipotential_lines\": 8,\n  \"show_field\": false,\n  \"color_by\": \"fate\",\n  \"decimate\": 1\n },\n \"builder\": \"\",\n \"import_path\": \"\",\n \"scene\": null\n}"
+   },
+   "name": "deck.check"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.check",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "changes": [
+    {
+     "after": 0.25,
+     "before": 0.5,
+     "line": 11,
+     "path": "geometry.mm_per_gu",
+     "stage": "raster",
+     "stage_why": null
+    },
+    {
+     "after": 6.0,
+     "before": 5.0,
+     "line": 62,
+     "path": "geometry.electrodes[1].dc",
+     "stage": "weights",
+     "stage_why": null
+    }
+   ],
+   "compared_to": "toy r-z lens",
+   "in_sync": false,
+   "invalidates": "raster",
+   "n_changes": 2,
+   "name": "toy r-z lens",
+   "parses": true,
+   "passes": true,
+   "path": null,
+   "problems": [],
+   "size": {
+    "dims": [
+     81,
+     21,
+     1
+    ],
+    "est_range_s": null,
+    "est_solve_s": 0.001,
+    "est_text": "< 1 s",
+    "fold": "",
+    "grid_text": "81 \u00d7 21",
+    "line": 11,
+    "mem_bases_bytes": 20412,
+    "mem_bases_text": "0.00 GB",
+    "min_feature_cells": null,
+    "min_feature_mm": null,
+    "mirror_stored": "",
+    "n_electrodes": 3,
+    "n_nodes": 1701,
+    "n_nodes_solved": 1701,
+    "notes": [
+     {
+      "text": "no symmetry fold declared \u2014 if the geometry has a mirror plane, declaring it (and letting the solver VERIFY it) halves the cost per plane",
+      "tone": "info"
+     }
+    ],
+    "pitch_mm": 0.25,
+    "rate_note": "LU: one factorization + 3 back-solve(s), the median of this machine's 3 solves nearest in size, scaled (22,500 to 122,500 nodes)",
+    "solver": "lu",
+    "solver_label": "LU",
+    "text": "81 \u00d7 21 = 1,701 nodes at 0.25 mm, LU, est. < 1 s, bases 0.00 GB",
+    "warnings": []
+   },
+   "size_why": null,
+   "valid": true
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "c46317bd6011d9f7f425f8cc9e7aa950d2ab1d67ccf907071c40523f431bf8be",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

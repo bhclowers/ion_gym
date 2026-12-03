@@ -29,6 +29,10 @@ that makes it legitimate for the basis cache key to omit the solver -- which it
 does.  The old code violated that silently, and a cache written by one solver
 was served to the other.
 """
+# Read by the pytest bridge: a solver-accuracy gate (exact parallel-plate
+# answers, SOR against multigrid), so it runs with the slow tier.
+GATE_MARKS = ("slow",)
+
 import _bootstrap  # noqa: F401
 import sys
 

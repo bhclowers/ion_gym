@@ -1,0 +1,61 @@
+{
+ "id": "bugaloo",
+ "label": "Electric Bugaloo",
+ "about": "Neon to the extreme: a black ground and a violet-black panel, electric cyan accent, hot pink secondary text and axes, neon green fresh and detected, neon yellow stale, warning and focus, hot pink errors and losses. Every key of the dark mode, each in neon. The keys the board did not draw are derived the way dark derives its own: stations.impact_plane the board's electric blue (#7df9ff, drive slot 6), stations.aperture_plate its neon orange (#ff6a00, drive slot 5); the field inks contour = text, path_casing = surface, cut_frame = axis, stale_hatch = ui.stale_fg; semantic.kill_bound = axis, grid_electrode = dc_electrode, error = lost; electrode.neutral = metal. Its electrode fills are its drive colors, the neon eight, which are the series colors themselves, and its DC scale's negative pole is series slot 1 itself: it takes the fill rule and the ion paths' casing as the other modes do, and its note states the fill checks it fails. Text pairs clear 4.5:1; the palette and scale checks it fails are stated in its note (theme.theme_note), not toned down.",
+ "order": 3,
+ "base": "dark",
+ "system": null,
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later"},
+ "colors": {
+  "surface": "#05000a",
+  "text": "#f2fbff",
+  "axis": "#ff6ec7",
+  "grid": "#2a0a40",
+  "metal": "#4b4bff",
+  "categorical": ["#00f0ff", "#ff2079", "#ffe600", "#b026ff",
+                  "#39ff14", "#ff00ff", "#ff6a00", "#00ff9c"],
+  "groups": ["#39ff14", "#ff00ff", "#00f0ff", "#ffe600",
+             "#ff6a00", "#7df9ff", "#ff2079", "#b026ff"],
+  "electrode": {"neutral": "#4b4bff"},
+  "stations": {"detect": "#39ff14", "impact_plane": "#7df9ff",
+               "aperture_plate": "#ff6a00"},
+  "field": {"contour": "#f2fbff", "path_casing": "#05000a",
+            "cut_frame": "#ff6ec7", "stale_hatch": "#ffe600"},
+  "semantic": {
+   "detected": "#39ff14",
+   "lost": "#ff2079",
+   "unknown": "#8a7aa8",
+   "kill_bound": "#ff6ec7",
+   "grid_electrode": "#7d7dff",
+   "rf_electrode": "#b026ff",
+   "dc_electrode": "#7d7dff",
+   "warning": "#ffe600",
+   "error": "#ff2079"
+  },
+  "ui": {
+   "bg": "#000000", "panel": "#07000f", "raised": "#12001f",
+   "border": "#4a1470", "border_strong": "#b026ff",
+   "border_control": "#00f0ff",
+   "text": "#f2fbff", "muted": "#ff6ec7", "faint": "#a77bff",
+   "accent": "#00f0ff", "accent_text": "#7dfcff", "accent_soft": "#002e33",
+   "on_accent": "#000000", "focus": "#ffe600",
+   "fresh_bg": "#003311", "fresh_fg": "#39ff14",
+   "stale_bg": "#332b00", "stale_fg": "#ffe600",
+   "error_bg": "#3d0018", "error_fg": "#ff2079",
+   "grid_dot": "#3b0a5c"
+  }
+ },
+ "lighting_3d": {"metal": {"ambient": 0.45, "key": 0.6}},
+ "scales": {
+  "dc_voltage_versions": {"stops": ["#00f0ff", "#00c4dc", "#0098b4", "#0e6f8c", "#2a4a6a", "#3d3d5c",
+                                    "#6a2f73", "#94268f", "#c01aac", "#e60dd6", "#ff00ff"]}
+ },
+ "pe_sheet": "magnitude",
+ "ui": {"glow": {"px": 6}},
+ "theme_checks": {
+  "noted": true,
+  "band": [0.48, 0.67]
+ },
+ "electrode_neutrals": null,
+ "electrode_schemes": false
+}

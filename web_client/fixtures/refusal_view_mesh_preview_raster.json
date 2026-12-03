@@ -1,0 +1,24 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "meshes": {
+     "rod_mx.stl": "45b31e01ee20adaf6c57a19bbeb69734f8e01f645c97288069989de519e3a6f8",
+     "rod_my.stl": "4d7d330aeecfbc010d36fc73bf7884ca10fccf5ed84dbe68bede40fdcad748e3",
+     "rod_px.stl": "24bcd0e84cc3cf328ec1537dd3be4383e95fb7f7f265a74a4a3a95b9f26cae0a",
+     "rod_py.stl": "a83953a3071dcb69958061e088335ef9c8f9800613c26f0d14d61dd9cd50d20b"
+    },
+    "show": "raster"
+   },
+   "name": "view.mesh_preview"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.mesh_preview",
+  "kind": "refused",
+  "message": "view.mesh_preview: the raster needs a pitch, and the engine proposes none: give pitch_mm",
+  "ok": false
+ }
+}

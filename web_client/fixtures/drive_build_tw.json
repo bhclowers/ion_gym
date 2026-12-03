@@ -1,0 +1,123 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "amplitude_v": 4.0,
+    "electrodes": [
+     "ring_01",
+     "ring_02",
+     "ring_03",
+     "ring_04",
+     "ring_05",
+     "ring_06"
+    ],
+    "electrodes_up": 2,
+    "frequency_hz": 40000.0,
+    "n_phases": 4,
+    "prefix": "PH",
+    "waveform": "square"
+   },
+   "name": "drive.build_tw"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "drive.build_tw",
+  "history_length": 10,
+  "ok": true,
+  "result": {
+   "duty": 0.5,
+   "electrodes": [
+    "ring_01",
+    "ring_02",
+    "ring_03",
+    "ring_04",
+    "ring_05",
+    "ring_06"
+   ],
+   "groups": [
+    "PH0",
+    "PH1",
+    "PH2",
+    "PH3"
+   ],
+   "n_phases": 4
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is on display (none of the stored runs flew in the loaded deck's geometry)",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 6,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 2,
+   "history_length": 10,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "1045fc0c7aac45bfd0aa47ffe163bc78a407167b70af76c8d2e14edbe500f0b8",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "bc778935ce7d7ae86f2f5aa1b1f19ab2a934bc987898ab28641bebac810a4a20"
+   }
+  }
+ }
+}

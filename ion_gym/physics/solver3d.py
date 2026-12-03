@@ -124,6 +124,32 @@ def fractions_from_scene(scene: GeomScene, metal, mirror=(False, False, False),
             lo = np.where(ins, lo, mid)
         theta = np.clip(0.5 * (lo + hi), 1e-3, 1.0).astype(np.float32)
         th[d][pairs[:, 0], pairs[:, 1], pairs[:, 2]] = theta
+    return pair_open_edge_legs(th, mirror)
+
+
+def pair_open_edge_legs(th, mirror=(False, False, False)):
+    """Give each ghost leg at an open outer edge the theta of the interior
+    leg it reflects. The kernels' even reflection makes the ghost at
+    i = nx-1 the node i = nx-2 (and at an open i = 0 the node 1), so the
+    ghost leg is the mirror image of the interior leg and has its length.
+    Without this the ghost leg stayed at theta = 1 while the interior leg
+    was short, and the stencil stopped being symmetric about the edge
+    node. A low face with a declared mirror keeps the theta its own probe
+    measured (the mirrored solid). In place; returns th."""
+    for ax in range(3):
+        n = th.shape[1 + ax]
+        if n < 2:
+            continue                  # a size-1 axis has no interior leg
+        lo_leg, hi_leg = 2 * ax, 2 * ax + 1
+        last = [slice(None)] * 3
+        last[ax] = n - 1
+        last = tuple(last)
+        th[hi_leg][last] = th[lo_leg][last]
+        if not mirror[ax]:
+            first = [slice(None)] * 3
+            first[ax] = 0
+            first = tuple(first)
+            th[lo_leg][first] = th[hi_leg][first]
     return th
 
 
@@ -372,12 +398,19 @@ def _residual_kernel(u, fixed, th):
             for k in range(nz):
                 if fixed[i, j, k]:
                     continue
-                vxm = u[i-1, j, k] if i > 0 else u[1, j, k]
-                vxp = u[i+1, j, k] if i < nx-1 else u[nx-2, j, k]
-                vym = u[i, j-1, k] if j > 0 else u[i, 1, k]
-                vyp = u[i, j+1, k] if j < ny-1 else u[i, ny-2, k]
-                vzm = u[i, j, k-1] if k > 0 else u[i, j, 1]
-                vzp = u[i, j, k+1] if k < nz-1 else u[i, j, nz-2]
+                # edge ghosts as in _sweep, with its size-1-axis guard
+                vxm = u[i-1, j, k] if i > 0 else (
+                    u[1, j, k] if nx > 1 else u[i, j, k])
+                vxp = u[i+1, j, k] if i < nx-1 else (
+                    u[nx-2, j, k] if nx > 1 else u[i, j, k])
+                vym = u[i, j-1, k] if j > 0 else (
+                    u[i, 1, k] if ny > 1 else u[i, j, k])
+                vyp = u[i, j+1, k] if j < ny-1 else (
+                    u[i, ny-2, k] if ny > 1 else u[i, j, k])
+                vzm = u[i, j, k-1] if k > 0 else (
+                    u[i, j, 1] if nz > 1 else u[i, j, k])
+                vzp = u[i, j, k+1] if k < nz-1 else (
+                    u[i, j, nz-2] if nz > 1 else u[i, j, k])
                 w0 = 1/th[0, i, j, k]; w1 = 1/th[1, i, j, k]
                 w2 = 1/th[2, i, j, k]; w3 = 1/th[3, i, j, k]
                 w4 = 1/th[4, i, j, k]; w5 = 1/th[5, i, j, k]
@@ -397,12 +430,19 @@ def _err_sweep(e, fixed, th, rhs, omega, colour):
             for k in range(k0, nz, 2):
                 if fixed[i, j, k]:
                     continue
-                vxm = e[i-1, j, k] if i > 0 else e[1, j, k]
-                vxp = e[i+1, j, k] if i < nx-1 else e[nx-2, j, k]
-                vym = e[i, j-1, k] if j > 0 else e[i, 1, k]
-                vyp = e[i, j+1, k] if j < ny-1 else e[i, ny-2, k]
-                vzm = e[i, j, k-1] if k > 0 else e[i, j, 1]
-                vzp = e[i, j, k+1] if k < nz-1 else e[i, j, nz-2]
+                # edge ghosts as in _sweep, with its size-1-axis guard
+                vxm = e[i-1, j, k] if i > 0 else (
+                    e[1, j, k] if nx > 1 else e[i, j, k])
+                vxp = e[i+1, j, k] if i < nx-1 else (
+                    e[nx-2, j, k] if nx > 1 else e[i, j, k])
+                vym = e[i, j-1, k] if j > 0 else (
+                    e[i, 1, k] if ny > 1 else e[i, j, k])
+                vyp = e[i, j+1, k] if j < ny-1 else (
+                    e[i, ny-2, k] if ny > 1 else e[i, j, k])
+                vzm = e[i, j, k-1] if k > 0 else (
+                    e[i, j, 1] if nz > 1 else e[i, j, k])
+                vzp = e[i, j, k+1] if k < nz-1 else (
+                    e[i, j, nz-2] if nz > 1 else e[i, j, k])
                 w0 = 1/th[0, i, j, k]; w1 = 1/th[1, i, j, k]
                 w2 = 1/th[2, i, j, k]; w3 = 1/th[3, i, j, k]
                 w4 = 1/th[4, i, j, k]; w5 = 1/th[5, i, j, k]
@@ -511,4 +551,4 @@ def fractions_from_mesh(meshes, metal, mirror=(False, False, False),
         theta = np.clip(t[good], 1e-3, 1.0).astype(np.float32)
         pg = pairs[iray[good]]
         th[d][pg[:, 0], pg[:, 1], pg[:, 2]] = theta
-    return th
+    return pair_open_edge_legs(th, mirror)

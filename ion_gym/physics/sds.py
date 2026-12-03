@@ -8,14 +8,32 @@ ion_gym from the published method (Appelhans & Dahl, Int. J. Mass Spectrom.
 not a translation of any program's source.
 
 Each time step the flight kernels do two things with the per-ion numbers
-this module supplies (transport_params):
-  * VISCOUS DRIFT. The velocity relaxes toward the mobility-limited drift
-    velocity K*E at the rate gamma = q / (m K) (the kernels integrate that
-    relaxation exactly over the step).
+this module supplies (transport_params), through ONE step every route
+calls (sds_step, below):
+  * VISCOUS DRIFT. The velocity relaxes toward the drift velocity
+    v_gas + a/gamma (a = qE/m, so a/gamma = K*E) at the rate
+    gamma = q / (m K). The relaxation is solved exactly over the step for
+    the acceleration read at the step's midpoint (midpoint time, predicted
+    midpoint position), so the step is exact in a static uniform field and
+    second order in a field that changes along the path or in time. It is
+    a drag on an ion that keeps its inertia, so with the step resolving an
+    RF period the driven micromotion is carried.
   * DIFFUSION. The ion jumps a random distance in a random direction. The
     distance is drawn from tabulated statistics of hard-sphere random walks
     (sds_jump_icdf.dat, our own Monte Carlo of the paper's Sec. 2.5
     procedure), so the SHAPE of the spread follows the ion/gas mass ratio.
+
+SCOPE (the paper's, kept here): ions at thermal equilibrium with the gas,
+in static fields at low field; validated for Cs+ in a DC drift cell from 6
+to 640 Torr. Two limits follow and are not modeled:
+  * LOW FIELD ONLY. The mobility is the low-field value: K = K0 (760/P)
+    (T/273.15), with no dependence on E (or E/N), and the diffusion is the
+    Einstein value at the gas temperature. At high E/N, where real
+    mobilities depend on the field and ions heat above the gas, SDS still
+    flies the low-field K and the gas-temperature D; fly 'hs' there.
+  * NO RF HEATING. An RF field drives the ion through the gas and heats
+    it; SDS has no term for that heating. rf_scope_note warns on every SDS
+    deck with RF.
 
 WHAT THIS MODULE ADDS TO THE PAPER, stated because they are choices:
   * CHARGE. The paper's mobility formula is written for a singly charged
@@ -167,6 +185,109 @@ def isotropic_vector(r):
     ph = 2.0 * math.pi * np.random.random()
     s = r * math.sqrt(max(0.0, 1.0 - c * c))
     return s * math.cos(ph), s * math.sin(ph), r * c
+
+
+# ------------------------------------------------------- the shared step
+# ONE SDS step, called by every kernel that flies SDS (the planar kernel,
+# the r-z kernel and the 3-D kernel; staged regions fly those same
+# kernels). Per step a kernel:
+#   1. predicts the midpoint position with sds_midpoint and reads the
+#      field there at the midpoint time t + dt/2 (its own interpolation:
+#      planar bilinear in x, y with no field along z; r-z the axial and
+#      radial field at r = hypot(y, z); 3-D trilinear);
+#   2. calls sds_step with that acceleration, which relaxes the velocity
+#      exactly toward the drift velocity and then adds the diffusion jump.
+# The predictor is a free-flight half step, x + v dt/2: one field
+# evaluation per step. Its error is O(dt^2), which enters the step's
+# acceleration as O(dt^2) and the step as O(dt^3), so the scheme is second
+# order in a field that varies in space or time (leading terms for a drive
+# E0 sin(wt): amplitude (w dt)^2/24 high, extra phase lag gamma dt w dt/12
+# rad) and exact in a static uniform field, where the acceleration does
+# not depend on where it is read.
+@njit(cache=True, fastmath=False, inline="always", nogil=True)
+def sds_coefficients(damping, dt):
+    """(E, w, s) of one step of length dt (us) at relaxation rate damping
+    (1/us), with h = damping dt:
+        E = exp(-h)
+        w = (1 - E) / damping           -> dt          as damping -> 0
+        s = (h - 1 + E) / damping**2    -> dt**2 / 2   as damping -> 0
+    For an acceleration a constant over the step, one axis moves as
+        v1 = E v0 + w (a + damping v_gas)
+        x1 = x0 + w v0 + s (a + damping v_gas)
+    which is the exact solution of dv/dt = a - damping (v - v_gas):
+    v1 = v_d + (v0 - v_d) E and x1 = x0 + v_d dt + (v0 - v_d) w with
+    v_d = v_gas + a / damping. damping = 0 is the free-flight limit
+    (E, w, s) = (1, dt, dt**2 / 2). Below h = 1e-3 w and s come from their
+    series (truncation below 1e-14 relative), where the closed forms lose
+    digits to cancellation. A negative or non-finite damping REFUSES: it
+    has no physical meaning, and reading it as free flight would fly a
+    gas deck in vacuum."""
+    if damping > 0.0:
+        h = damping * dt
+        if h < 1e-3:
+            w = dt * (1.0 - h * (0.5 - h * (1.0 / 6.0 - h / 24.0)))
+            s = dt * dt * (0.5 - h * (1.0 / 6.0 - h * (1.0 / 24.0
+                                                         - h / 120.0)))
+            return math.exp(-h), w, s
+        em = math.expm1(-h)
+        return 1.0 + em, -em / damping, (h + em) / (damping * damping)
+    if damping == 0.0:
+        # no drag: the free-flight limit of the same step
+        return 1.0, dt, 0.5 * dt * dt
+    raise ValueError("SDS step: the relaxation rate (damping) is negative "
+                     "or not a number; it must be a finite number >= 0")
+
+
+@njit(cache=True, fastmath=False, inline="always", nogil=True)
+def sds_midpoint(x, y, z, vx, vy, vz, dt):
+    """The predicted midpoint position of a step: a free-flight half step
+    from (x, y, z) at velocity (vx, vy, vz). The kernel reads the field
+    there, at time t + dt / 2."""
+    hdt = 0.5 * dt
+    return x + hdt * vx, y + hdt * vy, z + hdt * vz
+
+
+@njit(cache=True, fastmath=False, inline="always", nogil=True)
+def sds_step(x, y, z, vx, vy, vz, ax, ay, az, gvx, gvy, gvz, damping,
+             E, w, s, jump_on, stats, log_mr, V, mfp, dt):
+    """One SDS step: the exact relaxation over dt for the acceleration
+    (ax, ay, az) (mm/us^2, read at the predicted midpoint) toward the drift
+    velocity relative to the gas flow (gvx, gvy, gvz; mm/us), with (E, w,
+    s) = sds_coefficients(damping, dt); then, when jump_on, the diffusion
+    jump. Returns (x, y, z, vx, vy, vz) after the step, the jump included,
+    so a kernel tests metal, crossings and bounds over the whole step.
+
+    The jump: a distance drawn from the jump statistics (icdf_jump_steps)
+    scaled by sqrt(collisions in the step / N_DIST_COLLISIONS) mean free
+    paths, in an isotropic direction (three random draws per step, in that
+    order). mfp <= 0 means no jump scale: the step takes no jump and draws
+    nothing. A non-finite mfp REFUSES."""
+    f = ax + damping * gvx
+    x1 = x + w * vx + s * f
+    vx1 = E * vx + w * f
+    f = ay + damping * gvy
+    y1 = y + w * vy + s * f
+    vy1 = E * vy + w * f
+    f = az + damping * gvz
+    z1 = z + w * vz + s * f
+    vz1 = E * vz + w * f
+    if jump_on:
+        if mfp > 0.0:
+            dist_steps = icdf_jump_steps(stats, log_mr)
+            ncoll = V / mfp * dt
+            r = math.sqrt(ncoll / N_DIST_COLLISIONS) * dist_steps * mfp
+            jx, jy, jz = isotropic_vector(r)
+            x1 += jx
+            y1 += jy
+            z1 += jz
+        elif mfp <= 0.0:
+            # no jump scale: diffusion is off for this ion, on purpose (the
+            # step stays the deterministic relaxation)
+            pass
+        else:
+            raise ValueError("SDS step: the jump scale (mfp_mm) is not a "
+                             "number")
+    return x1, y1, z1, vx1, vy1, vz1
 
 
 @njit(cache=True, nogil=True)
@@ -504,62 +625,47 @@ def blank_collision_channel(traj, col_names):
     return traj
 
 
-# ---------------------------------------------------------------- regime
-# Threshold on gamma/Omega. A NAMED DEFAULT, not a derived number: it is
-# the order of magnitude at which the mobility limit is reached within an
-# RF cycle. The exact value wants measuring -- sweep gamma/Omega over a
-# couple of decades at fixed geometry, run HS and SDS at each point, and
-# take the ratio where SDS departs from HS beyond tolerance. HS is the
-# reference because it resolves collisions and assumes no terminal
-# velocity. Until that campaign runs, this is a judgement, and the
-# warning says so by printing the ratio rather than a verdict alone.
-SDS_MIN_GAMMA_OVER_OMEGA = 1.0
+# ---------------------------------------------------------------- scope
+# SDS with RF is warned about from the method's own assumption, not from a
+# threshold. Appelhans and Dahl (2005) built SDS for ions at thermal
+# equilibrium with the gas (their Sec. 7.1) in static fields at low field
+# (Sec. 4), and validated it for Cs+ in a DC drift cell from 6 to 640 Torr.
+# SDS diffuses every ion at the gas temperature. An RF field drives the
+# ion through the gas and heats it above that temperature, by
+# (2/3)(M/m) times the driven kinetic energy (two-temperature theory), so
+# an SDS deck with RF is outside the conditions the method rests on.
+# notebooks/V07_sds_vs_hs_rf.ipynb measured the consequence against
+# hard-sphere collisions. A gamma/Omega threshold was used here before
+# V07; V07 found SDS within about 1 to 2 pct of hard-sphere at gamma/Omega
+# 0.03 and wrong at 2.5, so no threshold in gamma/Omega is kept.
 SDS_ASSUMED_MZ_WHEN_UNSET = 300.0
-# The note's "pressure that would reach the threshold" search doubles the
-# deck pressure up to this many times (2**40 x P), then says no reachable
-# pressure was found rather than guessing.
-SDS_NEED_P_MAX_DOUBLINGS = 40
 # dt guidance: the relaxation time 1/damping must be resolved; the app
 # advises dt <= (1/damping) / SDS_DT_PER_DAMPING_TIME.
 SDS_DT_PER_DAMPING_TIME = 10.0
 
 
-def rf_regime_note(spec):
-    """Warn when SDS is used with RF outside the regime it is valid in.
+def rf_gamma_over_omega(spec):
+    """gamma/Omega of every declared ion mass at the deck's RF and gas.
 
-    Returns a multi-line warning string, or None when the operating
-    point is fine or the check does not apply.
+    Informational: V07 measured that this ratio does not decide whether
+    SDS agrees with hard-sphere collisions in an RF device, and no warning
+    is drawn from it.
 
-    THE RATIO IS gamma/Omega, NOT COLLISIONS PER CYCLE. gamma is the
-    MOMENTUM-TRANSFER relaxation rate q/(m*K) from transport_params --
-    the same number the integrator damps with. Omega = 2*pi*f. A collision
-    is not a relaxation: a heavy ion needs roughly its mass ratio in
-    light-gas collisions before it loses directed velocity. Mobility
-    accounts for that; a collision count does not.
-
-    WHY IT MATTERS. SDS relaxes the velocity toward the LOCAL
-    MOBILITY-LIMITED DRIFT VELOCITY each step and then adds a diffusive
-    jump; both halves assume that relaxation COMPLETES within a step, i.e.
-    gamma >> Omega. RF confinement is the opposite condition: the
-    pseudopotential is built from MICROMOTION, the driven oscillation out
-    of phase with the field gradient, which survives only when
-    gamma << Omega. The two cannot both hold. Where RF confinement is
-    physical, SDS cannot represent it, and the ions go unconfined and time
-    out while the same deck under hard-sphere transits normally.
-
-    THIS WARNS, IT DOES NOT REFUSE. The boundary is soft, the ratio
-    degrades gradually rather than failing at a threshold, and working near
-    it is legitimate. See Allen and Bush, Anal. Chem. 88 (2016) -- RF
-    confinement in ion mobility, apparent mobilities and effective
-    temperatures.
+    gamma is the momentum-transfer relaxation rate q/(m K) of the SDS
+    mobility (transport_params, with the deck's sds_species entry for the
+    mass when one is declared) and Omega = 2 pi f at the highest nonzero
+    RF frequency. The collision model is not consulted, so a hard-sphere
+    deck reports the ratio its SDS twin would fly at. Returns a dict
+    (f_hz, P_torr, T_k, mz_note, rows) with rows [(mass_amu, gamma/Omega,
+    D_mm2_per_us, K0)], or None when the deck has no gas, no RF drive, or
+    a frequency, pressure or temperature that is not positive (nothing to
+    judge). mz_note is non-empty when source.mz_list is unset and the
+    assumed mass SDS_ASSUMED_MZ_WHEN_UNSET was used.
     """
     from ion_gym.physics.collision3d import gas_mass as _gas_mass
     from ion_gym.physics.collision3d import resolve_collisions
-    # the one gas authority: the deck's gas, temperature and pressure
     coll = resolve_collisions(getattr(spec, "collisions", None))
     if coll is None:
-        return None
-    if str(coll.model).lower() != "sds":
         return None
     rf = [g for g in (spec.geometry.rf_groups or [])
           if float(getattr(g, "amplitude_v", 0.0) or 0.0) != 0.0]
@@ -596,49 +702,67 @@ def rf_regime_note(spec):
                               species=species_entry(coll.sds_species, m))
         gamma = pr["damping"] * 1.0e6                     # 1/us -> 1/s
         rows.append((m, gamma / omega, pr["D_mm2_per_us"], pr["K0"]))
-    worst = min(r[1] for r in rows)
-    if worst >= SDS_MIN_GAMMA_OVER_OMEGA:
+    return dict(f_hz=f_hz, P_torr=p_torr, T_k=t_k, mz_note=mz_note,
+                rows=rows)
+
+
+def rf_scope_note(spec):
+    """Warn when an SDS deck carries an RF drive, from the method's scope.
+
+    Returns a multi-line warning string, or None when the deck is not an
+    SDS deck with a nonzero RF amplitude.
+
+    SDS (Appelhans and Dahl, Int. J. Mass Spectrom. 244 (2005) 1) holds
+    every ion at the gas temperature: its diffusion is the Einstein value
+    at that temperature and its drift is the low-field mobility. The paper
+    built it for static fields at low field and validated it in a DC drift
+    cell from 6 to 640 Torr. An RF field drives the ion through the gas
+    and heats it, by (2/3)(M/m) times the RF-driven kinetic energy in
+    two-temperature theory (M the gas molecule mass, m the ion mass), and
+    SDS has no term for that heating. The drift itself keeps the ion's
+    inertia (the velocity relaxes at rate gamma, by the shared step
+    sds_step: exact for a field constant over the step, second order in
+    one that changes), so the RF micromotion is carried; the missing part
+    is the heating.
+
+    The warning lists M/m per ion mass, the factor the heating scales
+    with, and cites the measurement (notebooks/V07_sds_vs_hs_rf.ipynb).
+    It does not judge a threshold, because none has been measured, and it
+    gives no heating figure: the heating depends on where the ions actually
+    sit in the RF field, which only a flight shows.
+    THIS WARNS, IT DOES NOT REFUSE.
+    """
+    from ion_gym.physics.collision3d import gas_mass as _gas_mass
+    from ion_gym.physics.collision3d import resolve_collisions
+    # the one gas authority: the deck's gas, temperature and pressure
+    coll = resolve_collisions(getattr(spec, "collisions", None))
+    if coll is None or str(coll.model).lower() != "sds":
         return None
-
-    # pressure that would reach the threshold for the worst mass
-    m_worst = [r[0] for r in rows if r[1] == worst][0]
-    need_p = None
-    _p = p_torr
-    for _ in range(SDS_NEED_P_MAX_DOUBLINGS):
-        _p *= 2.0
-        _g = transport_params(m_worst, charge, gas_mass, gas_diam, t_k, _p,
-                              gas_name=coll.gas,
-                              species=species_entry(coll.sds_species,
-                                                    m_worst))["damping"] * 1.0e6
-        if _g / omega >= SDS_MIN_GAMMA_OVER_OMEGA:
-            need_p = _p
-            break
-
+    table = rf_gamma_over_omega(spec)
+    if table is None:
+        return None                       # no RF drive: in scope
+    gas_mass = _gas_mass(coll.gas)
     lines = [
-        f"[sds] WARNING: SDS with RF at gamma/Omega = {worst:.4f} -- "
-        f"below the {SDS_MIN_GAMMA_OVER_OMEGA:g} this model needs."
-        f"{mz_note}",
-        f"[sds]   gamma is the momentum-transfer relaxation rate "
-        f"q/(m*K) of the SDS mobility; Omega = 2*pi*"
-        f"{f_hz / 1e6:.3f} MHz, at {p_torr:.4g} Torr / {t_k:.0f} K:",
+        "[sds] WARNING: SDS with an RF drive is outside the conditions the "
+        f"method was built and validated for.{table['mz_note']}",
+        "[sds]   SDS holds every ion at the gas temperature (Appelhans and "
+        "Dahl, Int. J. Mass Spectrom. 244 (2005) 1: static fields, low "
+        "field, validated in a DC drift cell from 6 to 640 Torr). An RF "
+        "field heats ions above the gas temperature by (2/3)(M/m) times "
+        "the RF-driven kinetic energy, and SDS has no term for it. The "
+        f"heating scales with the gas-to-ion mass ratio M/m ({coll.gas}, "
+        f"{float(coll.P_torr):.4g} Torr, {float(coll.T_k):.0f} K, RF "
+        f"{table['f_hz'] / 1e6:.4g} MHz):",
     ]
-    for m, ratio, D, K0 in rows:
-        lines.append(f"[sds]     mass {m:<8g} Da  K0 {K0:.4g}  "
-                     f"gamma/Omega {ratio:.4f}  D {D:.4g} mm^2/us")
+    for m, _ratio, _D, K0 in table["rows"]:
+        lines.append(f"[sds]     mass {m:<8g} Da  M/m {gas_mass / m:.4g}  "
+                     f"K0 {K0:.4g}")
     lines += [
-        "[sds]   SDS assumes relaxation completes within a step "
-        "(gamma >> Omega). RF confinement needs the opposite "
-        "(gamma << Omega): the pseudopotential is made of MICROMOTION, "
-        "which the damping erases. Expect ions to go UNCONFINED and "
-        "time out while the same deck under model='hs' transits.",
-        (f"[sds]   To reach gamma/Omega = "
-         f"{SDS_MIN_GAMMA_OVER_OMEGA:g} at mass {m_worst:g} Da: pressure "
-         f"about {need_p:.2f} Torr at this frequency"
-         if need_p else
-         f"[sds]   No reachable pressure below "
-         f"2^{SDS_NEED_P_MAX_DOUBLINGS} x {p_torr:g} Torr "
-         f"puts mass {m_worst:g} Da in regime at this frequency"),
-        "[sds]   Otherwise use model='hs', which resolves collisions "
-        "and keeps the micromotion.",
+        "[sds]   Measured against hard-sphere collisions in "
+        "notebooks/V07_sds_vs_hs_rf.ipynb: close in an RF drift cell (a "
+        "heavy ion in a light gas, M/m 0.008, shallow RF ripple), wrong in "
+        "an ion funnel (a light ion in a heavy gas, M/m 0.24, behind axial "
+        "wells), where SDS held ions that hard-sphere ions crossed.",
+        "[sds]   Use model='hs' for an RF device where its step allows.",
     ]
     return "\n".join(lines)

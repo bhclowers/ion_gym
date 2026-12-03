@@ -34,6 +34,7 @@ import numpy as np
 from numba import njit
 
 from ion_gym.physics.ionbench import E_CHG, AMU
+from ion_gym.physics.kinematics import ke_ev
 
 
 # ------------------------------------------------------------------ flatten
@@ -283,7 +284,8 @@ def fly_ionbench_numba(flat, mz_Da, x0, y0, vx0_mm_us, vy0_mm_us, dt_ns=1.0,
         flat["z0"], flat["u0"], flat["dz"], flat["du"], flat["gz"], flat["gu"],
         flat["Ez"], flat["Eu"], flat["ele"], flat["R"].shape[0],
         xs, ys, ts, record_every, n_sub)
-    KE = 0.5 * m * (vx*vx + vy*vy) / E_CHG
+    # final velocity is SI (m/s): *1e-6 gives (mm/us)^2
+    KE = ke_ev(float(mz_Da), (vx*vx + vy*vy) * 1e-6)
     return dict(x=xs[:nrec].copy(), y=ys[:nrec].copy(), t_us=ts[:nrec].copy(),
                 tof_us=tt*1e6, KE_eV=KE, vx_mm_us=vx*1e-3, vy_mm_us=vy*1e-3,
                 impact_kind=sk, steps=step)

@@ -28,7 +28,9 @@ Standing requirements this module exists to satisfy
       zoom RIGID -- plotly reshapes whatever rectangle you drag -- and a
       long thin instrument is exactly the thing you need to zoom into a
       long thin rectangle.  True 1:1 scale is delivered by SIZING THE
-      PANEL to the data box, which leaves the drag rectangle free.
+      PANEL to the data box, which leaves the drag rectangle free: the
+      figure states that it is true scale (layout.meta[TRUE_SCALE_META])
+      and the front end drawing it sizes the plot area from that.
 
   R5  PROVENANCE.  Every panel carries a stamp: SOLVER-DERIVED (geometry
       and field come from the same arrays the kernel flies through) or
@@ -44,6 +46,7 @@ Public surface
     project, views_for                           -- multi-axis machinery
     render_mpl, report                           -- static figures / reports
     free_aspect_axes, apply_zoom_policy,
+    true_scale_statement, TRUE_SCALE_META,
     scene3d_layout, assert_free_zoom             -- the plotly zoom policy
     interactive_panel                                    -- interactive panel
 """
@@ -57,8 +60,13 @@ from typing import Sequence
 
 import hashlib
 from collections import OrderedDict
+from contextlib import contextmanager
+import functools
 import math
 import numpy as np
+
+# the one mirror-unfold rule (solve, r-z half-plane, 3-D preview, display)
+from ion_gym.physics.symmetry import mirror_unfold, mirror_unfold_coords
 
 # ------------------------------------------------------------------ stamps
 SOLVER = "SOLVER-DERIVED"      # geometry/field are the kernel's own arrays
@@ -108,6 +116,18 @@ _LABEL = {0: "x", 1: "y", 2: "z"}
 # SOLID so "where the flight may end" and "where the instrument detects"
 # never look alike.
 _STATION_COLORS = {"detect": "#2ca02c", "record": "#17becf"}
+# A bound's label is its plane (stats.enabled_planes: "z=+24") and this.
+BOUND_LABEL_SUFFIX = " mm (bound)"
+# The static renderer's mark names as the views place them (axisText.ts
+# keptLabels): a station's or bound's name that would touch one already
+# kept in its panel is left out, the stations' kept first, and the figure
+# says which (render_mpl's layout_notes). Two names closer than this (pt:
+# the views' 4 px at 96 px per inch) touch.
+_MARK_GAP_PT = 3.0
+# a mark name's artist id: the prefix, its kind and its name
+_MARK_GID = "ig-mark"
+# the field color bar's label, wrapped to the bar's height in render_mpl
+_CBAR_LABEL_GID = "ig-cbar-label"
 
 
 
@@ -166,10 +186,14 @@ class Body:
 
 @dataclass
 class Rays:
-    """Ion paths.  paths: list of (N,3) mm.  fates: matching status names."""
+    """Ion paths.  paths: list of (N,3) mm.  fates: matching status names.
+    masses: matching ion masses in Da (None for an ion whose mass is not
+    recorded); empty when the caller gave none. Paths are coloured by
+    mass (ray_mass_colors)."""
     paths: list
     fates: list = dfield(default_factory=list)
     label: str = "ions"
+    masses: list = dfield(default_factory=list)
 
     def points(self) -> np.ndarray:
         return (np.vstack([np.asarray(p, float).reshape(-1, 3)
@@ -186,12 +210,16 @@ class FieldSlab:
     values  : (nb, na) array, indexed [b, a] (imshow order)
     quantity: e.g. 'phi (V)', '|E| (V/mm)'
     at      : the fixed coordinate of the third axis (mm), stated on the fig
+    levels  : the contour levels to draw, as the caller's scale states them
+              (field_layer.contour_levels, the views' own lines); None:
+              draw_view's own, evenly spaced inside the slab's range
     """
     plane: str
     extent: tuple
     values: np.ndarray
     quantity: str = "phi (V)"
     at: float = 0.0
+    levels: tuple | None = None
 
 
 @dataclass
@@ -242,6 +270,20 @@ class Dim:
 
 
 @dataclass
+class PanelMetal:
+    """One panel's metal as a front end draws it, in the panel's own
+    (horizontal, vertical) frame, mm: cells (an RGBA image (nb, na, 4), rows
+    on the vertical axis, over `extent`, the cell edges [h0, h1, v0, v1],
+    drawn nearest-neighbor) and shapes, each (loops [(n, 2)], face RGBA or
+    None, edge color or None, dash (on, off) in points or None) filled as one
+    path (outer loops and holes) and edged in the edge color."""
+    image: np.ndarray | None = None
+    extent: tuple | None = None
+    shapes: list = dfield(default_factory=list)
+    edge_width: float = 1.2
+
+
+@dataclass
 class Scene:
     """Everything a renderer needs, in ONE world frame (mm)."""
     title: str
@@ -258,7 +300,7 @@ class Scene:
     # DECLARED KILL BOUNDS: the spec's enabled BoundsSpec planes, as
     # (axis, coord_mm, label). These are where a flight is ALLOWED to end;
     # a figure that hides them shows a device with no exit. The interactive
-    # view already draws them (sim_app, dashed #9467bd) — the static
+    # panel draws them (interactive_panel, dashed #9467bd) — the static
     # renderer must agree, so the Scene carries them and render_mpl draws
     # them in the same convention.
     bound_marks: list = dfield(default_factory=list)   # list[(axis, mm, lbl)]
@@ -271,6 +313,10 @@ class Scene:
     # Drawn as a finite SEGMENT/FACE over the window (solid, kind-
     # coloured), visibly distinct from the infinite dashed bounds.
     station_marks: list = dfield(default_factory=list)
+    # A STAGED ASSEMBLY'S SEAMS (scene_join): the handoff planes, as
+    # (axis, mm, label), drawn dashed in the seam color across the panel
+    # that contains the axis, like a bound but never mistaken for one.
+    seam_marks: list = dfield(default_factory=list)
     bounds: tuple | None = None      # (x0,x1,y0,y1,z0,z1) mm; None -> derived
     slab_mm: float = 0.0             # declared depth of a planar model (0 = none)
     provenance: str = SOLVER
@@ -281,6 +327,26 @@ class Scene:
     # every panel keeps speaking the DECK's coordinate names (a transposed
     # r-z trap shows its axial "x" vertical, still labelled x).
     axis_names: tuple = ("x", "y", "z")
+    # THE VIEW TABLE's words per panel (view_scene.static_panels): {panel:
+    # {id, label, h, v}}, each axis with its name, unit and the recorded
+    # channel the ion paths are drawn at ('r' is sqrt(y^2 + z^2)). A scene
+    # of a deck carries them (scene_from_simspec), so a panel is titled,
+    # labeled and draws its paths as the viewport's view does; empty: the
+    # panel speaks axis_names and projects the paths like the metal. A
+    # caller that cuts the metal where the views cut adds each view's cut
+    # text under "cut" (view.capture), and the panel's title states it.
+    view_axes: dict = dfield(default_factory=dict)
+    # THE METAL AS A FRONT END DRAWS IT, per panel ({panel: PanelMetal}): a
+    # caller that colors and fills the metal as its views do (view.capture:
+    # the View's Draw, Colors and Fill) states each panel's metal here, and
+    # that panel draws it in place of the bodies and the metal cut;
+    # metal_basis then says what its colors mean in the caption. Empty:
+    # every panel draws the bodies as ever.
+    panel_metal: dict = dfield(default_factory=dict)
+    metal_basis: str = ""
+    # that metal's legend entries, (label, face or None, edge or None), in
+    # place of the bodies' drive groups
+    metal_legend: list = dfield(default_factory=list)
 
     # ---- derived
     def __post_init__(self):
@@ -370,69 +436,6 @@ def model_planes(model) -> tuple:
     return pl
 
 
-# What a model's NO-ARGUMENT potential_image() returns. Declared by each
-# model class, never sniffed -- see peak_potential_image for why.
-POTENTIAL_IMAGE_MODES = ("peak", "dc")
-
-
-def peak_potential_image(model):
-    """The drive-PEAK snapshot of `model`'s potential, for ANY model:
-    (x, y, img, ele) exactly as that model's potential_image returns.
-
-    Why this exists (fix A of the planar field-view defect).
-    The three model classes share the signature potential_image(rf_phase=
-    None) but NOT its meaning:
-
-        PlanarModel  None -> static field + every drive at PEAK; a phase
-                             is REFUSED (it already folds the drives)
-        RZModel      None -> DC only;  rf_phase=pi/2 -> peak snapshot
-        Stl3DModel   None -> DC only;  rf_phase=pi/2 -> peak snapshot
-
-    So "give me the peak" needs a different call per model, and sim_app
-    used to decide which by SNIFFING an attribute -- first
-    getattr(model, "rf_V", 0), which broke silently when a later change
-    removed the r-z scalar (funnel contours read DC-only); then,
-    getattr(model, "chan_phi", None), on the stated assumption that
-    PlanarModel carries neither marker. It does carry chan_phi -- it is
-    the planar drive-channel list -- so every RF PLANAR deck (Quadrupole
-    2D, SLIM 2D, any RF stl2d deck) was routed into the call PlanarModel
-    refuses, breaking its field view and three gates. Two sniffed markers,
-    two silent breaks: the marker was never the defect, the sniff was.
-
-    The model DECLARES what its no-argument call returns
-    (POTENTIAL_IMAGE_DEFAULT, one of POTENTIAL_IMAGE_MODES) and this reads
-    the declaration, exactly as model_planes reads PLANES. An undeclared
-    or unrecognized value is REFUSED by name -- the alternative is to
-    guess, which is what broke twice.
-
-    Asking a 'dc' model for pi/2 is safe with no drives at all: RZModel
-    loops an empty chan_phi and returns A; Stl3DModel evaluates A + 0*B
-    (rf_V = 0, B = zeros) -- the same expression its no-argument call
-    evaluates, so the result is bit-identical. The peak snapshot of a
-    drive-less device IS its DC field.
-    """
-    mode = getattr(model, "POTENTIAL_IMAGE_DEFAULT", None)
-    if mode is None:
-        raise VizError(
-            f"{type(model).__name__} does not declare POTENTIAL_IMAGE_DEFAULT. "
-            f"Every model with a potential_image must state what its "
-            f"no-argument call returns, one of {POTENTIAL_IMAGE_MODES} -- "
-            f"sniffing an attribute instead is what broke the r-z and then "
-            f"the planar field view. Add the class attribute.")
-    if mode == "peak":
-        # the model already folds every drive at its peak; a phase would
-        # be refused, and none is needed
-        return model.potential_image()
-    elif mode == "dc":
-        # the no-argument call is DC only; pi/2 is the reference peak
-        # instant (w t = pi/2), the convention every route documents
-        return model.potential_image(rf_phase=math.pi / 2)
-    else:
-        raise VizError(
-            f"{type(model).__name__}.POTENTIAL_IMAGE_DEFAULT = {mode!r} is "
-            f"not one of {POTENTIAL_IMAGE_MODES}")
-
-
 def extrude(poly2d, a0, a1, axis: int = 2) -> list:
     """Cross-section -> prism: the two end caps AND the side quads.
 
@@ -510,6 +513,56 @@ def view_labels(view: str, scene: "Scene" = None) -> tuple:
     names = getattr(scene, "axis_names", None) or (_LABEL[0], _LABEL[1],
                                                    _LABEL[2])
     return f"{names[i]} (mm)", f"{names[j]} (mm)"
+
+
+def panel_view(scene: "Scene", view: str) -> dict | None:
+    """The view-table entry panel `view` of the scene draws
+    (Scene.view_axes: id, label, h and v axes), or None when the scene
+    carries none."""
+    return (getattr(scene, "view_axes", None) or {}).get(view)
+
+
+def panel_words(scene: "Scene", view: str) -> tuple:
+    """(title, horizontal label, vertical label) of a panel: the view
+    table's label and axis names with their unit when the scene carries
+    them (panel_view), else '<axis names> view' and view_labels."""
+    meta = panel_view(scene, view)
+    if meta is None:
+        names = getattr(scene, "axis_names", ("x", "y", "z"))
+        i, j = _AXES[view]
+        return (f"{names[i]}{names[j]} view",) + view_labels(view, scene)
+    return (meta["label"], f"{meta['h']['name']} ({meta['h']['unit']})",
+            f"{meta['v']['name']} ({meta['v']['unit']})")
+
+
+# a path's (x, y, z) columns by recorded channel name
+_CHANNEL_COLUMN = {"x": 0, "y": 1, "z": 2}
+
+
+def _channel_values(P, channel: str) -> np.ndarray:
+    """One recorded channel of (N, 3) path points: x, y or z, or 'r', the
+    radius sqrt(y^2 + z^2) about the r-z axis. Any other is refused."""
+    if channel == "r":
+        return np.hypot(P[:, 1], P[:, 2])
+    if channel not in _CHANNEL_COLUMN:
+        raise VizError(f"no path channel {channel!r}; the paths carry "
+                       f"{sorted(_CHANNEL_COLUMN)} and r")
+    return P[:, _CHANNEL_COLUMN[channel]]
+
+
+def project_paths(P, scene: "Scene", view: str) -> np.ndarray:
+    """(N,3) path points (ion paths, births) -> (N,2) on panel `view`:
+    each axis the recorded channel the view table names for it
+    (panel_view; on an r-z section the vertical is the radial choice's:
+    the signed y, or r, never negative), or,
+    for a scene without the table, the projection the metal takes
+    (project)."""
+    meta = panel_view(scene, view)
+    if meta is None:
+        return project(P, view)
+    P = np.asarray(P, float).reshape(-1, 3)
+    return np.c_[_channel_values(P, meta["h"]["channel"]),
+                 _channel_values(P, meta["v"]["channel"])]
 
 
 def view_extent(scene: Scene, view: str) -> tuple:
@@ -639,6 +692,8 @@ def scene_transpose(scene: Scene, axes: tuple = ("x", "y")) -> Scene:
     # keeps the deck's own wording (axis_names keeps the panels agreeing).
     sc.bound_marks = [(ax_map.get(a, a), mm, lbl)
                       for (a, mm, lbl) in scene.bound_marks]
+    sc.seam_marks = [(ax_map.get(a, a), mm, lbl)
+                     for (a, mm, lbl) in scene.seam_marks]
     # stations transpose exactly as bounds do: the plane axis AND every
     # window axis follow the data into the canonical frame.
     sc.station_marks = [dict(s, axis=ax_map.get(s["axis"], s["axis"]),
@@ -654,10 +709,107 @@ def scene_transpose(scene: Scene, axes: tuple = ("x", "y")) -> Scene:
     names = list(getattr(scene, "axis_names", ("x", "y", "z")))
     names[i], names[j] = names[j], names[i]
     sc.axis_names = tuple(names)
+    # the view table's panels name the deck's own frame; a transposed
+    # scene's panels speak the swapped axis_names instead
+    sc.view_axes = {}
     sc.notes = list(scene.notes) + [
         f"display transposed: world {axes[0]}<->{axes[1]} "
         f"(scene_transpose; solver frame untouched)"]
     return sc
+
+
+def scene_translate(scene: Scene, offset) -> Scene:
+    """Return a NEW Scene moved by a translation (mm; world = local +
+    offset): every body and path, the metal and field slabs, the bounds,
+    and the bound, station and seam marks. A staged assembly's stage is
+    placed in the world frame this way, by its declared pose (translation
+    only); nothing is resampled, and the solver arrays are never touched."""
+    import copy as _copy
+    off = np.asarray([float(v) for v in offset], float)
+    if off.shape != (3,):
+        raise VizError(f"scene_translate: offset must be three numbers (mm), "
+                       f"got {offset!r}")
+    _i = {"x": 0, "y": 1, "z": 2}
+
+    def _slab(sl: FieldSlab) -> FieldSlab:
+        ia, ib = _AXES[sl.plane]
+        e = sl.extent
+        cut = ({0, 1, 2} - {ia, ib}).pop()
+        return FieldSlab(sl.plane, (e[0] + off[ia], e[1] + off[ia],
+                                    e[2] + off[ib], e[3] + off[ib]),
+                         sl.values, sl.quantity, at=sl.at + off[cut],
+                         levels=sl.levels)
+
+    sc = _copy.copy(scene)
+    sc.bodies = []
+    for b in scene.bodies:
+        nb_ = _copy.copy(b)
+        nb_.polys = [np.asarray(p, float) + off for p in b.polys]
+        sc.bodies.append(nb_)
+    sc.rays = []
+    for r in scene.rays:
+        nr = _copy.copy(r)
+        nr.paths = [np.asarray(p, float) + off for p in r.paths]
+        sc.rays.append(nr)
+    sc.metal = [_slab(m) for m in scene.metal]
+    sc.fields = [_slab(f) for f in scene.fields]
+    sc.bound_marks = [(a, mm + off[_i[a]], lbl)
+                      for (a, mm, lbl) in scene.bound_marks]
+    sc.seam_marks = [(a, mm + off[_i[a]], lbl)
+                     for (a, mm, lbl) in scene.seam_marks]
+    sc.station_marks = [dict(s, pos_mm=float(s["pos_mm"]) + off[_i[s["axis"]]],
+                             window={a: (float(w[0]) + off[_i[a]],
+                                         float(w[1]) + off[_i[a]])
+                                     for a, w in s["window"].items()})
+                        for s in scene.station_marks]
+    if scene.bounds is not None:
+        b = scene.bounds
+        sc.bounds = (b[0] + off[0], b[1] + off[0], b[2] + off[1],
+                     b[3] + off[1], b[4] + off[2], b[5] + off[2])
+    return sc
+
+
+def scene_join(title: str, scenes: list, *, rays=None, seams=(),
+               notes=()) -> Scene:
+    """One Scene of several scenes already placed in one world frame
+    (scene_translate: a staged assembly's stages at their poses): their
+    bodies and stations side by side, each body its own polygons (never
+    blended), the bounds their union, each body keeping its scene's stamp,
+    the view table's words of the first scene, the paths given (a Rays, in
+    world coordinates), the seams ((axis, mm, label)) and the notes given
+    (the joined scenes' own notes speak of one deck each). Refuses scenes
+    that carry metal or field slabs (one slab per panel cannot hold two
+    stages) and scenes whose view tables differ."""
+    import copy as _copy
+    if not scenes:
+        raise VizError("scene_join: no scenes to join")
+    for s in scenes:
+        if s.metal or s.fields:
+            raise VizError(f"scene_join: scene {s.title!r} carries a metal or "
+                           f"field slab; a panel draws one slab, so two "
+                           f"stages cannot share it")
+        if s.view_axes != scenes[0].view_axes:
+            raise VizError(f"scene_join: scene {s.title!r} speaks another view "
+                           f"table than {scenes[0].title!r}")
+    bodies = []
+    for s in scenes:
+        for b in s.bodies:
+            nb_ = _copy.copy(b)
+            nb_.provenance = b.stamp_in(s)
+            bodies.append(nb_)
+    boxes = [s.box() for s in scenes]
+    bounds = tuple(f(b[k] for b in boxes) for k, f in
+                   zip(range(6), (min, max, min, max, min, max)))
+    provs = {s.provenance for s in scenes}
+    return Scene(title=title, bodies=bodies,
+                 rays=[] if rays is None else [rays],
+                 station_marks=[m for s in scenes for m in s.station_marks],
+                 seam_marks=list(seams), bounds=bounds,
+                 slab_mm=max(s.slab_mm for s in scenes),
+                 provenance=SOLVER if provs == {SOLVER} else SCHEMATIC,
+                 notes=list(notes),
+                 axis_names=scenes[0].axis_names,
+                 view_axes=scenes[0].view_axes)
 
 
 def views_for(scene: Scene, views: Sequence[str] | None = None) -> tuple:
@@ -686,21 +838,13 @@ def _rect_polys(x0, x1, y0, y1, z0=0.0, z1=0.0):
             np.array([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]])]
 
 
-def _rz_full(arr, axis):
-    """Mirror a stored half-plane about r = 0 into the FULL cross-section —
-    the convention build_rz and the interactive r-z view already display.
-    The shared r = 0 row is not duplicated, so the result is 2n-1 wide."""
-    sl = [slice(None)] * arr.ndim
-    sl[axis] = slice(None, 0, -1)
-    return np.concatenate([arr[tuple(sl)], arr], axis=axis)
-
-
 # fate codes the 3-D/planar kernels return (tracer3d.fly3d `kind`)
-FATE_NAMES = {0: "struck metal or left the domain", 1: "left the field box",
+FATE_NAMES = {0: "struck metal", 1: "left the field box",
               2: "still in flight at t_max", 3: "crossed a declared plane",
               4: "hit the transporter pass limit",
-              5: "struck a station impact plane",
+              5: "struck a station aperture plate",
               6: "were detected at a station",
+              7: "were stopped at a station impact plane",
               -1: "have no fate recorded (damaged or legacy result)"}
 # PROSE register, deliberately NOT physics.ion_envelope.FATE_NAME: these
 # are sentence fragments ("3 ion(s) were detected at a station"), while
@@ -948,8 +1092,10 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
                        slab_z_mm: tuple | None = None,
                        provenance: str = SOLVER,
                        per_electrode: bool = True,
-                       trajs=None, fates=None, revolve: int = 0,
-                       slice_at: dict | None = None) -> Scene:
+                       trajs=None, fates=None, masses=None,
+                       revolve: int = 0,
+                       slice_at: dict | None = None,
+                       radial: str | None = None) -> Scene:
     """Adapter: any planar SimSpec -> Scene.  AGNOSTIC: geometry comes from
     the SOLVER'S OWN electrode mask (not from a whitelist of shape types the
     viewer happens to know how to draw -- that is how a drawing starts
@@ -967,6 +1113,10 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
     is where that defect becomes visible, so this is where it is gated.)
 
     field: 'phi' | 'E' | 'basis:<electrode name>' | 'phi@<degrees>'.
+
+    radial: where an r-z deck's z–r section draws the paths across the
+    axis (view_scene.RZ_RADIAL: 'signed', the default, or 'r'); the
+    panels speak the view table with that choice (Scene.view_axes).
 
     Array convention, stated because it is a classic sign error: build_planar
     indexes gx = x/h FIRST, so A/ExA/EyA/ele are [ix, iy].  A FieldSlab is
@@ -998,7 +1148,7 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
     if _rz and not revolve:
         # flat display: mirror the stored half into the full cross-section
         _rz_off_y = -(ele.shape[1] - 1) * h
-        ele = _rz_full(ele, 1)
+        ele = mirror_unfold(ele, 1)
     nx, ny = ele.shape[0], ele.shape[1]
     # build_planar is NODE-CENTRED: node i at i*h, the
     # 0 .. nx*h -- which is the width the SPEC declares -- and node (0,0) sits
@@ -1211,7 +1361,7 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
                                owner=spec.name))
         if not np.array_equal(drawn, metal):
             raise VizError(
-                f"display mask != solver mask for {spec.name!r}: the labelled "
+                f"display mask != solver mask for {spec.name!r}: the labeled "
                 f"electrodes cover {int(drawn.sum())} nodes but the solver's "
                 f"metal mask has {int(metal.sum())} -- refusing to draw a "
                 "picture that disagrees with the array the kernel flew "
@@ -1288,6 +1438,15 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
                 "scene_from_simspec: EVERY plane slice failed — "
                 + "; ".join(f"{p}: {m}" for p, m in _plane_failures)
                 + " — refusing to render a fieldless 3-D scene.")
+    # ---- a planar deck's axial panels at a cut: the section's labels along
+    # the cut line (slice_at: 'xz' cuts at a y, 'yz' at an x), extruded over
+    # the declared slab, so the panel shows the metal the cut crosses, as
+    # the viewport's axial views do, not every electrode's extrusion
+    # projected along the view's depth. The section plane itself (xy) keeps
+    # its outline bodies.
+    planar_cuts = []
+    if ele.ndim == 2 and not _rz and slice_at and z1 > z0:
+        planar_cuts = _planar_cut_slabs(ele, h, _MOFF, (z0, z1), slice_at)
     fields = []
     if plane_fields:
         fields = plane_fields
@@ -1306,13 +1465,13 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
             _chg = int(getattr(getattr(spec, "source", None), "charge", 1) or 1)
         vals, q = _field_slab_arrays(model, field, mz=_mz, charge=_chg)
         if _rz_off_y:                     # slab is [iy, ix]; y = r is axis 0
-            vals = _rz_full(vals, 0)
+            vals = mirror_unfold(vals, 0)
         fields.append(FieldSlab("xy", (_MOFF[0], _MOFF[0] + W,
                                        _MOFF[1], _MOFF[1] + H), vals, q,
                                 at=0.0))
     sc = Scene(title=title or f"{spec.name}",
                bodies=([] if metal_slices else bodies), fields=fields,
-               metal=metal_slices,
+               metal=metal_slices + planar_cuts,
                bounds=((_MOFF[0], _MOFF[0] + W, -H, H, z0, z1)
                        if (_rz and revolve) else
                        # ONE application of the frame offset PER AXIS.
@@ -1333,41 +1492,28 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
                         z0, z1)), slab_mm=slab_mm,
                provenance=provenance,
                notes=[f"domain {W:.3g} x {H:.3g} mm, h = {h:g} mm/gu "
-                      f"(node-centred: node (0,0) at "
+                      f"(node-centered: node (0,0) at "
                       f"{ORG[0]:g}, {ORG[1]:g} mm)",
                       f"{len(spec.geometry.electrodes)} electrode(s); metal "
                       "drawn from the solver's own mask"])
     if slab_mm > 0:
         sc.notes.append(f"slab depth {slab_mm:g} mm DECLARED, not solved: "
                         "the xz/yz panels extrude the width-plane solve")
+    if _rz and revolve and radial is not None:
+        raise VizError(f"radial {radial!r} places paths on the z–r section; "
+                       f"a revolved r-z solid draws no section")
+    if not (_rz and revolve):
+        # the panels speak the deck's view table: the viewport's view
+        # labels, axis names and path channels (a revolved r-z solid is a
+        # 3-D picture, not one of the table's views, and keeps axis_names)
+        from ion_gym.viz.view_scene import deck_kind, static_panels
+        sc.view_axes = static_panels(deck_kind(
+            spec.geometry.symmetry.coords, ele.ndim), radial)
     # ION PATHS. A geometry figure shows where the field is; the trajectories
     # show what it DID. Columns are (t, x, y, z, ...) — a 2-D model has no z,
     # so those paths lie in the display plane at z = 0.
     if trajs is not None:
-        paths = []
-        for ti, tr in enumerate(trajs):
-            a = np.asarray(tr, float)
-            if a.ndim != 2 or not len(a):
-                continue
-            # CONTRACT GUARD: trajs are RAW KERNEL RECORDS,
-            # columns (t, x, y, z, ...). A caller handing bare (x, y, z)
-            # triples used to be sliced as (t, x, y) and drawn as
-            # coordinate garbage with no error — display != flown, the
-            # exact defect class this adapter exists to prevent. Records
-            # have non-decreasing t; anything else refuses by name.
-            if a.shape[1] < 3 or np.any(np.diff(a[:, 0]) < 0):
-                raise VizError(
-                    f"trajs[{ti}] is not a kernel record array: expected "
-                    f"columns (t, x, y, z, ...) with non-decreasing t, "
-                    f"got shape {a.shape} with col-0 range "
-                    f"[{a[:, 0].min():g}, {a[:, 0].max():g}]. Pass the "
-                    f"fly() record array itself, not extracted "
-                    f"coordinates.")
-            z = a[:, 3] if a.shape[1] > 3 else np.zeros(len(a))
-            paths.append(np.c_[a[:, 1], a[:, 2], z])
-        if paths:
-            sc.rays = [Rays(paths=paths, fates=list(fates or []))]
-            sc.notes.append(f"{len(paths)} ion path(s) overlaid, as flown")
+        _add_rays(sc, trajs, fates, masses, z="optional")
     # DECLARED KILL BOUNDS. Enumerated by the same authority the impact
     # statistics use (stats.enabled_planes — ONE enumeration, every
     # consumer), so the figure and the stats can never disagree about which
@@ -1377,7 +1523,7 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
     # frames are spec == display by the [-H,+H] rule, so no conversion.
     if getattr(spec, "bounds", None) is not None:
         from ion_gym.physics.stats import enabled_planes
-        sc.bound_marks = [(ax, mm, f"{lbl} mm (bound)")
+        sc.bound_marks = [(ax, mm, f"{lbl}{BOUND_LABEL_SUFFIX}")
                           for lbl, ax, mm in enabled_planes(spec)]
         if sc.bound_marks:
             sc.notes.append(f"{len(sc.bound_marks)} declared bounding "
@@ -1406,6 +1552,36 @@ def scene_from_simspec(spec, model=None, *, field: str | None = "phi",
         sc.notes.append(f"{len(sc.station_marks)} declared station(s) "
                         f"drawn solid over their windows ({_spans})")
     return sc
+
+
+def _planar_cut_slabs(ele, h, moff, z_span, slice_at) -> list:
+    """The metal of a planar deck's axial panels at their cuts, as
+    FieldSlabs: 'xz' (z horizontal, x vertical) cuts the [ix, iy] labels
+    along x at the node nearest slice_at['xz'] (a y position, mm), 'yz'
+    along y at the node nearest slice_at['yz'] (an x position); each line
+    of labels is the same at both ends of the declared slab z_span (the
+    extrusion), its nodes at moff + i * h. A cut outside the section is
+    refused by name; any other slice_at key is ignored (the xy panel is
+    the section itself)."""
+    out = []
+    for plane, along, across in (("xz", 0, 1), ("yz", 1, 0)):
+        if plane not in slice_at:
+            continue
+        at = float(slice_at[plane])
+        k = int(round((at - moff[across]) / h))
+        n = ele.shape[across]
+        if not 0 <= k < n:
+            raise VizError(
+                f"slice_at[{plane!r}] = {at:g} mm is outside the section: "
+                f"its {_LABEL[across]} nodes run {moff[across]:g} to "
+                f"{moff[across] + (n - 1) * h:g} mm")
+        line = np.take(np.asarray(ele), k, axis=across).astype(float)
+        nodes = moff[along] + np.arange(ele.shape[along]) * h
+        out.append(FieldSlab(plane, (float(z_span[0]), float(z_span[1]),
+                                     float(nodes[0]), float(nodes[-1])),
+                             np.repeat(line[:, None], 2, axis=1), "metal",
+                             at=float(moff[across] + k * h)))
+    return out
 
 
 def _field_slab_arrays(model, field, *, mz=None, charge=1):
@@ -1459,7 +1635,7 @@ def _field_slab_arrays(model, field, *, mz=None, charge=1):
         _ele = np.asarray(_ele)
         # HALF-PLANE CONTRACT. Every selector here returns the STORED
         # frame; a declared mirror is unfolded ONCE, downstream
-        # (_rz_full at
+        # (symmetry.mirror_unfold at
         # the scene call site). pe_surface, by its own contract, returns the
         # ALREADY-UNFOLDED cross-section for a cylindrical/mirrored model, so
         # passing it through mirrored the field a SECOND time — drawn at half
@@ -1806,6 +1982,7 @@ def extrude_poly(poly, z0, z1):
 
 def scene_from_model3d(spec, model, *, field: str | None = "E_peak",
                        title: str | None = None, trajs=None, fates=None,
+                       masses=None,
                        slice_at: dict | None = None,
                        metal_mode: str = "cut") -> Scene:
     """Adapter: a solved 3-D shapes-route model -> static multi-axis Scene.
@@ -1948,18 +2125,12 @@ def scene_from_model3d(spec, model, *, field: str | None = "E_peak",
                     + ", ".join(f"{k}={cuts[ax_of[k]][1]:.2f} mm"
                                 for k in ("x", "y", "z")))
     if trajs is not None:
-        paths = []
-        for tr in trajs:
-            a = np.asarray(tr, float)
-            if a.ndim == 2 and a.shape[1] >= 4 and len(a):
-                paths.append(np.c_[a[:, 1], a[:, 2], a[:, 3]])
-        if paths:
-            sc.rays = [Rays(paths=paths, fates=list(fates or []))]
-            sc.notes.append(f"{len(paths)} ion path(s) overlaid, as flown")
+        _add_rays(sc, trajs, fates, masses, z="record")
     return sc
 
 
-def scene_from_bench(bench, trajs=None, fates=None, *, field: str | None = "E",
+def scene_from_bench(bench, trajs=None, fates=None, *, masses=None,
+                     field: str | None = "E",
                      nx: int = 420, title: str | None = None,
                      slab_mm: float = 0.0, provenance: str = SOLVER) -> Scene:
     """Adapter: a multi-FA Bench -> Scene.  AGNOSTIC: every body is the
@@ -1981,15 +2152,9 @@ def scene_from_bench(bench, trajs=None, fates=None, *, field: str | None = "E",
         if polys:
             bodies.append(Body(name=f"{pa.name}:metal", polys=polys,
                                kind="electrode", owner=pa.name))
-    rays = []
-    if trajs is not None:
-        paths = [np.c_[t[:, 1], t[:, 2], np.zeros(len(t))]
-                 for t in trajs if len(t)]
-        rays = [Rays(paths=paths, fates=list(fates or []))]
-
     bx0, bx1, by0, by1 = bench.bounds()
     sc = Scene(title=title or f"bench: {bench.spec.name}",
-               bodies=bodies, rays=rays, slab_mm=slab_mm,
+               bodies=bodies, slab_mm=slab_mm,
                bounds=(bx0, bx1, by0, by1, z0, z1),
                provenance=provenance,
                notes=[f"{len(bench.pas)} instance(s); field-free outside "
@@ -1999,6 +2164,9 @@ def scene_from_bench(bench, trajs=None, fates=None, *, field: str | None = "E",
             f"slab depth {slab_mm:g} mm DECLARED, not solved: the width-plane "
             "field is extruded for the xz/yz panels and every ion flies in "
             "the z = 0 midplane")
+    if trajs is not None:
+        # a planar bench: every ion flies in the z = 0 midplane
+        _add_rays(sc, trajs, fates, masses, z="zero")
     if field:
         sc.fields.append(_bench_field_slab(bench, field, nx))
     for pa in bench.pas:
@@ -2061,18 +2229,45 @@ def scene_from_bodies(title, bodies, rays=None, *, provenance=SCHEMATIC,
 # USER-DEFINED default colors.
 # Mutate via set_style(); every renderer reads it, so a house style
 # is set once and nothing has to be re-themed downstream.
-STYLE = {
-    "metal":     "#c8c8c8",   # an electrode we can say NOTHING about
-    "cmap":      "coolwarm",  # DC voltage scale (diverging: sign is visible)
+def _token_style():
+    """The STYLE keys the theme tokens decide (viz.theme.viz_style):
+    metal and schematic grey (an electrode we can say NOTHING about), the
+    3-D cut-metal fill and outline, the field scale, the DC voltage scale
+    (diverging: the sign is visible) and the drive-group outline colours."""
+    from ion_gym.viz.theme import DEFAULT_MODE, viz_style
+    return viz_style(DEFAULT_MODE)
+
+
+# The STYLE colour keys of the publication style (apply_house_style): the
+# values study and manuscript figures were drawn with before the theme
+# tokens (viz.theme), so those figures re-run unchanged.
+PUBLICATION_STYLE = {
+    "metal":     "#c8c8c8",
+    "schematic": "#c8c8c8",
+    "metal_cut_fill": "#4c72b0",
+    "metal_cut_edge": "#26456e",
+    "cmap":      "coolwarm",
     "field":     "viridis",
     "groups":    ["#4c72b0", "#dd8452", "#55a868", "#c44e52",
                   "#8172b3", "#937860", "#da8bc3", "#8c8c8c"],
-    "schematic": "#c8c8c8",
+}
+
+
+STYLE = {
+    **_token_style(),
     "hatch":     "///",
     "dim":       "#c0392b",   # a STATED number
     "dim_derived": "#12806a",  # a number we INFERRED -- a different claim
     "births":    "#000000",   # ion birth positions (deck_scheme)
 }
+
+
+def group_outline_colors(n) -> list:
+    """The outline colors of n drive groups in order, from STYLE: the
+    'groups' palette while it lasts, then STYLE['group_none'] (theme.
+    slot_colors, the one rule: a color is never generated or repeated)."""
+    from ion_gym.viz.theme import slot_colors
+    return slot_colors(n, STYLE["groups"], STYLE["group_none"])
 
 
 def set_style(**kw):
@@ -2094,6 +2289,55 @@ OKABE_ITO = ("#0072B2", "#E69F00", "#009E73", "#D55E00",
              "#CC79A7", "#56B4E9", "#F0E442", "#000000")
 
 
+# Kelly's (1965) colours of maximum contrast, white and black left out:
+# twenty categorical colours, for legends longer than the theme palette.
+KELLY_20 = ("#F3C300", "#875692", "#F38400", "#A1CAF1", "#BE0032",
+            "#C2B280", "#848482", "#008856", "#E68FAC", "#0067A5",
+            "#F99379", "#604E97", "#F6A600", "#B3446C", "#DCD300",
+            "#882D17", "#8DB600", "#654522", "#E25822", "#2B3D26")
+
+
+def categorical_colors(n, mode=None, scheme=None):
+    """n distinct categorical colours, no colour repeated. THE rule for
+    every categorical legend (drive groups, masses, analysis groups).
+
+    The first entries are the theme's categorical palette (validated
+    colour-blind safe), or the named color scheme's (theme.scheme_colors)
+    when `scheme` is given, and they do not change as n grows, so a colour
+    follows its entity rather than the legend's length. Past the palette:
+    KELLY_20, then golden-ratio hue steps with the value alternating, so
+    every entry stays distinct however long the legend."""
+    import colorsys
+    from matplotlib.colors import to_hex
+    from ion_gym.viz.theme import DEFAULT_MODE, scheme_colors, tokens
+    n = int(n)
+    if n < 0:
+        raise ValueError(f"categorical_colors: n must be >= 0, got {n}")
+    base = (tokens(mode or DEFAULT_MODE)["colors"]["categorical"]
+            if scheme is None else scheme_colors(scheme, mode or DEFAULT_MODE))
+    out = list(base[:n])
+    out += list(KELLY_20[:max(0, n - len(out))])
+    golden = 0.618033988749895
+    for k in range(n - len(out)):
+        hue = (0.11 + k * golden) % 1.0
+        out.append(to_hex(colorsys.hsv_to_rgb(hue, 0.75, 0.95 if k % 2 else 0.6)))
+    return out
+
+
+def mz_color_map(mz_values, scheme=None):
+    """THE mass -> colour convention: categorical_colors over the sorted
+    distinct masses, in the named color scheme when `scheme` is given
+    (else the theme's categorical palette).
+
+    Callers pass the deck's DECLARED mz_list, not the masses that happen
+    to appear in a result set: keying off what was detected would shift
+    every colour when one mass records no hits, so the trajectories and
+    the detector histogram would disagree about which colour means which
+    mass."""
+    masses = sorted(set(mz_values))
+    return dict(zip(masses, categorical_colors(len(masses), scheme=scheme)))
+
+
 def apply_house_style(palette=OKABE_ITO, font_family="sans-serif"):
     """Set the notebook-wide matplotlib house style (Tufte-informed):
     colorblind-safe Okabe-Ito prop cycle, sans-serif
@@ -2101,10 +2345,16 @@ def apply_house_style(palette=OKABE_ITO, font_family="sans-serif"):
     frameless legends, outward ticks. Mutates matplotlib rcParams
     GLOBALLY — that is its job: one call, every subsequent figure
     inherits — and returns the dict of keys it set so the change is
-    inspectable, never silent. Renderers that set explicit colors via
-    STYLE are unaffected; this governs the default cycle and chrome."""
+    inspectable, never silent.
+
+    This is the PUBLICATION style for study and manuscript figures. It is
+    kept apart from the theme (viz.theme), so a publication figure
+    re-runs unchanged when the theme changes: it also
+    sets the STYLE colour keys the renderers read (field scale, drive
+    groups, metal) to PUBLICATION_STYLE, through set_style."""
     import matplotlib as mpl
     from cycler import cycler
+    set_style(**PUBLICATION_STYLE)
     rc = {
         "axes.prop_cycle": cycler(color=list(palette)),
         "font.family": font_family,
@@ -2154,16 +2404,29 @@ def _body_colors(bodies):
 
     grps = [getattr(b, "group", None) for b in bodies]
     uniq = sorted({g for g in grps if g})
-    pal = STYLE["groups"]
-    idx = {g: pal[k % len(pal)] for k, g in enumerate(uniq)}
-    edge = {i: idx.get(g, "#333333") for i, g in enumerate(grps)}
+    idx = dict(zip(uniq, group_outline_colors(len(uniq))))
+    # an electrode in no group: the renderer's own dark gray in the default
+    # mode, the mode's axis ink in another (themed), so it reads on a dark
+    # surface
+    from ion_gym.viz.theme import DEFAULT_MODE, tokens
+    none = ("#333333" if STYLE["mode"] == DEFAULT_MODE
+            else tokens(STYLE["mode"])["colors"]["axis"])
+    edge = {i: idx.get(g, none) for i, g in enumerate(grps)}
     return face, edge
 
 
 def _color_basis(bodies) -> str:
     """What the picture is actually telling you -- stated on the figure, so a
-    reader never has to guess which channel carries the information."""
-    vs = [b.volt for b in bodies if b.volt is not None]
+    reader never has to guess which channel carries the information.
+
+    The fill is stated only over the bodies drawn filled: an OUTLINE body
+    (a 2-D section's boundary path) has no fill, and a caption saying
+    "fill = DC" over outlines named a channel the figure does not have (an
+    r-z capture read "fill = DC" beside a color bar of the potential at RF
+    peak). Outlines alone with one drive group carry no color channel, and
+    the caption then says nothing about them."""
+    filled = [b for b in bodies if not getattr(b, "outline", False)]
+    vs = [b.volt for b in filled if b.volt is not None]
     spread = (max(vs) - min(vs)) if vs else 0.0
     uniq = sorted({getattr(b, "group", None) for b in bodies
                    if getattr(b, "group", None)})
@@ -2172,7 +2435,19 @@ def _color_basis(bodies) -> str:
         bits.append(f"fill = DC ({min(vs):g} to {max(vs):g} V)")
     if len(uniq) > 1:
         bits.append(f"outline = drive group ({', '.join(uniq)})")
-    return "  |  ".join(bits) if bits else "electrodes are indistinguishable"
+    if bits:
+        return "  |  ".join(bits)
+    return "electrodes are indistinguishable" if filled else ""
+
+
+def _field_basis(scene, views, field: bool) -> str:
+    """The field the panels draw, in the words of its color bar: each
+    drawn slab's quantity (FieldSlab.quantity, which a caller states with
+    its drive snapshot), once each; empty when no field is drawn."""
+    if not field:
+        return ""
+    qs = dict.fromkeys(f.quantity for f in scene.fields if f.plane in views)
+    return f"contours = {', '.join(qs)}" if qs else ""
 
 
 def _mpl_release(fig):
@@ -2385,17 +2660,201 @@ def layout_plotly_text(fig, *, title=None, subtitles=(), footers=(),
     return fig
 
 
-def ray_color(k):
-    """Colour of the k-th ion path in draw_view (plasma, cycling every 8),
-    exposed so a legend or caption names the colour the path is drawn in."""
-    import matplotlib.pyplot as plt
-    return plt.cm.plasma((k % 8) / 8.0)
+def ray_mass_colors(scene, scheme=None):
+    """{mass in Da: colour} for the ion paths of a scene, and the colour of
+    a path with no recorded mass. THE rule draw_view colours paths by and
+    render_mpl's legend names.
+
+    Masses are the distinct recorded masses across the scene's rays,
+    sorted, coloured by categorical_colors (from the named color scheme,
+    theme.scheme_colors, when `scheme` is given: the path palette), so the
+    same mass keeps the same colour in every panel. A path whose mass is
+    None takes the theme's 'unknown' grey. A scene whose rays carry no
+    masses at all returns ({}, the scheme's first colour): one series, one
+    colour. Every colour is the one of the theme mode the figure is drawn
+    in (STYLE's mode)."""
+    from ion_gym.viz.theme import tokens
+    mode = STYLE["mode"]
+    c = tokens(mode)["colors"]
+    masses = sorted({float(m) for r in scene.rays for m in r.masses
+                     if m is not None})
+    if not any(r.masses for r in scene.rays):
+        return {}, categorical_colors(1, mode=mode, scheme=scheme)[0]
+    return (dict(zip(masses, categorical_colors(len(masses), mode=mode,
+                                                scheme=scheme))),
+            c["semantic"]["unknown"])
+
+
+def _rays_from_records(trajs, fates, masses, *, z):
+    """Rays from raw kernel record arrays, THE conversion every scene
+    adapter uses. Returns (Rays or None, number of empty records skipped).
+
+    trajs are fly() records, columns (t, x, y, z, ...) with t
+    non-decreasing; anything else refuses by name (bare (x, y, z) triples
+    were once drawn as coordinate garbage). An EMPTY record has nothing to
+    draw and is skipped, with its fate and mass, so the three lists stay
+    aligned; the count comes back for the scene note.
+    z : 'record' takes column 3 and refuses a record without it (3-D);
+        'optional' takes column 3 when present, else 0 (planar or r-z);
+        'zero' draws every path in the z = 0 plane (a planar bench).
+    fates / masses : None or one entry per record; a length that does not
+    match trajs refuses."""
+    if z not in ("record", "optional", "zero"):
+        raise VizError(f"_rays_from_records: z must be 'record', "
+                       f"'optional' or 'zero', got {z!r}")
+    trajs = list(trajs)
+    for name, lst in (("fates", fates), ("masses", masses)):
+        if lst is not None and len(lst) != len(trajs):
+            raise VizError(
+                f"{name} has {len(lst)} entries for {len(trajs)} "
+                f"trajectories; pass one per trajectory, or None")
+    paths, kept_f, kept_m, skipped = [], [], [], 0
+    for ti, tr in enumerate(trajs):
+        a = np.asarray(tr, float)
+        if a.size == 0:
+            skipped += 1
+            continue
+        if (a.ndim != 2 or a.shape[1] < 3
+                or np.any(np.diff(a[:, 0]) < 0)):
+            raise VizError(
+                f"trajs[{ti}] is not a kernel record array: expected "
+                f"columns (t, x, y, z, ...) with non-decreasing t, got "
+                f"shape {a.shape}. Pass the fly() record array itself, not "
+                f"extracted coordinates.")
+        if z == "record":
+            if a.shape[1] < 4:
+                raise VizError(
+                    f"trajs[{ti}] has {a.shape[1]} columns; a 3-D scene "
+                    f"needs (t, x, y, z, ...)")
+            zc = a[:, 3]
+        elif z == "optional":
+            zc = a[:, 3] if a.shape[1] > 3 else np.zeros(len(a))
+        else:
+            zc = np.zeros(len(a))
+        paths.append(np.c_[a[:, 1], a[:, 2], zc])
+        if fates is not None:
+            kept_f.append(fates[ti])
+        if masses is not None:
+            kept_m.append(None if masses[ti] is None else float(masses[ti]))
+    if not paths:
+        return None, skipped
+    return Rays(paths=paths, fates=kept_f, masses=kept_m), skipped
+
+
+def _add_rays(sc, trajs, fates, masses, *, z):
+    """Put the ion paths from kernel records on a scene, with notes that
+    say how many are drawn, how many empty records were skipped, and
+    when the paths are in one colour because no masses were given."""
+    rays, skipped = _rays_from_records(trajs, fates, masses, z=z)
+    if rays is not None:
+        sc.rays = [rays]
+        sc.notes.append(f"{len(rays.paths)} ion path(s) overlaid, as flown"
+                        + ("" if masses is not None else
+                           "; one color (no ion masses given)"))
+    if skipped:
+        sc.notes.append(f"{skipped} empty trajectory record(s) skipped: "
+                        f"nothing to draw")
+
+
+@dataclass(frozen=True)
+class TextSizes:
+    """The static renderer's text sizes for one figure, in points: the
+    figure title (title), each panel's title and axis labels (axis_label),
+    the tick labels (tick) and the legend (annotation). Every other text the
+    renderer writes in a panel or its caption (station, bound, seam and
+    dimension labels, in-panel notes, a color bar's words, the caption) is
+    its own size times `scale`, held at `floor`, or at its own size when
+    that is already under the floor, so a scale of 1 leaves it as drawn.
+    The provenance notes under the figure keep their size. render_mpl and
+    draw_view take one; None draws the renderer's own sizes."""
+    title: float
+    axis_label: float
+    tick: float
+    annotation: float
+    scale: float = 1.0
+    floor: float = 0.0
+
+    @classmethod
+    def from_theme(cls, scale: float) -> "TextSizes":
+        """The theme's font sizes at the plot text scale `scale`
+        (theme.scaled_font_sizes, which refuses a scale outside the
+        theme's range), floored at the theme's smallest size."""
+        from ion_gym.viz.theme import scaled_font_sizes, text_scale_range
+        s = scaled_font_sizes(scale)
+        return cls(title=s["title"], axis_label=s["axis_label"],
+                   tick=s["tick"], annotation=s["annotation"],
+                   scale=float(scale),
+                   floor=float(text_scale_range()["size_min"]))
+
+    def other(self, own: float) -> float:
+        """A size the renderer chose itself, at this scale."""
+        return max(round(own * self.scale, 1), min(own, self.floor))
+
+
+def _panel_text(ax, extra_axes, text: TextSizes):
+    """Give one drawn panel the text sizes `text`: its title and axis
+    labels, its tick labels, every text placed in it, and the words and
+    ticks of the axes drawn beside it for it (`extra_axes`: its color
+    bar)."""
+    ax.title.set_fontsize(text.axis_label)
+    ax.xaxis.label.set_fontsize(text.axis_label)
+    ax.yaxis.label.set_fontsize(text.axis_label)
+    ax.tick_params(labelsize=text.tick)
+    for t in ax.texts:
+        t.set_fontsize(text.other(t.get_fontsize()))
+        # a label placed on the data (a bound's, a station's) may reach
+        # past the panel at a large scale; counted in the layout, it
+        # shrinks the panel, which makes it reach further, and the layout
+        # never settles
+        t.set_in_layout(False)
+    for cax in extra_axes:
+        for lab in (cax.xaxis.label, cax.yaxis.label):
+            lab.set_fontsize(text.other(lab.get_fontsize()))
+        for axis in (cax.xaxis, cax.yaxis):
+            ticks = axis.get_ticklabels()
+            if ticks:
+                axis.set_tick_params(
+                    labelsize=text.other(ticks[0].get_fontsize()))
+
+
+def _draw_panel_metal(ax, pm: PanelMetal):
+    """A panel's metal as a front end draws it (PanelMetal): its cells as
+    an image, nearest-neighbor, then each shape filled as one path (its
+    outer loops and holes, nonzero winding: outers and holes run opposite
+    ways) and edged, over the field contours and under the ion paths."""
+    from matplotlib.patches import PathPatch
+    from matplotlib.path import Path as MplPath
+    if pm.image is not None:
+        ax.imshow(np.asarray(pm.image, float), origin="lower",
+                  extent=tuple(float(x) for x in pm.extent),
+                  interpolation="nearest", zorder=3, aspect="auto")
+    for loops, face, edge, dash in pm.shapes:
+        verts, codes = [], []
+        for lp in loops:
+            p = np.asarray(lp, float)[:, :2]
+            if len(p) < 2:
+                continue
+            if not np.array_equal(p[0], p[-1]):
+                p = np.vstack([p, p[:1]])
+            verts.append(p)
+            codes += ([MplPath.MOVETO] + [MplPath.LINETO] * (len(p) - 2)
+                      + [MplPath.CLOSEPOLY])
+        if not verts:
+            continue
+        ax.add_patch(PathPatch(
+            MplPath(np.concatenate(verts), codes),
+            facecolor="none" if face is None else face,
+            edgecolor="none" if edge is None else edge,
+            linewidth=pm.edge_width if edge is not None else 0.0,
+            linestyle=(0, tuple(dash)) if dash else "-",
+            zorder=3.05))
 
 
 def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
               cmap: str | None = None, station_label_max: int = 8,
               y_exag: float = 1.0, colors: tuple | None = None,
-              ray_colors=None):
+              ray_colors=None, mass_scheme: str | None = None,
+              text: TextSizes | None = None):
     """Draw ONE view of a Scene into a caller-supplied matplotlib Axes.
 
     This is the per-panel body of render_mpl, lifted out unchanged so a
@@ -2404,14 +2863,21 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
     calls this for each of its panels.
 
     ray_colors : optional list of colours for the ion paths, cycled in
-        path order; None keeps ray_color(k), the render_mpl default.
+        path order; None colours each path by its ion's mass
+        (ray_mass_colors), the render_mpl default.
+    mass_scheme : the color scheme the masses take (the path palette);
+        None: the theme's categorical palette.
     colors : (face, edge) from _body_colors(scene.bodies). render_mpl
         passes its own so every panel of one figure shares one colour
         assignment; None computes it here from the scene's bodies.
+    text : the panel's text sizes (TextSizes); None: the renderer's own.
     Returns the Axes.
     """
     from matplotlib.collections import PolyCollection
     fig = ax.figure
+    # the axes this call adds beside the panel (its color bar) take the
+    # panel's text sizes too
+    n_axes_before = len(fig.axes)
     cmap = cmap or STYLE["field"]
     fmap = {f.plane: f for f in scene.fields}
     cols, edges = colors if colors is not None else _body_colors(scene.bodies)
@@ -2442,7 +2908,11 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
         # (measured on a tube-stack deck).
         _vmin = float(np.nanmin(f.values))
         _vmax = float(np.nanmax(f.values))
-        if _vmax > _vmin:
+        if f.levels is not None:
+            # the caller's levels (a front end's scale and line count),
+            # those this slab's values cross; none given draws no contours
+            _lv = sorted(float(v) for v in f.levels if _vmin < v < _vmax)
+        elif _vmax > _vmin:
             _lv = np.linspace(_vmin, _vmax, 18)[1:-1]
         else:
             # a constant field has no equipotential structure to
@@ -2450,8 +2920,12 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
             # the contours, keep the panel (metal + paths still
             # carry the scene).
             _lv = []
+        # the caller's levels color on their whole range, so one value
+        # takes one color in every panel of the figure
+        _span = ({} if not f.levels else
+                 dict(vmin=float(min(f.levels)), vmax=float(max(f.levels))))
         cset = (ax.contour(_xs, _ys, f.values, levels=_lv, cmap=cmap,
-                           linewidths=0.7, alpha=0.9, zorder=1)
+                           linewidths=0.7, alpha=0.9, zorder=1, **_span)
                 if len(_lv) else None)
         # colorbar sized to the DRAWN axes (same standing
         # rule as candidate_field_figure): with aspect-equal panes a
@@ -2462,7 +2936,16 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
                 "right", size="3.5%", pad=0.08)
             cb = fig.colorbar(cset, cax=_cax)
             cb.set_label(f.quantity, fontsize=8)
+            cb.ax.yaxis.label.set_gid(_CBAR_LABEL_GID)
             cb.ax.tick_params(labelsize=7)
+        elif f.levels is not None:
+            # no line to draw: the panel says why
+            ax.text(0.99, 0.01,
+                    f"{f.quantity}: " + ("no contour lines" if not f.levels
+                                         else "no contour level crosses "
+                                              "this section"),
+                    transform=ax.transAxes, ha="right", va="bottom",
+                    fontsize=7, color="0.4")
         else:
             # constant field: say so where the colorbar would be,
             # rather than a silent blank.
@@ -2471,7 +2954,17 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
                     transform=ax.transAxes, ha="right", va="bottom",
                     fontsize=7, color="0.4")
     no_field = bool(scene.fields) and field and f is None
-    for i, b in enumerate(scene.bodies):
+    # the metal as a front end draws it, when the caller states it for this
+    # panel: drawn in place of the bodies and the cut
+    _pm = scene.panel_metal.get(v)
+    if _pm is not None:
+        _draw_panel_metal(ax, _pm)
+    # METAL as a cut through this plane, when the scene carries one: the
+    # panel then draws the cut, not the bodies projected along its depth
+    _m = (None if _pm is not None else
+          {mm.plane: mm for mm in getattr(scene, "metal", [])}.get(v))
+    for i, b in enumerate(scene.bodies if _m is None and _pm is None
+                          else ()):
         # a SCHEMATIC body inside a solved scene is HATCHED, so the eye
         # cannot mistake the drawn part for the solved part.
         sk = b.stamp_in(scene) == SCHEMATIC
@@ -2497,25 +2990,46 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
                 _qs, closed=True, facecolors=cols[i],
                 edgecolors=edges[i], linewidths=1.0, alpha=0.30,
                 hatch="///" if sk else None, zorder=3))
-    # METAL as a cut through this plane (semi-transparent), when the
-    # scene carries one. Drawn under the ion paths, over the contours.
-    _m = {mm.plane: mm for mm in getattr(scene, "metal", [])}.get(v)
+    # the cut (semi-transparent), drawn under the ion paths, over the
+    # contours
     if _m is not None:
         _ma0, _ma1, _mb0, _mb1 = _m.extent
         _mv = np.asarray(_m.values, float)
         _mx = np.linspace(_ma0, _ma1, _mv.shape[1])
         _my = np.linspace(_mb0, _mb1, _mv.shape[0])
         ax.contourf(_mx, _my, (_mv > 0).astype(float),
-                    levels=[0.5, 1.5], colors=["#4c72b0"], alpha=0.30,
-                    zorder=3)
+                    levels=[0.5, 1.5], colors=[STYLE["metal_cut_fill"]],
+                    alpha=0.30, zorder=3)
         ax.contour(_mx, _my, (_mv > 0).astype(float), levels=[0.5],
-                   colors=["#26456e"], linewidths=0.8, zorder=3.1)
+                   colors=[STYLE["metal_cut_edge"]], linewidths=0.8,
+                   zorder=3.1)
+    _by_mass, _no_mass = ray_mass_colors(scene, mass_scheme)
+    # a thin ring in the surface colour under each path, so a path stays
+    # legible over field contours of any colour (blue paths on plasma's
+    # dark end were hard to see without it)
+    from matplotlib import patheffects as _pe
+    from ion_gym.viz.theme import tokens as _tok
+    # the theme the figure is drawn in (STYLE's mode: render_mpl's `mode`)
+    _theme = _tok(STYLE["mode"])["colors"]
+    # a label's box: the theme's raised surface (white in light)
+    _box = _theme["ui"]["raised"]
+    _ring = [_pe.Stroke(linewidth=2.0,
+                        foreground=_theme["surface"],
+                        alpha=0.8), _pe.Normal()]
     for r in scene.rays:
         for k, p in enumerate(r.paths):
-            q = project(p, v)
+            # at the view's channels: an r-z section draws each path at r
+            q = project_paths(p, scene, v)
+            if ray_colors:
+                _c = ray_colors[k % len(ray_colors)]
+            elif r.masses and r.masses[k] is not None:
+                _c = _by_mass[float(r.masses[k])]
+            else:
+                # no mass for this path: the unknown grey, or the one
+                # series colour when the scene carries no masses at all
+                _c = _no_mass
             ax.plot(q[:, 0], q[:, 1], lw=0.7, alpha=0.85, zorder=4,
-                    color=(ray_colors[k % len(ray_colors)] if ray_colors
-                           else ray_color(k)))
+                    color=_c, path_effects=_ring)
     a0, a1, b0, b1 = view_extent(scene, v)
     ax.set_xlim(a0, a1)
     ax.set_ylim(b0, b1)
@@ -2532,7 +3046,7 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
         ax.text(0.995, 0.02, f"vertical scale x{y_exag:g}",
                 transform=ax.transAxes, ha="right", va="bottom",
                 fontsize=7.5, color="#b03030",
-                bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.5),
+                bbox=dict(fc=_box, ec="none", alpha=0.75, pad=1.5),
                 zorder=9)
     # dimension callouts.  A DERIVED number is drawn in a different colour
     # and tagged, because "the source states 2.5" and "I inferred 1.152
@@ -2556,10 +3070,10 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
         my = 0.5 * (d.p0[1] + d.p1[1]) + off * dx / L
         ax.text(mx, my, d.label + ("  (derived)" if d.derived else ""),
                 color=col, fontsize=6.5, ha="center", va="center", zorder=6,
-                bbox=dict(fc="white", ec="none", alpha=0.72, pad=0.8))
-    # DECLARED KILL BOUNDS: dashed, in the interactive view's colour
-    # (#9467bd, sim_app's convention) so both surfaces speak one visual
-    # language. A bound on the view's horizontal axis draws as a
+                bbox=dict(fc=_box, ec="none", alpha=0.72, pad=0.8))
+    # DECLARED KILL BOUNDS: dashed, in the interactive panel's colour
+    # (#9467bd, interactive_panel's convention) so both surfaces speak
+    # one visual language. A bound on the view's horizontal axis draws as a
     # vertical line and vice versa; a bound NORMAL to the view plane is
     # the whole panel and cannot be drawn as a line, so it is skipped
     # in that view (it still draws in the views that contain its axis).
@@ -2570,19 +3084,40 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
     # the same array-vs-view order trap as the slab builder.
     _bha, _bva = _LABEL[_AXES[v][0]], _LABEL[_AXES[v][1]]
     for _bax, _bmm, _blab in scene.bound_marks:
+        # the bound's name in render_mpl's note: its plane
+        _bgid = f"{_MARK_GID}|bound|{_blab.removesuffix(BOUND_LABEL_SUFFIX)}"
         if _bax == _bha:
             ax.axvline(_bmm, color="#9467bd", lw=1.0, ls="--", zorder=4)
             ax.text(_bmm, b1 - 0.04 * (b1 - b0), _blab, color="#9467bd",
                     fontsize=6.0, ha="right", va="top", rotation=90,
-                    zorder=6,
-                    bbox=dict(fc="white", ec="none", alpha=0.72,
+                    zorder=6, gid=_bgid,
+                    bbox=dict(fc=_box, ec="none", alpha=0.72,
                               pad=0.6))
         elif _bax == _bva:
             ax.axhline(_bmm, color="#9467bd", lw=1.0, ls="--", zorder=4)
             ax.text(a0 + 0.04 * (a1 - a0), _bmm, _blab, color="#9467bd",
                     fontsize=6.0, ha="left", va="bottom", zorder=6,
-                    bbox=dict(fc="white", ec="none", alpha=0.72,
+                    gid=_bgid,
+                    bbox=dict(fc=_box, ec="none", alpha=0.72,
                               pad=0.6))
+    # A STAGED ASSEMBLY'S SEAMS (scene_join): dashed in the seam color (the
+    # theme's accent, as the viewport draws them), labeled at the bottom so
+    # a seam never reads as a kill bound. A seam normal to the panel is
+    # skipped, like a bound.
+    _seam_c = _theme["ui"]["accent"]
+    for _sax, _smm, _slab_txt in scene.seam_marks:
+        if _sax == _bha:
+            ax.axvline(_smm, color=_seam_c, lw=1.2, ls=(0, (6, 4)), zorder=4.5)
+            ax.text(_smm, b0 + 0.04 * (b1 - b0), _slab_txt, color=_seam_c,
+                    fontsize=6.5, ha="center", va="bottom", zorder=6,
+                    bbox=dict(fc=_box, ec=_seam_c, lw=0.6, alpha=0.85,
+                              pad=1.0))
+        elif _sax == _bva:
+            ax.axhline(_smm, color=_seam_c, lw=1.2, ls=(0, (6, 4)), zorder=4.5)
+            ax.text(a0 + 0.04 * (a1 - a0), _smm, _slab_txt, color=_seam_c,
+                    fontsize=6.5, ha="left", va="bottom", zorder=6,
+                    bbox=dict(fc=_box, ec=_seam_c, lw=0.6, alpha=0.85,
+                              pad=1.0))
     # DECLARED STATIONS: a station on the view's horizontal axis is a
     # vertical SEGMENT at pos_mm spanning its window on the vertical
     # axis (and vice versa) — solid and kind-coloured, so the
@@ -2600,6 +3135,7 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
         _sl = f"{_st['name']} ({_st['kind']} station)"
         if not _st_label:
             _sl = None
+        _sgid = f"{_MARK_GID}|station|{_st['name']}"
         if _st["axis"] == _bha:
             _w = _st["window"].get(_bva)
             if _w:
@@ -2609,11 +3145,16 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
                 ax.axvline(_st["pos_mm"], color=_sc, lw=1.4,
                            ls="-.", zorder=5)
             if _sl:
+                # the name ends _MARK_GAP_PT left of its line, as a bound's
+                # name and the views' mark names do (_flip_at_panel_edge
+                # turns it to the line's right where it would cross the
+                # panel's left edge)
                 ax.text(_st["pos_mm"], (_w[1] if _w
                                         else b1 - 0.08 * (b1 - b0)),
-                        _sl, color=_sc, fontsize=6.0, ha="center",
-                        va="bottom", zorder=6,
-                        bbox=dict(fc="white", ec="none", alpha=0.72,
+                        _sl, color=_sc, fontsize=6.0, ha="right",
+                        va="bottom", zorder=6, gid=_sgid,
+                        transform=_mark_offset(ax, -_MARK_GAP_PT),
+                        bbox=dict(fc=_box, ec="none", alpha=0.72,
                                   pad=0.6))
         elif _st["axis"] == _bva:
             _w = _st["window"].get(_bha)
@@ -2626,8 +3167,8 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
             if _sl:
                 ax.text((_w[0] if _w else a0 + 0.08 * (a1 - a0)),
                         _st["pos_mm"], _sl, color=_sc, fontsize=6.0,
-                        ha="left", va="bottom", zorder=6,
-                        bbox=dict(fc="white", ec="none", alpha=0.72,
+                        ha="left", va="bottom", zorder=6, gid=_sgid,
+                        bbox=dict(fc=_box, ec="none", alpha=0.72,
                                   pad=0.6))
         elif (_bha in _st["window"] and _bva in _st["window"]):
             # station NORMAL to this panel: the head-on view of its
@@ -2646,27 +3187,179 @@ def draw_view(ax, scene: Scene, v: str, *, field: bool = True,
                         f"{_sl} face, "
                         f"{_st['axis']}={_st['pos_mm']:g} mm",
                         color=_sc, fontsize=6.0, ha="left", va="bottom",
-                        zorder=6, bbox=dict(fc="white", ec="none",
-                                            alpha=0.72, pad=0.6))
-    la, lb = view_labels(v, scene)
+                        zorder=6, gid=_sgid,
+                        bbox=dict(fc=_box, ec="none",
+                                  alpha=0.72, pad=0.6))
+    _title, la, lb = panel_words(scene, v)
     ax.set_xlabel(la, fontsize=9)
     ax.set_ylabel(lb, fontsize=9)
     _cut = ""
-    if _m is not None and _m.at is not None:
+    _meta = panel_view(scene, v)
+    if (_m is not None or _pm is not None) and _meta is not None \
+            and _meta.get("cut"):
+        # the view's own words for the cut (view_scene.cut_info's text:
+        # the viewport's axis name, position and node)
+        _cut = f"\nslice at {_meta['cut']}"
+    elif _m is not None and _m.at is not None:
         _norm = ({"xy": "z", "xz": "y", "yz": "x"}).get(v, "")
         _cut = f"\nslice at {_norm} = {_m.at:.2f} mm"
-    _nm = getattr(scene, "axis_names", ("x", "y", "z"))
-    _vname = _nm[_AXES[v][0]] + _nm[_AXES[v][1]]
-    ax.set_title(f"{_vname} view" + _cut
+    ax.set_title(_title + _cut
                  + ("\n(no solved field in this plane)"
                     if no_field else ""), fontsize=9)
+    if text is not None:
+        _panel_text(ax, fig.axes[n_axes_before:], text)
     return ax
 
 
+# The matplotlib rcParams a figure drawn in a theme mode takes from
+# theme.mpl_rcparams: its colors only (surface, text, axes, ticks, grid);
+# the renderer's own sizes and fonts stay as they are.
+_THEME_RC = ("figure.facecolor", "axes.facecolor", "savefig.facecolor",
+             "text.color", "axes.labelcolor", "axes.edgecolor",
+             "xtick.color", "ytick.color", "grid.color")
+
+
+@contextmanager
+def themed(mode):
+    """Draw in the theme mode `mode` inside the block: STYLE takes the
+    mode's token keys (theme.viz_style: metal, drive and series colors,
+    the mode itself) and matplotlib the mode's colors (_THEME_RC); both are
+    put back after, however the block ends. The default mode, or None,
+    changes nothing: STYLE already is the default mode's (or the caller's
+    own set_style), and the renderer's own light look stays as it was."""
+    from ion_gym.viz.theme import DEFAULT_MODE, mpl_rcparams, viz_style
+    if mode is None or mode == DEFAULT_MODE:
+        yield
+        return
+    import matplotlib as mpl
+    rc = {k: v for k, v in mpl_rcparams(mode).items() if k in _THEME_RC}
+    saved = dict(STYLE)
+    STYLE.update(viz_style(mode))
+    try:
+        with mpl.rc_context(rc):
+            yield
+    finally:
+        STYLE.clear()
+        STYLE.update(saved)
+
+
+def _in_theme(fn):
+    """Gives a renderer a keyword `mode`: it draws inside themed(mode)."""
+    @functools.wraps(fn)
+    def drawn(*args, mode=None, **kw):
+        with themed(mode):
+            return fn(*args, **kw)
+    return drawn
+
+
+def _bar_labels(fig):
+    """[(label, its color bar's axes, the label's words)]: each field color
+    bar's label draw_view drew in `fig`."""
+    return [(a.yaxis.label, a, a.yaxis.label.get_text().split())
+            for a in fig.axes
+            if a.yaxis.label.get_gid() == _CBAR_LABEL_GID]
+
+
+def _wrap_bar_labels(fig, bars, renderer):
+    """Wrap each color bar's label to the bar's height as it is drawn now:
+    as many lines as it needs, broken between words only (a word longer
+    than the bar stays one line). Returns (whether any label changed, the
+    labels with a line longer than the bar)."""
+    from matplotlib.text import Text
+    changed, long = False, []
+    for lab, cax, words in bars:
+        room = cax.get_window_extent(renderer).height
+
+        def length(s):
+            # the line's length along the bar, at the label's font
+            return Text(0, 0, s, fontproperties=lab.get_fontproperties(),
+                        figure=fig).get_window_extent(renderer).width
+
+        lines, cur = [], ""
+        for w in words:
+            t = w if not cur else f"{cur} {w}"
+            if not cur or length(t) <= room:
+                cur = t
+            else:
+                lines.append(cur)
+                cur = w
+        lines.append(cur)
+        if any(length(s) > room for s in lines):
+            long.append(" ".join(words))
+        text = "\n".join(lines)
+        if text != lab.get_text():
+            lab.set_text(text)
+            changed = True
+    return changed, long
+
+
+def _mark_offset(ax, dx_pt):
+    """The axes' data transform shifted dx_pt points across: a mark name's
+    place beside its line, the same gap at every text scale and dpi."""
+    from matplotlib.transforms import offset_copy
+    return offset_copy(ax.transData, fig=ax.figure, x=dx_pt, y=0.0,
+                       units="points")
+
+
+def _flip_at_panel_edge(fig, renderer):
+    """Turn each station's name that would cross its panel's left or right
+    edge to the other side of its anchor, the gap kept: a name ending at
+    its line (ha 'right') that crosses the left edge starts at the line
+    instead, and a name starting at its window (ha 'left') that crosses
+    the right edge ends there. Decided after the final layout, so it
+    follows the text scale; the overlap rule runs after it. The views
+    follow the same rule (axisText.ts markSide)."""
+    for ax in fig.axes:
+        box = ax.get_window_extent(renderer)
+        for t in ax.texts:
+            if not (t.get_visible() and str(t.get_gid() or "").startswith(
+                    f"{_MARK_GID}|station|")):
+                continue
+            bb = t.get_window_extent(renderer)
+            ha = t.get_horizontalalignment()
+            if ha == "right" and bb.x0 < box.x0:
+                t.set_horizontalalignment("left")
+                t.set_transform(_mark_offset(ax, _MARK_GAP_PT))
+            elif ha == "left" and bb.x1 > box.x1:
+                t.set_horizontalalignment("right")
+                t.set_transform(_mark_offset(ax, -_MARK_GAP_PT))
+
+
+def _leave_out_touching(fig, renderer):
+    """Hide each station's or bound's name that would touch a name already
+    kept in its panel, the stations' kept first, each kind in the order
+    drawn (the views' rule, axisText.ts keptLabels). Returns the names left
+    out, each as 'station <name>' or 'bound <plane>'."""
+    gap = _MARK_GAP_PT * fig.dpi / 72.0
+    out = []
+    for ax in fig.axes:
+        marks = [t for t in ax.texts if t.get_visible()
+                 and str(t.get_gid() or "").startswith(f"{_MARK_GID}|")]
+        marks.sort(key=lambda t: t.get_gid().split("|")[1] != "station")
+        kept = []
+        for t in marks:
+            bb = t.get_window_extent(renderer)
+            if any(bb.x0 < k.x1 + gap and k.x0 < bb.x1 + gap
+                   and bb.y0 < k.y1 + gap and k.y0 < bb.y1 + gap
+                   for k in kept):
+                t.set_visible(False)
+                _p, kind, name = t.get_gid().split("|", 2)
+                out.append(f"{kind} {name}")
+            else:
+                kept.append(bb)
+    return out
+
+
+@_in_theme
 def render_mpl(scene: Scene, views=None, *, field: bool = True,
                path: str | None = None, dpi: int = DEFAULT_DPI, cmap: str | None = None,
                legend: bool = True, layout: str = "row",
-               station_label_max: int = 8, y_exag: float = 1.0):
+               station_label_max: int = 8, y_exag: float = 1.0,
+               mass_scheme: str | None = None,
+               text: TextSizes | None = None,
+               charge: int | None = None,
+               label_mode: str = "mass",
+               layout_notes: list | None = None):
     """Multi-axis static figure.  One panel per view; each panel is drawn
     true-scale (equal aspect) because a static report image has no zoom to
     constrain, unless y_exag magnifies the transverse axis -- in which case
@@ -2694,6 +3387,26 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
         hidden -- and the panel note names the count, the axis and the
         span, so the figure still says exactly what is on it.  0 suppresses
         labels always; a large value restores per-station labels.
+    mass_scheme : the color scheme the ion paths take by mass (the path
+        palette, theme.scheme_colors); None: the theme's categorical
+        palette.
+    text : the figure's text sizes (TextSizes: the title, the panels'
+        titles and axis labels, the ticks, the legend, and everything else
+        at its scale); the figure's size and dpi do not change with them,
+        and the line-out row keeps the renderer's own sizes. None: the
+        renderer's own sizes.
+    charge, label_mode : how the legend names each mass
+        (ion_envelope.ion_label: mass in Da or m/z, with the charge; a
+        charge of None names the mass alone, in 'mass' mode only).
+    mode : the theme mode the figure is drawn in (themed: its surface,
+        text, axes, metal, drive and series colors); None or light: the
+        renderer's own light look.
+    layout_notes : a list the renderer appends what it placed otherwise
+        than drawn to, in words for a note: the station and bound names it
+        left out where they would touch one kept in the same panel (the
+        stations' kept first), and a field color bar label with a word
+        longer than the bar. A field color bar's label is wrapped to the
+        bar's height, between words.
     """
     if station_label_max < 0:
         raise ValueError(
@@ -2702,7 +3415,7 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
             f"(0 already means 'never label').")
     if layout not in ("row", "column"):
         raise ValueError(f"render_mpl: layout must be 'row' or 'column', "
-                         f"got {layout!r} -- an unrecognised layout would "
+                         f"got {layout!r} -- an unrecognized layout would "
                          f"silently fall back to a different figure than the "
                          f"caller asked for")
     _mpl_headless_if_needed()
@@ -2783,7 +3496,7 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     for ax, v in zip(axes, vs):
         draw_view(ax, scene, v, field=field, cmap=cmap,
                   station_label_max=station_label_max, y_exag=y_exag,
-                  colors=(cols, edges))
+                  colors=(cols, edges), mass_scheme=mass_scheme, text=text)
 
     # The per-electrode legend is deliberately NOT drawn. On a real stack
     # it listed more entries than the figure had room for, and it named
@@ -2800,21 +3513,45 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     # _body_colors: groups and colours come from the bodies present.
     # Capped at 6 entries so the old too-many-entries failure cannot
     # recur; beyond that the caption remains the identity channel.
+    #
+    # The ion paths are coloured by MASS (ray_mass_colors); with two or
+    # more masses, each mass is named in the same legend, capped at 8 (the
+    # validated palette) for the same reason.
     _leg = None
     _grps_present = sorted({getattr(b, "group", None)
                             for b in scene.bodies
                             if getattr(b, "group", None)})
-    if legend and 2 <= len(_grps_present) <= 6:
+    _handles = []
+    # metal a caller colors itself (panel_metal) names its colors with its
+    # own entries (metal_legend), not the bodies' drive groups; capped as
+    # the group legend is
+    if legend and scene.panel_metal and 1 <= len(scene.metal_legend) <= 8:
         from matplotlib.patches import Patch
-        _gpal = STYLE["groups"]
-        _gidx = {g: _gpal[k % len(_gpal)]
-                 for k, g in enumerate(_grps_present)}
-        _handles = [Patch(facecolor="none", edgecolor=_gidx[g],
-                          linewidth=2.0, label=g)
-                    for g in _grps_present]
+        _handles += [Patch(facecolor="none" if f is None else f,
+                           edgecolor="none" if e is None else e,
+                           linewidth=2.0, label=lbl)
+                     for lbl, f, e in scene.metal_legend]
+    if legend and 2 <= len(_grps_present) <= 6 and not scene.panel_metal:
+        from matplotlib.patches import Patch
+        _gidx = dict(zip(_grps_present,
+                         group_outline_colors(len(_grps_present))))
+        _handles += [Patch(facecolor="none", edgecolor=_gidx[g],
+                           linewidth=2.0, label=g)
+                     for g in _grps_present]
+    _by_mass, _ = ray_mass_colors(scene, mass_scheme)
+    if legend and 2 <= len(_by_mass) <= 8:
+        from matplotlib.lines import Line2D
+
+        from ion_gym.physics.ion_envelope import ion_label
+        _handles += [Line2D([], [], color=c, lw=1.6,
+                            label=ion_label(m, charge, label_mode))
+                     for m, c in _by_mass.items()]
+    if _handles:
         # placed after the caption is measured (below), in the TOP band
         _leg = fig.legend(handles=_handles, loc="upper right",
-                          ncol=len(_handles), fontsize=8, frameon=False,
+                          ncol=len(_handles),
+                          fontsize=8 if text is None else text.annotation,
+                          frameon=False,
                           bbox_to_anchor=(0.99, 0.99),
                           borderaxespad=0.0, handlelength=1.6)
         # no legend title: the caption line already names the outline
@@ -2868,15 +3605,20 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     else:
         _title_txt = f"{scene.title}   [{scene.stamp()}]"
     _fig_w_in = fig.get_size_inches()[0]
+    _title_pt = 11 if text is None else text.title
+    # the caption scales with the text; the provenance notes under the
+    # figure keep their size, so a large scale does not spend the fixed
+    # figure's height on them
+    _cap_pt = 7 if text is None else text.other(7)
     # ~0.55 * fontsize(pt) per character is the width of DejaVu Sans digits
     # and lower case at this size; 72 pt per inch.
-    _chars = max(40, int(_fig_w_in * 72.0 / (11 * 0.55)))
+    _chars = max(40, int(_fig_w_in * 72.0 / (_title_pt * 0.55)))
     if len(_title_txt) > _chars:
         import textwrap as _tw
         _title_txt = "\n".join(_tw.wrap(_title_txt, _chars,
                                         break_long_words=False))
     t_title = fig.text(0.5, 0.995, _title_txt,
-                       fontsize=11, ha="center", va="top")
+                       fontsize=_title_pt, ha="center", va="top")
     t_notes = fig.text(0.01, 0.006, n, fontsize=7, ha="left", va="bottom",
                        color="#444")
 
@@ -2888,9 +3630,15 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     fig.canvas.draw()                      # required before measuring
     _pad = 0.012
     _top = _band(t_title).y0 - _pad
-    if named:
+    # the caption: what the metal's colors say, and the field the panels
+    # draw in the words of their color bar
+    _caption = "  |  ".join(x for x in (
+        scene.metal_basis if scene.panel_metal else
+        (_color_basis(scene.bodies) if named else ""),
+        _field_basis(scene, vs, field)) if x)
+    if _caption:
         # the caption goes UNDER the measured title, never across it
-        t_cap = fig.text(0.01, _top, _color_basis(scene.bodies), fontsize=7,
+        t_cap = fig.text(0.01, _top, _caption, fontsize=_cap_pt,
                          color="#444", ha="left", va="top")
         fig.canvas.draw()
         _top = _band(t_cap).y0 - _pad
@@ -2904,7 +3652,7 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     # colourbar, so the panels stay where the gridspec margins put them,
     # and the top margin is the one with measured spare room.
     if _leg is not None:
-        _ly = (_band(t_cap).y1 if named else _band(t_title).y0 - _pad)
+        _ly = (_band(t_cap).y1 if _caption else _band(t_title).y0 - _pad)
         _leg.set_bbox_to_anchor((0.99, _ly), transform=fig.transFigure)
         fig.canvas.draw()
         _top = min(_top, _band(_leg).y0 - _pad)
@@ -2919,17 +3667,32 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
     # DECORATED extent: lay out, measure what the axes actually occupy
     # (get_tightbbox includes tick labels, axis labels and titles), and give
     # back whatever still intrudes into a band.
+    # Under a text scale an axis's words along it (a color bar's label) can
+    # run longer than the panel; counted at full length they keep pushing
+    # the bands apart and the panel shrinks to nothing, so they are
+    # measured as tight_layout measures them, across the axis only.
+    _across_only = text is not None
+    # each field color bar's label is wrapped to the bar's height as laid
+    # out, and the layout made again around the wrapped label
+    _bars = _bar_labels(fig)
+    _long_bars = []
     for _ in range(5):
         fig.tight_layout(rect=(0, _bot, 1, _top))
         fig.canvas.draw()
+        _changed, _long_bars = _wrap_bar_labels(
+            fig, _bars, fig.canvas.get_renderer())
+        if _changed:
+            fig.tight_layout(rect=(0, _bot, 1, _top))
+            fig.canvas.draw()
         _r = fig.canvas.get_renderer()
-        _boxes = [a.get_tightbbox(_r).transformed(fig.transFigure.inverted())
+        _boxes = [a.get_tightbbox(_r, for_layout_only=_across_only)
+                  .transformed(fig.transFigure.inverted())
                   for a in fig.axes]
         _lo = min(b.y0 for b in _boxes)
         _hi = max(b.y1 for b in _boxes)
         _need_b = _floor() - _lo
         _need_t = _hi - _top
-        if _need_b <= 1e-3 and _need_t <= 1e-3:
+        if _need_b <= 1e-3 and _need_t <= 1e-3 and not _changed:
             break
         _bot += max(_need_b, 0.0)
         _top -= max(_need_t, 0.0)
@@ -2961,6 +3724,21 @@ def render_mpl(scene: Scene, views=None, *, field: bool = True,
             fig.canvas.draw()
             fig.tight_layout(rect=(0, _floor(),
                                    1, 1 - (1 - _top) * (fig_h / _new_h)))
+    # the mark names where the panels now place them: a station's name that
+    # would cross its panel's edge takes the other side of its anchor; one
+    # that would touch a name kept in its panel is left out, and the note
+    # says which
+    fig.canvas.draw()
+    _flip_at_panel_edge(fig, fig.canvas.get_renderer())
+    _left = list(dict.fromkeys(_leave_out_touching(
+        fig, fig.canvas.get_renderer())))
+    if layout_notes is not None:
+        if _left:
+            layout_notes.append(f"names left out where they would "
+                                f"overlap: {', '.join(_left)}")
+        for _lab in dict.fromkeys(_long_bars):
+            layout_notes.append(f"the color bar's label {_lab!r} is longer "
+                                f"than the panel")
     if path:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         fig.savefig(path, dpi=dpi)
@@ -3182,7 +3960,7 @@ def resolution_anatomy(panels, *, title, operating_point, bins=60,
 
 def lineout_figure(traces, *, xlabel, ylabel, title, operating_point,
                    spans=None, dpi=DEFAULT_DPI, logy: bool = False,
-                   logx: bool = False):
+                   logx: bool = False, colors=None):
     """Overlay 1-D traces (e.g. solved axial potential vs a digitized
     literature target).  traces = [(x, y, label, style)] with style in
     {"line","dash","dots"}.  spans = [(x0, x1, label)] shaded bands
@@ -3205,6 +3983,9 @@ def lineout_figure(traces, *, xlabel, ylabel, title, operating_point,
     fine rungs pile up at the origin and the order cannot be read off).
     Same display-option-on-the-same-renderer precedent as logy above,
     and the same refusal on non-positive data for the same reason.
+
+    colors: None (matplotlib's cycle, as before) or one colour per trace
+    (e.g. the house palette OKABE_ITO).
     """
     _mpl_headless_if_needed()
     import matplotlib.pyplot as plt
@@ -3236,8 +4017,13 @@ def lineout_figure(traces, *, xlabel, ylabel, title, operating_point,
             ax.axvspan(x0, x1, color="#cccccc", alpha=0.45)
             ax.text(0.5 * (x0 + x1), 0.985, lab, transform=ax.get_xaxis_transform(),
                     ha="center", va="top", fontsize=6, color="#555555")
-    for x, y, lab, st in traces:
-        ax.plot(x, y, label=lab, **sty.get(st, sty["line"]))
+    if colors is not None and len(colors) != len(traces):
+        raise VizError(f"lineout_figure: {len(colors)} colors for {len(traces)} traces")
+    for k, (x, y, lab, st) in enumerate(traces):
+        kw = dict(sty.get(st, sty["line"]))
+        if colors is not None:
+            kw["color"] = colors[k]
+        ax.plot(x, y, label=lab, **kw)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.legend(fontsize=8)
@@ -3249,7 +4035,8 @@ def lineout_figure(traces, *, xlabel, ylabel, title, operating_point,
 
 def param_map(a_vals, b_vals, Z, *, a_label, b_label, quantity,
               title, operating_point, levels=None, cmap=None,
-              mark_box=None, dpi=DEFAULT_DPI, log10: bool = False):
+              mark_box=None, dpi=DEFAULT_DPI, log10: bool = False,
+              categorical: bool = False, vmin=None, vmax=None):
     """2-D parameter map: scalar Z[b, a] over a swept (a, b) grid, with
     contour overlay -- the acceptance-map / stability-map renderer
     (built for MR-TOF acceptance mapping; the ion-
@@ -3260,7 +4047,15 @@ def param_map(a_vals, b_vals, Z, *, a_label, b_label, quantity,
     finite value.  mark_box=(a0,a1,b0,b1) outlines a declared region
     (e.g. the optimization bundle) on top of the measured map.
     operating_point is REQUIRED: a map without its tune is not a
-    result.  Returns the Figure; the caller saves."""
+    result.  Returns the Figure; the caller saves.
+
+    categorical: False (default) treats a_vals and b_vals as a linear
+    axis, which is only right for an evenly spaced sweep.  True places
+    one equal cell per value and labels the ticks with the values
+    themselves, for a sweep over a list of discrete choices (a stock
+    list of board thicknesses, say) where a linear extent would put
+    every cell in the wrong place.  mark_box is then in cell indices.
+    vmin, vmax: colour limits; None lets matplotlib take the data range."""
     _mpl_headless_if_needed()
     import matplotlib.pyplot as plt
     import numpy as _np
@@ -3271,17 +4066,28 @@ def param_map(a_vals, b_vals, Z, *, a_label, b_label, quantity,
     fig, ax = plt.subplots(figsize=(7.4, 5.6), dpi=dpi)
     disp = _np.log10(Z) if log10 else Z
     ax.set_facecolor("#d9d9d9")
-    ext = (min(a_vals), max(a_vals), min(b_vals), max(b_vals))
+    if categorical:
+        # one cell per listed value, centred on its index
+        a_pos = _np.arange(len(a_vals), dtype=float)
+        b_pos = _np.arange(len(b_vals), dtype=float)
+        ext = (-0.5, len(a_vals) - 0.5, -0.5, len(b_vals) - 0.5)
+    else:
+        a_pos = _np.asarray(a_vals, float)
+        b_pos = _np.asarray(b_vals, float)
+        ext = (min(a_vals), max(a_vals), min(b_vals), max(b_vals))
     im = ax.imshow(disp, origin="lower", aspect="auto", extent=ext,
-                   cmap=cmap or STYLE["field"])
+                   cmap=cmap or STYLE["field"], vmin=vmin, vmax=vmax)
+    if categorical:
+        ax.set_xticks(a_pos, [f"{v:g}" for v in a_vals])
+        ax.set_yticks(b_pos, [f"{v:g}" for v in b_vals])
     cb = fig.colorbar(im, ax=ax)
     cb.set_label(("log10 " if log10 else "") + quantity)
     if levels is not None and _np.isfinite(disp).sum() > 4:
-        cs = ax.contour(a_vals, b_vals, disp, levels=levels,
+        cs = ax.contour(a_pos, b_pos, disp, levels=levels,
                         colors="k", linewidths=0.9)
         ax.clabel(cs, fontsize=7, fmt="%g")
     if _np.isnan(Z).any():
-        ax.contourf(a_vals, b_vals, _np.isnan(Z).astype(float),
+        ax.contourf(a_pos, b_pos, _np.isnan(Z).astype(float),
                     levels=[0.5, 1.5], colors="none", hatches=["////"])
         ax.plot([], [], ls="none", marker="s", mfc="none", mec="#555555",
                 label="lost / no value (hatched)")
@@ -3551,6 +4357,9 @@ def free_aspect_axes(extent, *, true_scale: bool = True, px_width: int = 900,
 
     true_scale=False keeps the free zoom and lets the panel fill its
     container (for a "stretch to fit" pane); nothing about the zoom changes.
+    The layout this returns is the same either way: whether a figure is
+    true scale is stated on the figure by apply_zoom_policy
+    (layout.meta[TRUE_SCALE_META]), which is what a front end sizes from.
     """
     a0, a1, b0, b1 = (float(v) for v in extent)
     _dx, _dy = max(a1 - a0, 1e-12), max(b1 - b0, 1e-12)
@@ -3578,14 +4387,49 @@ def free_aspect_axes(extent, *, true_scale: bool = True, px_width: int = 900,
     return lay
 
 
+# The key of a figure's layout.meta under which apply_zoom_policy states
+# that the figure is drawn at true scale: {"xaxis": ..., "yaxis": ...,
+# "extent": [x0, x1, y0, y1]}, the two axes that share one length unit and
+# the data box their ranges start at. A front end that draws the figure
+# sizes its box from it (pane_size_for's rule: one px-per-unit scale on both
+# axes, fitted inside the room it has); the figure itself carries no pixel
+# size and no scaleanchor, so the box zoom stays free. A figure without the
+# key makes no true-scale claim and may fill its pane.
+TRUE_SCALE_META = "true_scale"
+
+
+def true_scale_statement(extent, *, xaxis: str = "xaxis",
+                         yaxis: str = "yaxis") -> dict:
+    """The true-scale statement apply_zoom_policy writes into a figure's
+    layout.meta[TRUE_SCALE_META]: the axis pair drawn one-to-one and the
+    data extent (x0, x1, y0, y1) their ranges start at. Refuses an extent
+    that is not four finite numbers with x1 > x0 and y1 > y0, since a box
+    of no width or height has no scale to keep."""
+    try:
+        a0, a1, b0, b1 = (float(v) for v in extent)
+    except (TypeError, ValueError) as e:
+        raise VizError(f"a true-scale extent is four numbers (x0, x1, y0, "
+                       f"y1), got {extent!r}") from e
+    if not all(np.isfinite((a0, a1, b0, b1))) or not (a1 > a0 and b1 > b0):
+        raise VizError(f"a true-scale extent needs finite x1 > x0 and "
+                       f"y1 > y0, got {(a0, a1, b0, b1)!r}")
+    return {"xaxis": str(xaxis), "yaxis": str(yaxis),
+            "extent": [a0, a1, b0, b1]}
+
+
 def pane_size_for(extent, *, px_width: int = 900,
                   px_per_mm: float | None = None,
                   max_width: int = 1000, max_height: int = 760) -> dict:
-    """Pixel box for the PANE that shows a panel of this data extent, so the
-    first paint is 1:1 in mm (height = width * dy/dx).
+    """Pixel box for the PLOT AREA that shows a panel of this data extent,
+    so the first paint is 1:1 in mm (height = width * dy/dx).
 
-    Apply to the pane, never to the figure:
-        pn.pane.Plotly(fig, sizing_mode="fixed", **pane_size_for(extent))
+    The rule every front end applies to a figure that states true scale
+    (layout.meta[TRUE_SCALE_META]): one isotropic px-per-mm scale, fitted
+    inside the room available. The web client applies it in its result
+    tab (web_client/src/plot/trueScale.ts) to the plot area, with the
+    figure's margins added around it; a standalone figure
+    (interactive_panel) applies it here, with stated margins. Never as a
+    scaleanchor on the figure.
 
     Agnostic: it knows only the data box. Panels that should stretch to fill
     a container simply do not call this -- and nothing about the free zoom
@@ -3615,145 +4459,17 @@ def pane_size_for(extent, *, px_width: int = 900,
     return {"width": int(round(dx * s)), "height": int(round(dy * s))}
 
 
-# LEGEND BAND for a true-scale view (true_scale_layout). These are layout
-# defaults, not physics, surfaced here so a caller can override them.
-# LEGEND_ROW_PX is the height one horizontal legend row takes at
-# LEGEND_FONT_PX. It is an estimate from plotly's default item padding and
-# only decides whether a long legend crowds the band, never the plot
-# area's scale (the margins are fixed, so the scale is exact regardless).
-LEGEND_FONT_PX = 12
-LEGEND_ENTRY_PX = 150      # fixed width of one horizontal legend entry
-LEGEND_ROW_PX = 22
-LEGEND_MAX_ROWS = 2        # rows the band may grow to before entries are cut
-# trace.meta key marking a legend entry true_scale_layout hid for lack of
-# room, so a later call on the same figure lists it again before counting
-# (the app sizes a figure once as a base and again when traces are added)
-LEGEND_HIDDEN_META = "legend_hidden_by_true_scale_layout"
-
-
-def legend_hidden(trace):
-    """True when true_scale_layout hid this trace's legend entry."""
-    meta = getattr(trace, "meta", None)
-    return isinstance(meta, dict) and bool(meta.get(LEGEND_HIDDEN_META))
-
-
-def _legend_entries(fig):
-    """Traces plotly will list in the legend, in order, or [] when plotly
-    would draw no legend at all (layout.showlegend False, or left unset
-    with fewer than two candidates and none explicitly shown)."""
-    cand = [tr for tr in fig.data
-            if getattr(tr, "showlegend", None) is not False
-            and getattr(tr, "name", None)]
-    shown = fig.layout.showlegend
-    if shown is None:
-        shown = (len(cand) >= 2
-                 or any(getattr(tr, "showlegend", None) is True
-                        for tr in cand))
-    return cand if shown else []
-
-
-def true_scale_layout(fig, *, margin, px_width: int = 900,
-                      max_width: int = 1000, max_height: int = 760,
-                      legend_entry_px: int = LEGEND_ENTRY_PX,
-                      legend_row_px: int = LEGEND_ROW_PX,
-                      legend_font_px: int = LEGEND_FONT_PX,
-                      legend_max_rows: int = LEGEND_MAX_ROWS) -> dict:
-    """Make a 2-D plotly figure's PLOT AREA exactly 1:1 in mm, and return
-    the pane box ({"width", "height"}) that delivers it.
-
-    WHY THE PANE BOX ALONE WAS NOT ENOUGH. pane_size_for sizes a box to
-    the data, but the axes sit inside the figure's margins, so giving
-    that box to the whole pane shrank each axis by a different number of
-    pixels. Plotly also GROWS a margin on its own when a legend or tick
-    labels do not fit (margin.autoexpand), by an amount no caller can
-    know in advance. Both broke the 1:1 scale the lock promises.
-
-    WHAT THIS DOES. It reads the figure's own axis ranges (the extent
-    actually displayed, not a second estimate of it), fits an isotropic
-    plot box inside the screen box minus the stated margins and a legend
-    band, fixes the margins (autoexpand off), and returns the pane box =
-    plot box + margins + band. The figure has no width or height of its
-    own, because the pane is the one sizing authority (M-VIZ-Z2).
-
-    The legend sits in a band above the plot, sized from the number of
-    entries at a fixed entry width. Entries beyond
-    legend_max_rows rows are hidden from the legend, and the legend title
-    states how many, so nothing is dropped silently.
-
-    margin : dict(l=, r=, t=, b=) in px, the figure's stated margins.
-    Refuses (VizError) when an axis has no explicit range: an
-    autoranged axis has no extent to make true-scale.
-    """
-    xr, yr = fig.layout.xaxis.range, fig.layout.yaxis.range
-    if xr is None or yr is None:
-        raise VizError(
-            f"true_scale_layout: the figure has no explicit axis range "
-            f"(x={xr}, y={yr}), so there is no extent to draw at 1:1")
-    try:
-        l, r, t, b = (int(margin[k]) for k in ("l", "r", "t", "b"))
-    except KeyError as e:
-        raise VizError(f"true_scale_layout: margin {margin!r} lacks "
-                       f"{e.args[0]!r} (need l, r, t, b in px)") from e
-    extent = (min(xr), max(xr), min(yr), max(yr))
-    # entries an earlier call hid are listed again before this count, so
-    # the "(N more not listed)" note covers every hidden entry, not only
-    # the ones this call cuts
-    for tr in fig.data:
-        if legend_hidden(tr):
-            meta = dict(tr.meta)
-            meta.pop(LEGEND_HIDDEN_META)
-            tr.meta = meta or None
-            tr.showlegend = True
-    entries = _legend_entries(fig)
-    n = len(entries)
-
-    def _box(band):
-        return pane_size_for(extent, px_width=px_width - l - r,
-                             max_width=max_width - l - r,
-                             max_height=max_height - t - b - band)
-
-    rows = 0
-    box = _box(0)
-    if n:
-        # two passes: the band shrinks the height cap, which can narrow
-        # the box, which can change how many entries fit on a row
-        for _ in range(2):
-            per_row = max(1, box["width"] // int(legend_entry_px))
-            rows = min(-(-n // per_row), int(legend_max_rows))
-            box = _box(rows * int(legend_row_px))
-        per_row = max(1, box["width"] // int(legend_entry_px))
-        capacity = per_row * rows
-        hidden = entries[capacity:]
-        for tr in hidden:
-            meta = getattr(tr, "meta", None)
-            if meta is not None and not isinstance(meta, dict):
-                raise VizError(
-                    f"true_scale_layout: trace {tr.name!r} has a non-dict "
-                    f"meta ({type(meta).__name__}), so its hidden legend "
-                    f"entry cannot be marked for a later recount")
-            tr.meta = {**(meta or {}), LEGEND_HIDDEN_META: True}
-            tr.showlegend = False
-        legend = dict(orientation="h", x=0, xanchor="left", y=1.0,
-                      yanchor="bottom", entrywidth=int(legend_entry_px),
-                      entrywidthmode="pixels",
-                      font=dict(size=int(legend_font_px)))
-        legend["title"] = dict(
-            text=(f"({len(hidden)} more not listed)" if hidden else ""),
-            side="left")      # inline on the first row: no extra row
-        fig.update_layout(legend=legend)
-    band = rows * int(legend_row_px)
-    fig.update_layout(
-        width=None, height=None, autosize=True,
-        margin=dict(l=l, r=r, t=t + band, b=b, autoexpand=False))
-    return {"width": box["width"] + l + r,
-            "height": box["height"] + t + band + b}
-
-
 def apply_zoom_policy(fig, extent=None, *, true_scale: bool = True, **kw):
     """Apply M-VIZ-Z to an existing plotly Figure.  If `extent` is omitted it
     is measured from the figure's own data, so this works on any figure from
     any app (agnostic).  It also STRIPS any scaleanchor already present --
-    a policy you can bypass by forgetting is not a policy."""
+    a policy you can bypass by forgetting is not a policy.
+
+    true_scale=True states on the figure that its x and y axes are drawn
+    one-to-one from that extent (layout.meta[TRUE_SCALE_META], see
+    true_scale_statement), so a front end sizes the plot area for it;
+    true_scale=False removes any such statement, and the figure may fill
+    its pane. Any other layout.meta keys are kept."""
     if extent is None:
         extent = _fig_extent(fig)
     else:
@@ -3772,16 +4488,22 @@ def apply_zoom_policy(fig, extent=None, *, true_scale: bool = True, **kw):
                         showlegend=False, hoverinfo="skip",
                         name="_extent_anchor")
     lay = free_aspect_axes(extent, true_scale=true_scale, **kw)
-    fig.update_layout(**lay)
+    if fig.layout.meta is not None and not isinstance(fig.layout.meta, dict):
+        raise VizError(f"apply_zoom_policy: the figure's layout.meta is a "
+                       f"{type(fig.layout.meta).__name__}, not a dict, so the "
+                       f"true-scale statement has no key to go under")
+    meta = dict(fig.layout.meta or {})
+    if true_scale:
+        meta[TRUE_SCALE_META] = true_scale_statement(extent)
+    else:
+        # a stretched figure claims nothing about its scale; a statement
+        # left from an earlier true-scale pass would size it as true scale
+        meta.pop(TRUE_SCALE_META, None)
+    fig.update_layout(**lay, meta=meta)
     fig.update_yaxes(scaleanchor=None, scaleratio=None)
     fig.update_xaxes(scaleanchor=None, scaleratio=None)
     _mpl_release(fig)
     return fig
-
-
-def figure_extent(fig):
-    """Measure (x0,x1,y0,y1) from a plotly figure's own finite data."""
-    return _fig_extent(fig)
 
 
 def _fig_extent(fig):
@@ -3915,8 +4637,8 @@ def interactive_panel(scene: Scene, view: str = "xy", *, field: bool = True,
             fig.add_scatter(x=q[:, 0], y=q[:, 1], mode="lines",
                             line=dict(width=1), showlegend=False,
                             name=f"{r.label}[{k}]")
-    # DECLARED KILL BOUNDS: dashed, in sim_app's colour and style — one
-    # convention across the app, the static renderer, and this panel.
+    # DECLARED KILL BOUNDS: dashed — one convention across the static
+    # renderer and this panel.
     # Axis letters come from the _AXES authority (Convention A), never
     # from the view-name characters.
     _bha, _bva = _LABEL[_AXES[view][0]], _LABEL[_AXES[view][1]]
@@ -3958,15 +4680,14 @@ def interactive_panel(scene: Scene, view: str = "xy", *, field: bool = True,
     apply_zoom_policy(fig, view_extent(scene, view), true_scale=true_scale,
                       px_width=px_width, x_title=la, y_title=lb)
     # STANDALONE SIZING (stretched renders in Jupyter).
-    # In the app the PANE is the one sizing authority (pane_size_for,
+    # In a sized pane the PANE is the one sizing authority (pane_size_for,
     # M-VIZ-Z2) and the figure carries no size. A standalone figure — a
     # notebook cell — has no pane, so plotly falls back to container
     # sizing and the aspect is whatever the page gives it. Fix at the
     # SAME authority: apply pane_size_for's isotropic box (plus stated
     # margins) to the figure itself. `figsize=(w, h)` overrides both (a
     # user-declared box and aspect); true_scale=False keeps container
-    # fill, unchanged. sim_app does not call interactive_panel, so the app's
-    # pane-sized figures are untouched.
+    # fill, unchanged.
     _MARG = dict(l=60, r=120, t=48, b=50)
     if figsize is not None:
         fig.update_layout(width=int(figsize[0]), height=int(figsize[1]),
@@ -3992,17 +4713,11 @@ def interactive_panels(scene: Scene, views=None, **kw) -> dict:
 
 
 # =====================================================================
-# INSTRUMENT OVERLAY RENDERERS. MOVED VERBATIM from
-# sim_app (its five _draw_* methods) with widget reads unwound into
-# explicit kwargs: one renderer — sim_app orchestrates and
-# explicit kwargs: one renderer (viz R1) — sim_app orchestrates and
-# marshals widget state; viz_core draws. The bodies keep their comment
-# history; each documents a fixed bug. One latent NameError (`rgba` on
-# the end-on per-electrode branch) was found and fixed in the move.
+# INSTRUMENT OVERLAY RENDERERS, moved here from the retired dashboard
+# with its widget reads unwound into explicit kwargs: one renderer (viz
+# R1), viz_core draws. The bodies keep their comment
+# history; each documents a fixed bug.
 # =====================================================================
-
-EL_PALETTE = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e",
-              "#17becf", "#8c564b", "#e377c2", "#bcbd22", "#7f7f7f"]
 
 def vox_heatmap(fig, x, y, img, *, color, alpha, fill=True):
     """Electrode voxels as a transparent-background heatmap PLUS an
@@ -4107,33 +4822,7 @@ def _pool_any(occ, s):
     return a.any(axis=(1, 3, 5))
 
 
-def unfold_mirror_labels(lab, mirror):
-    """Reflect a labeled voxel grid across each declared mirror axis so a
-    HALF-domain scene (one board stored, the partner supplied by
-    symmetry) renders as the FULL instrument. `mirror` is a subset of
-    'xyz'. The stored half is the high side of the plane at index 0; the
-    reflection prepends the flipped copy (dropping the shared plane) so
-    the result is the physical whole. Display == solved geometry: the
-    solver unfolds these same axes internally.
-
-    A no-op when mirror is empty. Idempotent per axis (each axis unfolds
-    once)."""
-    import numpy as np
-    lab = np.asarray(lab)
-    axmap = {"x": 0, "y": 1, "z": 2}
-    for ch in (mirror or ""):
-        ax = axmap.get(ch)
-        if ax is None:
-            continue
-        flip = np.flip(lab, axis=ax)
-        sl = [slice(None)] * lab.ndim
-        sl[ax] = slice(None, -1)        # drop the shared mirror plane
-        lab = np.concatenate([flip[tuple(sl)], lab], axis=ax)
-    return lab
-
-
-# One palette for the mesh previews (matplotlib tab10): the STL-upload
-# preview and cad_preview carried their own copies of it.
+# One palette for the mesh previews (matplotlib tab10).
 MESH_PREVIEW_PALETTE = ("#1f77b4", "#d62728", "#2ca02c", "#9467bd",
                         "#ff7f0e", "#17becf", "#8c564b", "#e377c2",
                         "#7f7f7f", "#bcbd22")
@@ -4143,9 +4832,8 @@ def mesh_preview_figure(named_meshes, *, title, height=620, opacity=0.55,
                         palette=MESH_PREVIEW_PALETTE):
     """THE interactive 3-D mesh preview: one Mesh3d per (name, mesh, i)
     -- `i` the colour index, so an electrode keeps its colour whatever is
-    skipped -- name on hover, aspectmode='data', axes in mm. Shared by
-    cad_preview (a deck's files) and the STL upload panel (dropped bytes,
-    before any spec exists; it once built its own figure)."""
+    skipped -- name on hover, aspectmode='data', axes in mm. cad_preview
+    draws a deck's files through it."""
     import plotly.graph_objects as go
     fig = go.Figure()
     for name, mesh, i in named_meshes:
@@ -4171,9 +4859,7 @@ def cad_preview(spec, *, height: int = 620, opacity: float = 0.55):
     """Interactive 3-D preview of a spec's imported STL meshes — the CAD
     truth, one colour per electrode, name on hover, aspectmode='data'.
 
-    PROMOTED from sim_app's STL-upload preview so notebooks and the app
-    share one implementation; both now draw through mesh_preview_figure,
-    the uploader from its in-memory bytes before a spec exists.
+    It draws through mesh_preview_figure, the one mesh preview.
 
     This shows the MESH AS IMPORTED (CAD frame, mm). What the solver
     flies is the voxelized raster of it — voxel_views() shows that; the
@@ -4314,7 +5000,7 @@ def voxel_views_2d_mpl(labels2d, h_mm, *, symmetry="rz", names=None,
     nz, nr = labels2d.shape
     figs = {}
     # ---- rz: full mirrored cross-section, axial horizontal --------------
-    img = np.concatenate([labels2d[:, ::-1], labels2d[:, 1:]], axis=1)
+    img = mirror_unfold(labels2d, 1)
     fr, ax = plt.subplots(figsize=(11, 4))
     rgba = np.zeros(img.T.shape + (4,))
     for i in ids:
@@ -4514,7 +5200,7 @@ def voxel_views_2d(labels2d, h_mm, *, symmetry="rz", names=None,
         out["3d"] = fig3
         # exact FULL cross-section: mirror about the axis (build_rz's own
         # display convention), axial horizontal
-        full = np.concatenate([lab[:, :0:-1], lab], axis=1)
+        full = mirror_unfold(lab, 1)
         r_lo = -(nr - 1) * h_mm
         f = go.Figure()
         for k, i in enumerate(ids):
@@ -4672,887 +5358,114 @@ def field_slice_3d(fig, model, axis, index=None,
                     opacity=0.5, showscale=False, hoverinfo="skip")
 
 
-def plane_of(la, lb):
-    """The view plane from its two axis labels, ORDER-INDEPENDENT.
-    Convention A made the axial coordinate horizontal, so "xz"
-    hands you la="z", lb="x" — every branch that tested `la == "x"`
-    to mean "the xz view" (or "the axial coordinate") silently picked
-    the wrong picture after that change (funnel rings inside the xz
-    view; quad rods running up the wrong axis).
-    The plane is a property of WHICH axes are shown, never their order.
-    """
-    s = frozenset((la, lb))
-    try:
-        return {frozenset("xy"): "xy", frozenset("xz"): "xz",
-                frozenset("yz"): "yz"}[s]
-    except KeyError:
-        raise VizError(f"not a principal plane: axes {la!r}/{lb!r}")
-
-
-# Above this many projected cells, a per-electrode heatmap fill ships an
-# unusable JSON payload to the browser (the SLIM's 11 electrodes at
-# 741x261 = >2M z-values per view wedged the tab). Rect
-# decomposition below is EXACT — the same cells, as maximal rectangles —
-# so display==solver-input holds at ~1/1000th the payload.
-FILL_HEATMAP_MAX_CELLS = 40_000
-
-
-def _bool_rects(img):
-    """Maximal-rectangle decomposition of a boolean image: per-column runs
-    along axis 0, merged across consecutive identical columns. EXACT
-    cover of the True cells. Returns [(i0, i1, j0, j1)] inclusive."""
-    rects = []
-    ny = img.shape[1]
-    prev_runs, j_start = None, 0
-    def runs_of(col):
-        out, i = [], 0
-        n = len(col)
-        while i < n:
-            if col[i]:
-                k = i
-                while k + 1 < n and col[k + 1]:
-                    k += 1
-                out.append((i, k))
-                i = k + 1
-            else:
-                i += 1
-        return out
-    for j in range(ny + 1):
-        cur = runs_of(img[:, j]) if j < ny else None
-        if cur != prev_runs:
-            if prev_runs:
-                for (i0, i1) in prev_runs:
-                    rects.append((i0, i1, j_start, j - 1))
-            prev_runs, j_start = cur, j
-    return rects
-
-
-def el_mask_fills(fig, masks, h, coords, la, lb, *, alpha, fill, label,
-                  palette=None, axial_extent=None, origin=(0.0, 0.0, 0.0),
-                  mirror=None):
-    """Per-electrode display straight from the imported/solve masks, each
-    electrode in its own colour and LABELED with its number (matching the
-    Voltages tab), so voltages can be assigned unambiguously. Handles 2-D
-    (planar / r-z) and 3-D masks in every view plane. Returns True if it
-    drew anything.
-
-    `axial_extent` (mm lo, hi): a 2-D mask has no axial
-    structure, but the MODEL that produced it may still know how far its
-    bodies extend along z (an STL solve knows its mesh z-bounds). When
-    given, the transport-view broadcast draws BOUNDED rectangles over that
-    span instead of infinite bands -- the "rods extend to infinity"
-    disease, fixed at the ONE renderer for every configuration. Masks with
-    real 3-D structure ignore it: their projections are finite by
-    construction.
-
-    `mirror` (dict {display-axis: mode}):
-    the masks are stored FOLDED along the named display axis (half the
-    array); the full array is the even unfold concat([flip, self]). The
-    renderer unfolds transiently and ONLY when that axis is PRESERVED in
-    the view -- a projection that suppresses the folded axis is identical
-    folded or unfolded, so the half is projected directly and no memory
-    is spent. `origin` describes the full (unfolded) array, so placement
-    is unchanged. Generic: any builder storing a declared-symmetric mask
-    gets half the RAM through this one path, no builder-specific code."""
-    import numpy as np
-    palette = EL_PALETTE if palette is None else palette
-    mirror = mirror or {}
-    show_fill = bool(fill)
-    show_lab = bool(label)
-    a = float(alpha) if show_fill else 0.0
-    drew = False
-
-    def _blob(img, xs, ys, col):
-        """Draw ONE projected/sliced electrode: fill if asked, OUTLINE
-        ALWAYS.
-
-        There were three separate places drawing electrodes (xy slice, the
-        _vox_heatmap projections, and this per-electrode loop) and only the
-        first had an outline. So 'turn fills off, keep outlines' worked in
-        xy and blanked xz/yz -- I fixed _vox_heatmap and this path still
-        drew a bare heatmap at alpha 0. One renderer now; the outline is
-        not optional, because it is the thing that says where the metal
-        ENDS, which is what you need when reading a grazing trajectory."""
-        r_, g_, b_ = (int(col[k:k + 2], 16) for k in (1, 3, 5))
-        # showlegend=False: electrodes are the SET, not a data series.
-        # They were adding 35 entries to the legend -- and still adding
-        # them with fills OFF, since a legend entry is a property of the
-        # trace, not of whether you can see it. The fates are the legend.
-        if show_fill:
-            fig.add_heatmap(
-                x=xs, y=ys, z=img.T.astype(float),
-                colorscale=[[0, "rgba(0,0,0,0)"],
-                            [1, f"rgba({r_},{g_},{b_},{a})"]],
-                zmin=0, zmax=1, showscale=False, name=lab,
-                showlegend=False,
-                hovertemplate=lab + "<extra></extra>")
-        # OUTLINE via mask_outline_mm (on a dense SLIM
-        # screenshot): a plotly 0.5-contour of a boundary-flush mask is an
-        # OPEN line — electrodes touching the domain edge drew "clipped".
-        # The vacuum-padded tracer closes every loop, and the boundary
-        # edge lands at the half-cell the flush node owns (display ==
-        # solver registration; same fix as the mpl paths).
-        _px, _py = [], []
-        for _lp in mask_outline_mm(img, h,
-                                   (float(xs[0]), float(ys[0]))):
-            _px += list(_lp[:, 0]) + [None]
-            _py += list(_lp[:, 1]) + [None]
-        fig.add_scatter(
-            x=_px, y=_py, mode="lines",
-            line=dict(color=f"rgb({r_},{g_},{b_})", width=1.3),
-            showlegend=False, hoverinfo="skip", name=lab)
-    # numeric keys sort numerically (e1..e4, e10000 LAST — the str-sort
-    # regression put the border basis between e1 and e2 and shuffled every
-    # electrode's colour); named keys sort lexically after numbers.
-    for i, n in enumerate(sorted(
-            masks, key=lambda k: (isinstance(k, str), k))):
-        m = masks[n]
-        c = palette[i % len(palette)]
-        # named masks (str keys, e.g. "tw1"/"rf1"/"gnd") keep their names;
-        # numbered masks keep the eN convention matching the Voltages tab
-        lab = n if isinstance(n, str) else f"e{n}"
-        if m.ndim == 3 and m.shape[2] > 1:
-            # 3-D: project onto the view plane, DERIVED FROM THE AXIS NAMES.
-            #
-            # This used to branch on `la == "x"` to pick which array axis
-            # to collapse. When the xz view started reporting (z, x) --
-            # axial-horizontal -- `la` became "z", so xz fell through to
-            # the yz branch: BOTH views rendered the yz projection, drawn
-            # under xz's labels. That is the transposed picture (a 140 mm
-            # ladder running up the 15 mm axis).
-            #
-            # The projection is a property of WHICH AXES the view shows,
-            # not of the order they happen to be listed in. Derive it.
-            AX = {"x": 0, "y": 1, "z": 2}
-            drop = ({"x", "y", "z"} - {la, lb}).pop()
-            # MIRROR UNFOLD (Opus task 3): a mask stored folded along a
-            # display axis is unfolded here ONLY if that axis survives the
-            # projection. If the folded axis is the one being dropped, the
-            # union over it is identical folded or unfolded, so we skip the
-            # unfold entirely (the transient array is never built). The
-            # unfold is the even reflection concat([flip, self]) that the
-            # declared origin already accounts for.
-            m_src = m
-            for _ax, _mode in mirror.items():
-                if _ax != drop and _ax in AX:
-                    _ai = AX[_ax]
-                    m_src = np.concatenate(
-                        [np.flip(m_src, axis=_ai), m_src], axis=_ai)
-            img = m_src.any(axis=AX[drop])      # remaining axes, ascending
-            kept = sorted(({"x", "y", "z"} - {drop}), key=AX.get)
-            if (kept[0], kept[1]) != (la, lb):  # view wants them the other
-                img = img.T                     # way round -> transpose
-            if not img.any():
-                continue
-            # KERNEL FRAME: the fly
-            # kernel samples node i at i*h (gx = px/mm), and em/
-            # equipotential contours draw in that frame via extent().
-            # These fills used (i+0.5)*h — every fill and colored edge
-            # sat half a cell high/right of the field truth. The BLACK
-            # em contour was the solver; the fills were the same mask
-            # drawn in the wrong frame.
-            # `origin`: masks may live in a frame offset from
-            # the plot origin (a mirror-unfolded gap axis centred on the
-            # physical mid-plane, an STL build-frame offset). Generic, per
-            # axis — the same concept off_mm already encodes on models.
-            # after the transpose above, axis 0 IS la and axis 1 IS lb —
-            # index the origin by the PLOT axes, not the pre-transpose
-            # `kept` order
-            xs = np.arange(img.shape[0]) * h + float(origin[AX[la]])
-            ys = np.arange(img.shape[1]) * h + float(origin[AX[lb]])
-            if img.size > FILL_HEATMAP_MAX_CELLS:
-                # EXACT rect cover instead of a browser-wedging heatmap
-                r_, g_, b_ = (int(c[k:k + 2], 16) for k in (1, 3, 5))
-                px, py = [], []
-                for (i0, i1, j0, j1) in _bool_rects(img):
-                    x0, x1 = xs[i0] - h / 2, xs[i1] + h / 2
-                    y0, y1 = ys[j0] - h / 2, ys[j1] + h / 2
-                    px += [x0, x1, x1, x0, x0, None]
-                    py += [y0, y0, y1, y1, y0, None]
-                fig.add_scatter(
-                    x=px, y=py, mode="lines", fill="toself",
-                    fillcolor=f"rgba({r_},{g_},{b_},{a})",
-                    line=dict(color=f"rgb({r_},{g_},{b_})", width=1.0),
-                    name=lab, showlegend=False,
-                    hovertemplate=lab + "<extra></extra>")
-            else:
-                _blob(img, xs, ys, c)
-            if show_lab:
-                # centroid of the LARGEST connected body:
-                # the mean over ALL pixels put every multi-body
-                # electrode's label at the plot centre, stacked and
-                # unreadable on dense decks — same defect the
-                # mpl path had.
-                # scipy is a core dependency: imported, never guarded
-                from scipy.ndimage import label as _cclabel
-                _lbl, _n = _cclabel(img)
-                if _n > 1:
-                    _big = int(np.argmax(np.bincount(
-                        _lbl.ravel())[1:])) + 1
-                    _use = _lbl == _big
-                else:
-                    _use = img
-                ii, jj = np.where(_use)
-                fig.add_annotation(
-                    x=float(xs[ii].mean()), y=float(ys[jj].mean()),
-                    text=f"<b>{lab}</b>", showarrow=False,
-                    font=dict(color=c, size=13))
-            drew = True
-            continue
-        m2 = m[:, :, 0] if m.ndim == 3 else m
-        if not m2.any():
-            continue
-        if frozenset((la, lb)) == frozenset("xy"):
-            # cross-section / r-z field plane: (axial|x, r|y) — set form,
-            # order-independent (see plane_of)
-            # KERNEL frame + the caller's declared origin:
-            # this branch ignored `origin` entirely while the transposed
-            # branch above honoured it, so a signed-frame deck drew its
-            # electrode masks a whole origin away from its own shapes --
-            # the ghost ladder in the UI View tab. Measured before the
-            # fix: masks started at x = -0.23 mm against shapes at
-            # -226.39 mm. origin defaults to (0,0,0), so every legacy
-            # deck is unchanged. r-z keeps its own mirroring below; only
-            # the offset is added here.
-            _AXI = {"x": 0, "y": 1, "z": 2}
-            xs = np.arange(m2.shape[0]) * h + float(origin[_AXI[la]])
-            ys = np.arange(m2.shape[1]) * h + float(origin[_AXI[lb]])
-            if coords == "rz":
-                # mirror across the axis like potential_image does
-                ys_f = np.concatenate([-ys[::-1], ys[1:]])
-                img = np.concatenate([m2[:, ::-1], m2[:, 1:]], axis=1)
-            else:
-                ys_f, img = ys, m2
-            _blob(img, xs, ys_f, c)
-            if show_lab:
-                ii, jj = np.where(m2)
-                fig.add_annotation(
-                    x=float(xs[ii].mean()), y=float(ys[jj].mean()),
-                    text=f"<b>{lab}</b>", showarrow=False,
-                    font=dict(color=c, size=13))
-            drew = True
-        elif coords == "rz" and frozenset((la, lb)) == frozenset("yz"):
-            # end-on rings: this electrode's own radial annulus (yz view
-            # of an axisymmetric body, whichever order the labels came)
-            rows = m2.any(axis=0)
-            rs = np.arange(m2.shape[1]) * h        # kernel frame
-            r_in = float(rs[rows].min() - h / 2)
-            r_out = float(rs[rows].max() + h / 2)
-            for r0 in (max(r_in, 0.0), r_out):
-                if r0 <= 0:
-                    continue
-                fig.add_shape(type="circle", x0=-r0, y0=-r0, x1=r0, y1=r0,
-                              layer="below", line=dict(color=c,  # was `rgba`: a NameError
-                                                       # latent on this
-                                                       # branch (Phase B
-                                                       # found it)
-                                                       width=1.6))
-            ang = -np.pi / 2 + i * (2 * np.pi / max(len(masks), 1))
-            fig.add_annotation(x=float(r_out * np.cos(ang)),
-                               y=float(r_out * np.sin(ang)),
-                               text=f"<b>{lab}</b>", showarrow=False,
-                               font=dict(color=c, size=13))
-            drew = True
-        else:
-            # transport view of a 2-D mask: per-electrode transverse runs.
-            # DERIVED, never assumed (same doctrine as the 3-D projection
-            # branch above): the transverse coordinate is whichever shown
-            # label is not "z"; its mask axis is 0 for x, 1 for y; and it
-            # is drawn on WHICHEVER PLOT AXIS carries its label — under
-            # Convention A (z horizontal) that is the VERTICAL axis, so
-            # the bands are hrects. `axis0 = 0 if la == "x" else 1` +
-            # unconditional vrects put the quad's rods on the z axis
-            # spanning all x.
-            trans = ({la, lb} - {"z"})
-            if len(trans) != 1:
-                raise VizError(f"transport branch with axes {la!r}/{lb!r}"
-                               f" — no single transverse coordinate")
-            trans = trans.pop()
-            axis0 = 0 if trans == "x" else 1
-            prof = m2.any(axis=1 - axis0)
-            # kernel frame + the caller's frame origin (signed frames:
-            # transport bands drew transverse runs at i*h, ignoring the
-            # origin the caller composed -- signed-frame decks banded at
-            # [0, extent] while everything else sat at [lo, lo+extent])
-            _t0 = origin[axis0]
-            cs = np.arange(len(prof)) * h + _t0
-            vertical = (lb == trans)   # transverse on the plot's y axis
-            j = 0
-            while j < len(prof):
-                if prof[j]:
-                    k = j
-                    while k + 1 < len(prof) and prof[k + 1]:
-                        k += 1
-                    if vertical:
-                        if axial_extent is not None:
-                            # bounded: the model declared its bodies' axial
-                            # span -- draw a finite rectangle, not an
-                            # infinite band
-                            fig.add_shape(type="rect",
-                                          x0=float(axial_extent[0]),
-                                          x1=float(axial_extent[1]),
-                                          y0=cs[j] - h/2, y1=cs[k] + h/2,
-                                          fillcolor=c, opacity=a,
-                                          line_width=0, layer="below")
-                        else:
-                            fig.add_hrect(y0=cs[j] - h/2, y1=cs[k] + h/2,
-                                          fillcolor=c, opacity=a,
-                                          line_width=0, layer="below")
-                        fig.add_annotation(y=float((cs[j] + cs[k]) / 2),
-                                           xref="paper", x=0.03 + 0.05 * i,
-                                           text=f"<b>{lab}</b>",
-                                           showarrow=False,
-                                           font=dict(color=c, size=12))
-                    else:
-                        if axial_extent is not None:
-                            fig.add_shape(type="rect",
-                                          y0=float(axial_extent[0]),
-                                          y1=float(axial_extent[1]),
-                                          x0=cs[j] - h/2, x1=cs[k] + h/2,
-                                          fillcolor=c, opacity=a,
-                                          line_width=0, layer="below")
-                        else:
-                            fig.add_vrect(x0=cs[j] - h/2, x1=cs[k] + h/2,
-                                          fillcolor=c, opacity=a,
-                                          line_width=0, layer="below")
-                        fig.add_annotation(x=float((cs[j] + cs[k]) / 2),
-                                           yref="paper", y=0.97 - 0.05 * i,
-                                           text=f"<b>{lab}</b>",
-                                           showarrow=False,
-                                           font=dict(color=c, size=12))
-                    j = k + 1
-                else:
-                    j += 1
-            drew = True
-    if drew and coords == "rz" and frozenset((la, lb)) == frozenset("yz"):
-        rmax = max((np.arange(masks[n].shape[-1]) * h).max()
-                   for n in masks)
-        pad = 0.1 * rmax
-        fig.update_xaxes(range=[-rmax - pad, rmax + pad])
-        fig.update_yaxes(range=[-rmax - pad, rmax + pad])
-        # M-VIZ-Z: the ranges are already square, so a square PANEL makes
-        # the rings round without anchoring the axes (which would freeze
-        # the zoom aspect).  viz_core owns the policy.
-        apply_zoom_policy(
-            fig, (-rmax - pad, rmax + pad, -rmax - pad, rmax + pad),
-            true_scale=True, px_width=560, x_title=None, y_title=None)
-    return drew
-
-
-def transport_bands(fig, model, geo_coords, axis, la=None, lb=None, *,
-                    color, alpha, fill, label, palette=None):
-    """Electrode geometry in a transport (xz/yz) view.
-
-    la/lb are the view's ACTUAL horizontal/vertical axis names. They used
-    to be assumed (transverse across, z up) and hard-coded as (axis, "z").
-    For 3-D geometry the view is now axial-horizontal — (z, x) — so the
-    assumption drew the geometry transposed: a 140 mm ladder running up
-    the 15 mm axis. Never assume an axis you were handed.
-
-    GENERALIZED: a SLIM deck got z-resolved fills and the
-    quad did not, because that capability rode a builder-specific `vox2d`
-    side channel).  el_mask_fills has ALWAYS known how to project 3-D
-    masks per view, per electrode, labeled; the vox2d branch was a
-    monochrome parallel copy of it (K4) and is REMOVED.  The renderer now
-    measures the bodies it is given (D2), for ANY builder:
-
-      * `el_masks3d` -- named 3-D masks a model declares when its
-        el_masks must stay 2-D for the cross-section view (the SLIM's xy
-        field is SOLVED on the 2-D confinement masks; its transport
-        geometry is the imported voxel set).  Pitch may differ from the
-        display model's (`el_masks3d_h_mm`).
-      * `el_masks` with 3-D values (the 3-D STL / scene3d path) -- same
-        projection, same call.
-      * `el_masks` with 2-D values -- transverse broadcast, CLIPPED to
-        the model's declared `z_extent_mm` when it has one: a 2-D solve
-        of finite bodies knows its axial extent even though its field
-        does not.  No more rods to infinity."""
-    if la is None or lb is None:            # legacy callers
-        la, lb = axis, "z"
-    hh = (getattr(model, "mm_per_gu", None)
-          or getattr(model, "h_mm", None))
-    m3 = getattr(model, "el_masks3d", None)
-    if m3 and hh:
-        h3 = getattr(model, "el_masks3d_h_mm", None) or hh
-        o3 = getattr(model, "el_masks3d_origin_mm", (0.0, 0.0, 0.0))
-        mir3 = getattr(model, "el_masks3d_mirror", None)
-        if el_mask_fills(fig, m3, h3, geo_coords, la, lb, alpha=alpha,
-                         fill=fill, label=label, palette=palette,
-                         origin=o3, mirror=mir3):
-            return
-    elm = getattr(model, "el_masks", None)
-    if elm and hh:
-        # SIGNED FRAME: planar models carry the deck
-        # frame origin in anchor_mm; drawing bodies without it put metal
-        # at [0, extent] while rays/records flew at [lo, lo+extent] --
-        # the deck appeared twice/offset in the UI View tab. Compose the
-        # anchor exactly as scene_from_simspec does; legacy anchors are
-        # (0, 0), byte-identical.
-        _mo2 = getattr(model, "mirror_off_mm", (0.0, 0.0, 0.0))
-        _anc = getattr(model, "anchor_mm", (0.0, 0.0))
-        if el_mask_fills(fig, elm, hh, geo_coords, la, lb, alpha=alpha,
-                         fill=fill, label=label, palette=palette,
-                         axial_extent=getattr(model, "z_extent_mm", None),
-                         origin=(_mo2[0] + _anc[0], _mo2[1] + _anc[1],
-                                 _mo2[2])):
-            return
-    # Generic fallback: PROJECT the actual solve mask (model.ele — the
-    # voxelized metal the field was computed on, whether from spec
-    # shapes or uploaded STLs) over the suppressed transverse axis.
-    # display == solve input; no bounding boxes, no straddle heuristics.
-    ele = getattr(model, "ele", None)
-    h = (getattr(model, "mm_per_gu", None)
-         or getattr(model, "h_mm", None))
-    if ele is None or h is None:
-        return
-    if ele.ndim == 3:
-        # full 3-D mask: project to the transport plane and voxel-fill
-        nx, ny, nz = ele.shape
-        _mo = getattr(model, "mirror_off_mm", (0.0, 0.0, 0.0))
-        _an = getattr(model, "anchor_mm", (0.0, 0.0))
-        _mo = (_mo[0] + _an[0], _mo[1] + _an[1], _mo[2])
-        # NODE-centred: node i sits AT i*h (the kernel registration
-        # every other coordinate build here uses). The (i+0.5)*h form was
-        # the retired cell-centred convention and drew this projected metal
-        # half a cell off its own field.
-        if axis == "x":              # xz: plot-x = x, plot-y = z
-            img = ele.any(axis=1).T
-            xc = np.arange(nx) * h + _mo[0]
-        else:                        # yz: plot-x = y, plot-y = z
-            img = ele.any(axis=0).T
-            xc = np.arange(ny) * h + _mo[1]
-        yc = np.arange(nz) * h + _mo[2]
-        vox_heatmap(fig, xc, yc, img, color=color, alpha=alpha, fill=fill)
-        return
-    # 2-D slice mask (z-invariant geometry): contiguous transverse runs
-    # extruded along the transport axis — exactly the slice model's
-    # z-invariance made visible.
-    prof = ele.any(axis=1) if axis == "x" else ele.any(axis=0)
-    _an2 = getattr(model, "anchor_mm", (0.0, 0.0))
-    _a0 = _an2[0] if axis == "x" else _an2[1]
-    coords = np.arange(len(prof)) * h + _a0  # node-centred + frame origin
-    c = color.lstrip("#")
-    r, g, b = (int(c[i:i+2], 16) for i in (0, 2, 4))
-    fill_on = fill
-    a = float(alpha) if fill_on else 0.0
-    edge = f"rgb({max(r-60,0)},{max(g-60,0)},{max(b-60,0)})"
-    i = 0
-    while i < len(prof):
-        if prof[i]:
-            j = i
-            while j + 1 < len(prof) and prof[j + 1]:
-                j += 1
-            fig.add_vrect(x0=coords[i] - h / 2, x1=coords[j] + h / 2,
-                          fillcolor=f"rgb({r},{g},{b})", opacity=a,
-                          line=dict(color=edge, width=1.2),  # outline
-                          layer="below")
-            i = j + 1
-        else:
-            i += 1
-
-
-def rz_rings(fig, model, geometry, *, color, alpha, fill, label,
-             palette=None):
-    """End-on (yz) view of an axisymmetric r-z geometry: concentric
-    circles at each electrode's bore/outer radius. If the model carries
-    imported per-electrode masks, those ARE the solve input —
-    draw and LABEL from them; otherwise rasterize each electrode with the
-    SAME electrode_mask the solver uses. Per electrode, never a union
-    projection."""
-    elm = getattr(model, "el_masks", None)
-    if elm:
-        h = (getattr(model, "mm_per_gu", None)
-             or getattr(model, "h_mm", None))
-        if h and el_mask_fills(fig, elm, h, "rz", "y", "z", alpha=alpha,
-                           fill=fill, label=label, palette=palette):
-            return True
-    from ion_gym.physics.raster2d import (electrode_mask)
-    from ion_gym.io.lattice import gu_cells
-    g = geometry
-    h = g.mm_per_gu
-    # THE counting function (A7): same cell count as the historical
-    # round() for every conforming deck; non-conforming decks refuse
-    # here too, so the overlay can never draw a lattice the solver
-    # would not build.
-    nx = gu_cells(g.width_mm, h, axis="x", what="width_mm domain extent")
-    ny = gu_cells(g.height_mm, h, axis="y", what="height_mm domain extent")
-    xs = np.arange(nx) * h       # kernel frame
-    ys = np.arange(ny) * h
-    # plane_grid_views, not meshgrid: this feeds
-    # electrode_mask's pure comparisons, so dense coordinate copies are
-    # waste -- and the meshgrid path is what died inside numpy on some
-    # build. The views also refuse a runaway grid with the numbers.
-    from ion_gym.physics.raster2d import plane_grid_views
-    X, Y = plane_grid_views(xs, ys, "electrode overlay")
-    c = color.lstrip("#")
-    cr, cg, cb = (int(c[i:i+2], 16) for i in (0, 2, 4))
-    a = float(alpha)
-    rmax = 0.0
-    drew = False
-    for el in g.electrodes:
-        if not el.shapes:
-            continue
-        m = electrode_mask(el, X, Y)
-        rows = m.any(axis=0)
-        if not rows.any():
-            continue
-        r_in = float(ys[rows].min() - h / 2)
-        r_out = float(ys[rows].max() + h / 2)
-        rmax = max(rmax, r_out)
-        for r0 in (max(r_in, 0.0), r_out):
-            if r0 <= 0:
-                continue
-            fig.add_shape(type="circle", xref="x", yref="y",
-                          x0=-r0, y0=-r0, x1=r0, y1=r0, layer="below",
-                          line=dict(color=f"rgba({cr},{cg},{cb},{a})",
-                                    width=1.2))
-            drew = True
-    if drew and rmax > 0:
-        pad = 0.08 * rmax
-        fig.update_xaxes(range=[-rmax - pad, rmax + pad])
-        fig.update_yaxes(range=[-rmax - pad, rmax + pad])
-        # M-VIZ-Z: the ranges are already square, so a square PANEL makes
-        # the rings round without anchoring the axes (which would freeze
-        # the zoom aspect).  viz_core owns the policy.
-        apply_zoom_policy(
-            fig, (-rmax - pad, rmax + pad, -rmax - pad, rmax + pad),
-            true_scale=True, px_width=560, x_title=None, y_title=None)
-    return drew
-
-
-def efield_heat(fig, model, z, r_full, img):
-    """|E| heatmap for the field (xy) plane — MOVED VERBATIM from
-    sim_app._base_figure (Phase B). Shape mismatch means the image was
-    produced on the half-plane: mirror across the axis exactly as
-    potential_image does."""
-    E = model.efield_magnitude()
-    if E.shape == img.shape:
-        # coords already correct from potential_image
-        fig.add_heatmap(x=z, y=r_full, z=E.T,
-                        colorscale="Inferno", opacity=0.55,
-                        showscale=False)
-    else:
-        zf, rf2 = model.extent()
-        rr = np.concatenate([-rf2[::-1], rf2[1:]])
-        Ef = np.concatenate([E[:, ::-1], E[:, 1:]], axis=1)
-        fig.add_heatmap(
-            x=zf if Ef.shape[0] == len(zf) else z,
-            y=rr, z=Ef.T, colorscale="Inferno",
-            opacity=0.55, showscale=False)
-
-
-# Equipotential line colour scale: each line is coloured
-# by its potential on this scale, low to high. Named here so the choice
-# is stated once; the 3D Flight Viewer's trajectory default is the same
-# scale (flight_view.DEFAULT_CMAP).
-CONTOUR_COLORSCALE = "Plasma"
-
-
-def potential_contours(fig, z, r_full, img, n_contours, *,
-                       colorscale=CONTOUR_COLORSCALE):
-    """Equipotential line set, each line coloured by its level on
-    `colorscale` (coloring "lines": plotly takes the colour from the scale
-    and ignores line.color, so no single colour is declared)."""
-    if n_contours > 0:
-        fig.add_contour(
-            x=z, y=r_full, z=img.T, showscale=False,
-            colorscale=colorscale,
-            contours=dict(coloring="lines", start=float(img.min()),
-                          end=float(img.max()),
-                          size=max((img.max()-img.min())/n_contours, 1e-6)),
-            line=dict(width=1))
-
-
-def grid_overlays(fig, spec, la, lb, *, label=True):
-    """Dashed outlines for TRANSMISSION GRIDS (is_grid electrodes), drawn
-    from their DECLARED rect shapes (grids occupy no
-    cells in the ele/metal masks, so every mask-driven metal renderer
-    omits them -- a tunable electrode the user cannot see and so does not
-    know to tune). Only the (x, y) plane carries a 2-D spec's declared
-    rects; other view planes have no grid extent to draw and are skipped
-    by construction, not by error."""
-    ax = {la, lb}
-    if ax != {"x", "y"}:
-        return 0
-    # rz specs declare rects in (axial x, r y) with r >= 0; the display
-    # mirrors r about 0, so each grid gets its mirrored twin too --
-    # otherwise the overlay tells only half the truth the metal renderer
-    # tells (agnosticism check).
-    _mirror_r = getattr(spec.geometry, "coords", "") == "rz"
-    n = 0
-    for el in spec.geometry.electrodes:
-        if not getattr(el, "is_grid", False):
-            continue
-        for sh in (el.shapes or []):
-            pr = getattr(sh, "params", None) or {}
-            if getattr(sh, "type", "") != "rect" or not pr:
-                print(f"[viz] grid electrode {el.name!r}: non-rect shape "
-                      f"has no grid-outline rendering; skipped")
-                continue
-            gx0, gy0 = float(pr["x_mm"]), float(pr["y_mm"])
-            gx1, gy1 = gx0 + float(pr["width_mm"]), gy0 + float(pr["height_mm"])
-            loops = [(gy0, gy1)]
-            if _mirror_r and gy1 > 0:
-                loops.append((-gy1, -max(gy0, 0.0)))
-            for gy0_, gy1_ in loops:
-                xs = [gx0, gx1, gx1, gx0, gx0]
-                ys = [gy0_, gy0_, gy1_, gy1_, gy0_]
-                if la == "y":           # transposed view
-                    xs, ys = ys, xs
-                fig.add_scatter(x=xs, y=ys, mode="lines",
-                                line=dict(color="#666666", width=1.4,
-                                          dash="dash"),
-                                name=f"{el.name} (grid)", showlegend=False,
-                                hovertext=f"{el.name} (grid, {el.dc:g} V)",
-                                hoverinfo="text")
-            # SAME CLASS AS ELECTRODE LABELS (grid labels
-            # ignored the w_ellabel toggle solid electrodes obey). 
-            # is the SAME state el_mask_fills receives; dashes and hover
-            # stay regardless, only the text obeys the switch. Labeled
-            # once (the +r copy), not per mirrored twin.
-            # (Solid electrodes are labeled from
-            # mask centroids, which grids lack, so the label rides with
-            # the declared-shape outline; the dc shown is read from the
-            # spec at draw time -- display == solver input.)
-            if label:
-                cx, cy = 0.5 * (gx0 + gx1), 0.5 * (gy0 + gy1)
-                if la == "y":
-                    cx, cy = cy, cx
-                fig.add_annotation(x=cx, y=cy,
-                                   text=(f"<b>{el.name}</b> · "
-                                         f"{el.dc:g} V"),
-                                   showarrow=False, yshift=10,
-                                   font=dict(color="#666666", size=11))
-            n += 1
-    return n
-
-
-def station_overlays(fig, spec, la, lb, *, label=True, autorange=None):
-    """Draw DECLARED STATIONS (detect / probe planes) on a plotly view.
-
-    Generalizable by construction (station windows
-    are generalizable, never instrument-specific): nothing here
-    knows what instrument it is looking at. A station declares an axis,
-    a position on that axis, and an optional per-axis window; this draws
-    that declaration in whatever view plane is on screen, for any deck
-    with any number of stations. The matplotlib renderer has drawn these
-    already; the plotly UI had no equivalent, which is why the
-    detector was invisible in the View tab and detection statistics
-    could not be tied to anything on screen.
-
-    Geometry rules, all read off the declaration:
-      * station axis IN the view plane -> a segment ACROSS the other
-        axis, spanning the window on that axis (the detector face).
-      * station axis NORMAL to the plane -> the face is edge-on; drawn
-        as a dashed rectangle of its in-plane window, or skipped when
-        it declares none (a reported skip, never a silent one).
-      * a window absent on an axis means "unbounded there": the segment
-        spans the view, which is what the detector actually accepts.
-
-    Returns the number of stations drawn. `autorange` is the
-    (lo, hi) fallback span for unbounded axes; when None the drawn
-    extent falls back to the geometry's own extent on that axis.
-    """
-    sts = list(getattr(spec, "stations", None) or [])
-    if not sts:
-        return 0
-    g = spec.geometry
-    org = getattr(g, "origin_mm", None) or (0.0, 0.0)
-    ext = {}
-    for i, ax in enumerate("xy"):
-        o = float(org[i]) if len(org) > i else 0.0
-        span = {"x": g.width_mm, "y": g.height_mm}[ax]
-        ext[ax] = (o, o + span)
-    ext["z"] = (0.0, float(getattr(g, "depth_mm", 0.0) or 0.0))
-    if autorange is not None:
-        ext[la] = (float(autorange[0]), float(autorange[1]))
-
-    def _span(ax, win):
-        """Window on `ax` if declared, else the view's own extent."""
-        if win and ax in win:
-            lo, hi = win[ax]
-            return float(lo), float(hi)
-        return ext.get(ax, (0.0, 0.0))
-
-    KIND_COLOR = {"detect": "#2ca02c", "probe": "#1f77b4"}
-    n = 0
-    for st in sts:
-        ax = getattr(st, "axis", None)
-        pos = float(getattr(st, "pos_mm", 0.0))
-        win = {a: (float(lo), float(hi))
-               for a, (lo, hi) in (getattr(st, "window", None)
-                                   or {}).items()}
-        kind = getattr(st, "kind", "detect")
-        color = KIND_COLOR.get(kind, "#d62728")
-        name = getattr(st, "name", kind)
-        if ax == la or ax == lb:
-            other = lb if ax == la else la
-            o0, o1 = _span(other, win)
-            if ax == la:
-                xs, ys = [pos, pos], [o0, o1]
-            else:
-                xs, ys = [o0, o1], [pos, pos]
-            fig.add_scatter(x=xs, y=ys, mode="lines",
-                            line=dict(color=color, width=4),
-                            name=f"{name} ({kind})", showlegend=False,
-                            hovertext=(f"{name}: {kind} station, "
-                                       f"{ax}={pos:g} mm, window "
-                                       f"{other}=[{o0:g}, {o1:g}] mm"),
-                            hoverinfo="text")
-            if label:
-                fig.add_annotation(
-                    x=(pos if ax == la else 0.5 * (o0 + o1)),
-                    y=(0.5 * (o0 + o1) if ax == la else pos),
-                    text=f"<b>{name}</b>", showarrow=False,
-                    yshift=(0 if ax == la else 10),
-                    xshift=(10 if ax == la else 0),
-                    font=dict(color=color, size=11))
-            n += 1
-            continue
-        # Face normal to this panel: edge-on. Draw its in-plane window
-        # so the user still sees WHERE it accepts, or say why not.
-        if not (la in win or lb in win):
-            print(f"[viz] station {name!r} is normal to the {la}{lb} "
-                  f"plane and declares no {la}/{lb} window; nothing to "
-                  f"draw in this view (try the plane containing "
-                  f"{ax!r})")
-            continue
-        a0, a1 = _span(la, win)
-        b0, b1 = _span(lb, win)
-        fig.add_scatter(x=[a0, a1, a1, a0, a0], y=[b0, b0, b1, b1, b0],
-                        mode="lines",
-                        line=dict(color=color, width=2, dash="dot"),
-                        name=f"{name} ({kind}, edge-on)",
-                        showlegend=False,
-                        hovertext=(f"{name}: {kind} station at "
-                                   f"{ax}={pos:g} mm (normal to this "
-                                   f"view); window shown"),
-                        hoverinfo="text")
-        if label:
-            fig.add_annotation(x=0.5 * (a0 + a1), y=0.5 * (b0 + b1),
-                               text=f"<b>{name}</b> ({ax}={pos:g})",
-                               showarrow=False,
-                               font=dict(color=color, size=11))
-        n += 1
-    return n
-
-
 def station_stats(spec, trajs, cols, *, mz=None):
-    """Per-station detection statistics for ANY deck.
-
-    One authority with the figure: both this and station_overlays read
-    the same declared StationSpec, so the numbers in the stats panel and
-    the marks on the plot can never disagree about where the detector is
-    or how wide its window is.
+    """Per-station detection statistics for ANY deck, read off the
+    declared StationSpec (its axis, position and window).
 
     Returns a list of dicts, one per declared station, each with n_hit,
     n_total, arrival-time mean/FWHM, resolution R = t/(2 dt), and the
-    reflection-family ordinals seen. Stations that nothing reached
-    report n_hit = 0 with a reason -- never omitted.
+    reflection-family ordinals seen, and the plane and window as the
+    station table writes them (plane, window_text). Stations that nothing
+    reached report n_hit = 0 with a reason -- never omitted.
+
+    mz : each trajectory's ion mass (Da), as long as trajs, or None. With
+    two or more masses, each station's row counts every ion's hits but
+    leaves out the arrival time, its width and R with a reason (across
+    masses they measure how far apart the masses arrive, not a resolving
+    power), and one row per mass follows it, carrying mz.
     """
     from ion_gym.physics.stations import first_station_crossing
-    import numpy as _np
+    if mz is not None and len(mz) != len(trajs):
+        raise ValueError(f"station_stats: {len(mz)} masses for "
+                         f"{len(trajs)} trajectories; mz gives each "
+                         f"trajectory's mass")
+    masses = sorted({float(m) for m in mz if m is not None}) \
+        if mz is not None else []
     out = []
     sts = list(getattr(spec, "stations", None) or [])
     for st in sts:
-        ts, fam = [], set()
-        for tr in trajs:
-            # name= AND kind= select THIS station: with several declared,
-            # the unnamed call would silently report the first one for
-            # all of them -- and the kind-agnostic crossing scan is what
-            # makes an impact_plane row possible at all (the old
-            # first_detection call refused any non-detect station, and
-            # sim_app then dropped the WHOLE table for the run).
-            det = first_station_crossing(tr, cols, spec, name=st.name,
-                                         kind=st.kind)
-            if det is None:
-                continue
-            ts.append(float(det["t_us"]))
-            if det.get("k") is not None:
-                fam.add(int(det["k"]))
-        row = dict(name=st.name, kind=getattr(st, "kind", "detect"),
-                   axis=st.axis, pos_mm=float(st.pos_mm),
-                   window={a: (float(lo), float(hi)) for a, (lo, hi)
-                           in (st.window or {}).items()},
-                   n_total=len(trajs), n_hit=len(ts),
-                   k_families=sorted(fam))
-        if ts:
-            a = _np.asarray(ts)
-            t_mean = float(a.mean())
-            # quantile FWHM: the same estimator the study audits use
-            lo, hi = _np.quantile(a, [0.1173, 0.8827])
-            fwhm_ns = float((hi - lo) * 1e3)
-            row.update(t_us=t_mean, fwhm_ns=fwhm_ns,
-                       R=(t_mean * 1e3 / (2.0 * fwhm_ns)
-                          if fwhm_ns > 0 else float("inf")))
-        else:
-            row["reason"] = ("no ion reached this station's window "
-                             "within t_max")
+        # name= AND kind= select THIS station: with several declared, the
+        # unnamed call would silently report the first one for all of
+        # them -- and the kind-agnostic crossing scan is what makes an
+        # impact_plane row possible at all (the old first_detection call
+        # refused any non-detect station, and sim_app then dropped the
+        # WHOLE table for the run).
+        dets = [first_station_crossing(tr, cols, spec, name=st.name,
+                                       kind=st.kind) for tr in trajs]
+        row = _station_row(st, dets)
+        if len(masses) < 2:
+            out.append(row)
+            continue
+        if row["n_hit"]:
+            # the arrival time, and the width and R a row of
+            # STATION_MIN_HITS or more hits carries, are left out; the
+            # mixed-mass reason replaces a one-hit row's own
+            for k in ("t_us", "fwhm_ns", "R"):
+                row.pop(k, None)
+            row["reason"] = STATION_MIXED_MASSES
         out.append(row)
+        for m in masses:
+            sub = _station_row(st, [d for d, w in zip(dets, mz)
+                                    if w is not None and float(w) == m])
+            sub["mz"] = m
+            out.append(sub)
     return out
 
 
-def stats_figure(rows, *, kind="stations", height=300, title=None):
-    """Plotly figure for the statistics card: 'stations' or 'planes'.
+STATION_MIXED_MASSES = "mixed masses — see the per-mass rows"
+# the hits a station's arrival-time width (and so R) is measured from; a
+# row with fewer keeps its hits and arrival time and states why it has no
+# width (as a landing group's tof_note and the beam fit do under theirs)
+STATION_MIN_HITS = 2
+STATION_FEW_HITS = (f"one hit — a width needs at least {STATION_MIN_HITS}, "
+                    f"so no FWHM or R")
+# two or more hits that all cross at one instant: the times have no spread,
+# so the width is not a measurement (it read FWHM 0 and R infinite)
+STATION_ONE_INSTANT = ("every hit at one instant — a width needs times that "
+                       "differ, so no FWHM or R")
 
-    WHY IT LIVES HERE. Rendering goes through the framework, not
-    hand-rolled at the call site (do not hand-roll matplotlib
-    for one-off plots" / the ion-gym-render contract). It sits beside
-    `station_stats` deliberately: that function is already the ONE
-    authority the figure and the panel share, so a plot built from its
-    rows cannot disagree with the table above it.
 
-    `kind="stations"` takes `station_stats` rows and draws hits and
-    resolution per declared station on twin axes -- the two numbers an
-    operator actually compares between detectors. `kind="planes"` takes
-    the plane rows the stats table builds and draws hit counts.
+def _station_row(st, dets):
+    """One station_stats row: the station, and its first in-window
+    crossings `dets` (one per trajectory, None for a miss). With fewer than
+    STATION_MIN_HITS hits the row has no fwhm_ns or R and carries the
+    reason (STATION_FEW_HITS); none: no t_us either. Two or more hits that
+    all share one instant (identical crossing times) keep their time and
+    likewise give no fwhm_ns or R, with STATION_ONE_INSTANT."""
+    import numpy as _np
 
-    A station or plane that NOTHING reached is DRAWN, at zero, with its
-    reason in the hover. Dropping it would read as "no such detector"
-    when the truth is "nothing arrived" -- the same rule
-    `stations_markdown` follows for its table.
-    """
-    import plotly.graph_objects as go
-    rows = list(rows or [])
-    if not rows:
-        return None
-    if kind not in ("stations", "planes"):
-        raise ValueError(
-            f"stats_figure: kind must be 'stations' or 'planes', got "
-            f"{kind!r} -- an unrecognised kind would silently draw the "
-            f"wrong quantity")
-
-    names = [str(r.get("name", "?")) for r in rows]
-    hits = [int(r.get("n_hit", 0) or 0) for r in rows]
-    hover = []
-    for r in rows:
-        if r.get("n_hit"):
-            hover.append(
-                f"{r.get('name')}<br>hits {r.get('n_hit')}/"
-                f"{r.get('n_total')}<br>t {r.get('t_us', float('nan')):.4f} us"
-                f"<br>FWHM {r.get('fwhm_ns', float('nan')):.4f} ns"
-                f"<br>R {r.get('R', float('nan')):,.0f}")
-        else:
-            hover.append(f"{r.get('name')}<br>0/{r.get('n_total', 0)}"
-                         f"<br>{r.get('reason', 'nothing arrived')}")
-    fig = go.Figure()
-    fig.add_bar(x=names, y=hits, name="hits", marker_color="#4C78A8",
-                hovertext=hover, hoverinfo="text")
-    if kind == "stations":
-        rs = [float(r["R"]) if r.get("n_hit") and r.get("R") not in
-              (None, float("inf")) else None for r in rows]
-        if any(v is not None for v in rs):
-            fig.add_scatter(x=names, y=rs, name="R = t/2dt", yaxis="y2",
-                            mode="markers+lines", marker_color="#E45756")
-            fig.update_layout(yaxis2=dict(title="R", overlaying="y",
-                                          side="right", showgrid=False))
-    fig.update_layout(
-        title=title or ("Per-station detection" if kind == "stations"
-                        else "Per-plane impacts"),
-        height=height, margin=dict(l=50, r=50, t=40, b=40),
-        yaxis=dict(title="ions"), showlegend=True,
-        legend=dict(orientation="h", y=1.12))
-    return fig
+    from ion_gym.physics.stats import station_plane_text, station_window_text
+    ts = [float(d["t_us"]) for d in dets if d is not None]
+    fam = {int(d["k"]) for d in dets
+           if d is not None and d.get("k") is not None}
+    window = {a: (float(lo), float(hi)) for a, (lo, hi)
+              in (st.window or {}).items()}
+    row = dict(name=st.name, kind=getattr(st, "kind", "detect"),
+               axis=st.axis, pos_mm=float(st.pos_mm), window=window,
+               plane=station_plane_text(st.axis, st.pos_mm),
+               window_text=station_window_text(window),
+               n_total=len(dets), n_hit=len(ts), k_families=sorted(fam))
+    if len(ts) >= STATION_MIN_HITS and min(ts) == max(ts):
+        # every hit at one instant: the time is the arrival time; a width
+        # needs times that differ
+        row.update(t_us=ts[0], reason=STATION_ONE_INSTANT)
+    elif len(ts) >= STATION_MIN_HITS:
+        a = _np.asarray(ts)
+        t_mean = float(a.mean())
+        # quantile FWHM: the same estimator the study audits use
+        lo, hi = _np.quantile(a, [0.1173, 0.8827])
+        fwhm_ns = float((hi - lo) * 1e3)
+        row.update(t_us=t_mean, fwhm_ns=fwhm_ns,
+                   R=(t_mean * 1e3 / (2.0 * fwhm_ns)
+                      if fwhm_ns > 0 else float("inf")))
+    elif ts:
+        # one hit (fewer than STATION_MIN_HITS = 2, and not none): its time
+        # is the arrival time; a width needs two
+        row.update(t_us=ts[0], reason=STATION_FEW_HITS)
+    else:
+        row["reason"] = ("no ion reached this station's window "
+                         "within t_max")
+    return row
 
 
 # ------------------------------------------------ analysis figure
@@ -5577,6 +5490,46 @@ def mz_key(mz) -> str:
     return f"{float(mz):.10g}"
 
 
+def run_mass_counts(results) -> dict:
+    """{mz_key: number of ions} over the ions of `results` (IonResult)
+    that carry a recorded mass, in ascending mass. THE count behind every
+    mass selector: what a run holds, read from each ion's own summary (what
+    flew, not the deck's declared list). Ions with no recorded mass are in
+    no count."""
+    from ion_gym.physics.ion_envelope import summary_value
+    counts = {}
+    for r in results:
+        mz = summary_value(r.summary, "mz")
+        if mz is None:
+            continue                # no recorded mass: counted under none
+        counts[float(mz)] = counts.get(float(mz), 0) + 1
+    return {mz_key(m): counts[m] for m in sorted(counts)}
+
+
+def most_ions_mass(counts) -> str:
+    """The mz_key with the most ions in `counts` (run_mass_counts); a tie
+    goes to the lowest mass, so the choice never depends on the order the
+    ions flew in. Refuses an empty count: there is no mass to choose."""
+    if not counts:
+        raise ValueError("no ion carries a recorded mass, so there is no "
+                         "mass to choose")
+    return min(counts, key=lambda k: (-counts[k], float(k)))
+
+
+def mass_selection(results, masses):
+    """The ions of `results` whose recorded mass key (mz_key) is in
+    `masses`; empty `masses`: every ion. An ion with no recorded mass
+    matches no selection. Callers refuse an empty selection in their own
+    words."""
+    from ion_gym.physics.ion_envelope import summary_value
+    sel = set(masses or [])
+    if not sel:
+        return list(results)
+    return [r for r in results
+            if summary_value(r.summary, "mz") is not None
+            and mz_key(summary_value(r.summary, "mz")) in sel]
+
+
 @dataclass
 class AnalysisSeries:
     """One ion's data for analysis_figure.
@@ -5595,61 +5548,151 @@ class AnalysisSeries:
     fate: object
 
 
-def analysis_series_csv(series, *, kind, x_name, y_name, meta=None,
-                        fate_style=None):
-    """CSV text of the EXACT series handed to analysis_figure — the
-    export twin of the plot, so what downloads is what was plotted
-    (the figure's decimation and trace caps are rendering measures and
-    do not apply here: every sample of every plotted series is
-    written). Long/tidy layout, one row per sample: ion, mz, fate,
-    <x_name>[, <y_name>] — y is omitted for kind 'hist', whose rows are
-    the values being histogrammed (the bin counts are the renderer's;
-    the values are the data). Floats are written with repr, which
-    round-trips exactly. `meta` (an ordered mapping) becomes leading
-    '# key: value' lines so the operating point travels with the
-    numbers (pandas: read_csv(..., comment='#')). Fate labels come
-    from `fate_style` — the SAME styling the figure used — so the CSV
-    names fates exactly as the legend did. Refuses empty input by
-    name."""
-    import csv as _csv
-    import io as _io
-    if not series:
-        raise ValueError(
-            "analysis_series_csv: no series to export — nothing was "
-            "plotted (empty selection or filter).")
-    if fate_style is None:
-        fate_style = _default_fate_style
-    buf = _io.StringIO()
-    for k, v in (meta or {}).items():
-        buf.write("# {0}: {1}\n".format(k, v))
-    w = _csv.writer(buf, lineterminator="\n")
-    hist = (kind == "hist")
-    # "mass_da": the column holds the ion MASS (the per-ion "mz" key is a
-    # historical name); a header saying m/z mislabelled it
-    w.writerow(["ion", "mass_da", "fate", x_name] + ([] if hist else [y_name]))
-    for ser in series:
-        label, _colour = fate_style(ser.fate)
-        mz_txt = "" if ser.mz is None else repr(float(ser.mz))
-        xs = np.asarray(ser.x, float)
-        if hist or ser.y is None:
-            w.writerows([ser.ion, mz_txt, label, repr(float(xv))]
-                        for xv in xs)
-        else:
-            ys = np.asarray(ser.y, float)
-            if len(ys) != len(xs):
-                raise ValueError(
-                    "analysis_series_csv: ion {0} has {1} x samples but "
-                    "{2} y samples — the series is malformed and will "
-                    "not be exported misaligned.".format(
-                        ser.ion, len(xs), len(ys)))
-            w.writerows([ser.ion, mz_txt, label,
-                         repr(float(xv)), repr(float(yv))]
-                        for xv, yv in zip(xs, ys))
-    return buf.getvalue()
+# Analysis modes: every recorded point ('traj'), one end point per ion
+# ('end'), a histogram of x over the end points ('hist') or over every
+# sample ('hist_traj').
+ANALYSIS_MODES = ("traj", "end", "hist", "hist_traj")
+# channels an analysis can derive when the record does not carry them
+ANALYSIS_DERIVED = ("speed", "ke_ev", "radius", "e_field", "e_axial")
+
+
+def traj_channel(spec, traj, name, cols, mz):
+    """One analysis column of a trajectory record, by NAME.
+
+    Recorded channels are read directly. A channel the record does not
+    carry is DERIVED from the recorded base columns (display ==
+    computation: they are functions of the recorded state, not a second
+    recording that could drift):
+        speed, ke_ev, e_field       records.derived_channel
+        radius, e_axial, e_radial   records.radial_values, about the deck's
+                                    axis (spec.radial_frame())
+    With no axis, or without the inputs recorded, returns None, which the
+    caller reports by name rather than plotting zeros or a wrong-axis value.
+    """
+    from ion_gym.io.records import (TrajRecord, derived_channel,
+                                    radial_values)
+    from ion_gym.io.sim_spec import RADIAL_CHANNELS
+    rec = TrajRecord(traj, cols)
+    if name in rec:
+        return rec[name]
+    if name in ("speed", "ke_ev", "e_field"):
+        return derived_channel(name, rec, mz)
+    if name in RADIAL_CHANNELS:
+        frame = spec.radial_frame()
+        return None if frame is None else radial_values(name, rec, frame)
+    return None
+
+
+@dataclass
+class AnalysisExtract:
+    """What analysis_extract took from a run, and what it left out and why.
+
+    series      : [AnalysisSeries] for analysis_figure
+    kind        : analysis_figure's kind ('traj', 'end' or 'hist')
+    channels    : the channels read ((x,) for a histogram, else (x, y))
+    n_ions      : ions after the mass filter
+    no_mass     : ions left out because ke_ev needs a mass they do not carry
+    no_channel  : ions left out because they cannot supply a channel
+    empty_channels : recorded channels that are NaN in every stored sample
+    sds_no_collision_count : 'n_col' is empty because the gas model is SDS,
+                  which does not simulate individual collisions
+    stored_trajectories : any ion of the run stored a trajectory
+    """
+    series: list
+    kind: str
+    channels: tuple
+    n_ions: int
+    no_mass: int
+    no_channel: int
+    empty_channels: list
+    sds_no_collision_count: bool
+    stored_trajectories: bool
+
+
+def analysis_extract(spec, results, cols, x, y, mode, masses=None):
+    """THE extraction behind the Analysis plot: one AnalysisSeries per ion
+    of `results` (IonResult) for channels x and y.
+
+    mode: one of ANALYSIS_MODES. 'end' and 'hist' take each ion's END
+    POINT from its summary when it carries one (a truncated record's last
+    row is not where the ion ended), else the last record. masses: mz_key
+    strings to keep (empty: every ion); an ion with no recorded mass
+    matches no selection. Every summary field is read through the
+    ion_envelope accessor: an ion with no recorded mass is kept under
+    'mass unknown', and where ke_ev needs its mass it is left out and
+    COUNTED, never given a stand-in mass.
+
+    Refuses (ValueError, naming the reason) when the mass filter keeps no
+    ion, or x or y is neither recorded nor derivable."""
+    from ion_gym.physics.ion_envelope import summary_fate, summary_value
+    from ion_gym.physics.sds import sds_active
+    if mode not in ANALYSIS_MODES:
+        raise ValueError(f"analysis mode must be one of {ANALYSIS_MODES}, "
+                         f"got {mode!r}")
+    sel = set(masses or [])
+    if sel:
+        results = [r for r in results
+                   if summary_value(r.summary, "mz") is not None
+                   and mz_key(summary_value(r.summary, "mz")) in sel]
+        if not results:
+            raise ValueError(
+                "the mass filter matched no ions in this run: the selected "
+                "value(s) were not flown here; clear the filter (empty = "
+                "all) or pick from the offered values")
+    cols = list(cols)
+    for ch in (x, y):
+        if ch not in cols and ch not in ANALYSIS_DERIVED:
+            raise ValueError(
+                f"{x}/{y} not plottable for this run: recorded "
+                f"{', '.join(cols)}; derivable {', '.join(ANALYSIS_DERIVED)}")
+    hist = mode in ("hist", "hist_traj")
+    chans = (x,) if hist else (x, y)
+    series, no_mass, no_channel = [], 0, 0
+    for r in results:
+        if r.traj is None or not len(r.traj):
+            continue
+        mz = summary_value(r.summary, "mz")
+        if "ke_ev" in chans and mz is None:
+            no_mass += 1
+            continue
+        arr = [traj_channel(spec, r.traj, c, cols, mz) for c in chans]
+        if any(a is None for a in arr):
+            no_channel += 1
+            continue
+        if mode in ("end", "hist"):
+            ends = []
+            for c, a in zip(chans, arr):
+                v = summary_value(r.summary, f"{c}_end")
+                ends.append(np.array([float(a[-1]) if v is None else v]))
+            arr = ends
+        series.append(AnalysisSeries(
+            ion=r.index, x=np.asarray(arr[0], float),
+            y=(None if hist else np.asarray(arr[1], float)), mz=mz,
+            fate=summary_fate(r.summary)))
+    empty, sds_count = [], False
+    for ch in dict.fromkeys(chans):
+        if ch not in cols:
+            continue                # derived: computed, never NaN-filled
+        k = cols.index(ch)
+        arrs = [np.asarray(r.traj)[:, k] for r in results
+                if r.traj is not None and len(r.traj)]
+        if arrs and all(np.isnan(a).all() for a in arrs):
+            if ch == "n_col" and sds_active(spec.collisions):
+                sds_count = True
+            else:
+                empty.append(ch)
+    return AnalysisExtract(
+        series=series, kind=("hist" if hist else
+                             "end" if mode == "end" else "traj"),
+        channels=chans, n_ions=len(results), no_mass=no_mass,
+        no_channel=no_channel, empty_channels=empty,
+        sds_no_collision_count=sds_count,
+        stored_trajectories=any(r.traj is not None for r in results))
 
 
 def _default_fate_style(fate):
-    from ion_gym.physics.ion_envelope import fate_name, fate_color
+    from ion_gym.physics.ion_envelope import fate_name
+    from ion_gym.viz.theme import fate_color
     return fate_name(fate), fate_color(fate)
 
 
@@ -5785,28 +5828,37 @@ def analysis_figure(series, *, kind, group, palette, x_label, y_label,
     return fig, info
 
 
-def metal_boundary(fig, z, r_full, em):
-    """The electrode-boundary contour (em at 0.5) — the line that says
-    where the metal ends. MOVED VERBATIM (Phase B)."""
-    # closed loops via the vacuum-padded tracer: the 0.5
-    # add_contour drew boundary-flush metal as an OPEN line ("clipped"
-    # electrodes at the domain edge).
-    h_ = float(z[1] - z[0]) if len(z) > 1 else 1.0
-    px, py = [], []
-    for lp in mask_outline_mm(em, h_, (float(z[0]), float(r_full[0]))):
-        px += list(lp[:, 0]) + [None]
-        py += list(lp[:, 1]) + [None]
-    fig.add_scatter(x=px, y=py, mode="lines",
-                    line=dict(color="#333", width=1.4),
-                    showlegend=False, hoverinfo="skip")
+def preview_metal_footprint(spec):
+    """The pre-solve x-y metal footprint of a deck whose shapes ARE x-y
+    cross-sections (planar, r-z): (xs_mm, ys_mm, metal) with metal[i, j]
+    True where a non-grid electrode covers node (xs[i], ys[j]).
 
-
-def rz_axial_heat(fig, z, r_full, img):
-    """r-z potential shading in the (axial, r) plane — MOVED VERBATIM
-    (Phase B)."""
-    fig.add_heatmap(x=z, y=r_full, z=img.T,
-                    colorscale="RdBu", opacity=0.5,
-                    showscale=False, hoverinfo="skip")
+    NODES, not cells: a domain of N cells has N + 1 nodes, counted by the
+    lattice's one counting function, so the preview spans exactly the
+    domain the solve builds. The DECK frame: nodes start at
+    geometry.origin_mm (the default anchor when none is declared), where
+    the shapes are stored. Grid electrodes are left out, because the
+    raster is what the solver treats as metal and a grid is not. An r-z deck is described on the
+    half-plane r >= 0 but is a body of revolution, so the footprint is
+    unfolded across the axis by the one mirror rule, as the solved view
+    is."""
+    from ion_gym.io.lattice import gu_nodes
+    from ion_gym.physics.raster2d import electrode_mask, plane_grid_views
+    g = spec.geometry
+    h = g.mm_per_gu
+    nx = gu_nodes(g.width_mm, h, axis="x", what="width_mm domain extent")
+    ny = gu_nodes(g.height_mm, h, axis="y", what="height_mm domain extent")
+    og = g.origin_mm if g.origin_mm is not None else (0.0, 0.0)
+    xs = float(og[0]) + np.arange(nx) * h
+    ys = float(og[1]) + np.arange(ny) * h
+    X, Y = plane_grid_views(xs, ys, "preview footprint")
+    metal = np.zeros((nx, ny), bool)
+    for el in g.electrodes:
+        if el.shapes and not getattr(el, "is_grid", False):
+            metal |= electrode_mask(el, X, Y)
+    if g.symmetry.coords == "rz":
+        return xs, mirror_unfold_coords(ys), mirror_unfold(metal, 1)
+    return xs, ys, metal
 
 
 def phase_portrait(results, cols, spec, *, axes=("x", "y"),
@@ -6462,11 +6514,80 @@ def candidate_field_figure(spec, model=None, *, dpi=DEFAULT_DPI,
     return fig
 
 
-HOTSPOT_DEFAULT_KT = 10.0   # default hot threshold, in kT of the deck's gas
+# The most cells a hot-spot map is binned into: one texel a cell draws a
+# million at once, and the map's table and CSV (one row per cell holding a
+# sample) are the weight past it. A finer cell is refused with the count it
+# asks for and the smallest cell that fits (hotspot_bins).
+HOTSPOT_MAX_CELLS = 1_000_000
+# Bins per axis a hot-spot map never goes under, whatever the cell.
+HOTSPOT_MIN_BINS = 4
 
 
-def hotspot_figure(x, y, ke_ev, *, threshold_ev, cell_mm, outlines=(),
-                   title_suffix="", px_width=760):
+def _hotspot_counts(x_span, y_span, cell_mm):
+    """(nx, ny): the bins per axis a cell of cell_mm gives the samples'
+    extent, rounded to whole bins, never under HOTSPOT_MIN_BINS."""
+    return (max(HOTSPOT_MIN_BINS, int(round(x_span / cell_mm))),
+            max(HOTSPOT_MIN_BINS, int(round(y_span / cell_mm))))
+
+
+def hotspot_min_cell(x_span, y_span, max_cells=HOTSPOT_MAX_CELLS):
+    """The smallest cell (mm, two significant figures, rounded up) whose
+    binning of an x_span by y_span extent holds at most max_cells cells."""
+    area = max(float(x_span), 0.0) * max(float(y_span), 0.0)
+    c = float(np.sqrt(area / max_cells)) if area > 0 else 0.0
+    if c <= 0:
+        return 0.0
+    exp = int(np.floor(np.log10(c))) - 1
+    c = np.ceil(c / 10.0 ** exp) * 10.0 ** exp
+    # the rounding of each axis to whole bins can still land one row over
+    while np.prod(_hotspot_counts(x_span, y_span, c)) > max_cells:
+        c += 10.0 ** exp
+    return float(round(c, max(0, -exp)))
+
+
+def hotspot_bins(x_span, y_span, cell_mm, max_cells=HOTSPOT_MAX_CELLS):
+    """(nx, ny): the hot-spot map's bins per axis for samples spanning
+    x_span by y_span mm at a cell of about cell_mm. Refuses a cell that is
+    not > 0, and a binning over max_cells cells, naming the count and the
+    smallest cell that fits."""
+    if not cell_mm > 0:
+        raise ValueError(f"hotspot_figure: cell_mm must be > 0, got "
+                         f"{cell_mm!r}")
+    nx, ny = _hotspot_counts(x_span, y_span, cell_mm)
+    if nx * ny > max_cells:
+        raise ValueError(
+            f"a cell of {cell_mm:g} mm asks for {nx:,} × {ny:,} = "
+            f"{nx * ny:,} cells over the samples' {x_span:.4g} × "
+            f"{y_span:.4g} mm, more than the map's {max_cells:,}; the "
+            f"smallest cell that fits is "
+            f"{hotspot_min_cell(x_span, y_span, max_cells):g} mm")
+    return nx, ny
+
+
+def hotspot_cells(x, y, ke_ev, *, cell_mm):
+    """The hot-spot map's cells: the samples binned on a grid of about
+    cell_mm (at least HOTSPOT_MIN_BINS bins per axis, at most
+    HOTSPOT_MAX_CELLS cells: hotspot_bins), each cell the MAXIMUM kinetic
+    energy any sample in it reached, NaN where no sample fell. The map, its
+    table and its capture all read this, so they cannot disagree.
+
+    x, y, ke_ev : 1-D sample arrays (mm, mm, eV), any route.
+    Returns dict(x_edges, y_edges, ke_max): ke_max has shape (nx, ny),
+    indexed [horizontal bin, vertical bin].
+    Raises ImportError when scipy (binned max-statistic) is absent."""
+    from scipy.stats import binned_statistic_2d
+    x, y, k = (np.asarray(a, float) for a in (x, y, ke_ev))
+    if not len(x):
+        raise ValueError("hotspot_figure: no samples")
+    nx, ny = hotspot_bins(x.max() - x.min(), y.max() - y.min(), cell_mm)
+    st = binned_statistic_2d(x, y, k, statistic="max", bins=[nx, ny])
+    return dict(x_edges=np.asarray(st.x_edge, float),
+                y_edges=np.asarray(st.y_edge, float),
+                ke_max=np.asarray(st.statistic, float))
+
+
+def hotspot_figure(x, y, ke_ev, *, threshold_ev, cell_mm, axis_titles,
+                   outlines=(), title_suffix="", px_width=760, cells=None):
     """Hot-spot map (once drawn inline in the app): each spatial
     cell is the MAXIMUM KE any sample in it reached -- a lone hot sample
     cannot hide under overplotted cold ones -- floored at threshold_ev and
@@ -6474,26 +6595,34 @@ def hotspot_figure(x, y, ke_ev, *, threshold_ev, cell_mm, outlines=(),
 
     x, y, ke_ev : 1-D sample arrays (mm, mm, eV), any route.
     cell_mm     : bin size; at least 4 bins per axis.
+    axis_titles : (horizontal, vertical) axis titles, each a name with its
+                  unit, e.g. ("z (mm)", "r (mm)"), as the caller's view
+                  names its axes; there is no default, so no map is drawn
+                  with axes it does not name.
     outlines    : closed (N, 2) loops in mm drawn over the map for context.
+    cells       : hotspot_cells of the same samples and cell_mm, when the
+                  caller has binned them already (its table reads the same
+                  cells); None: binned here.
     Returns (fig, n_hot) -- n_hot is the number of cells >= threshold_ev.
     Raises ImportError when scipy (binned max-statistic) is absent."""
     import plotly.graph_objects as go
-    from scipy.stats import binned_statistic_2d
-    x, y, k = (np.asarray(a, float) for a in (x, y, ke_ev))
-    if not len(x):
-        raise ValueError("hotspot_figure: no samples")
-    if not cell_mm > 0:
-        raise ValueError(f"hotspot_figure: cell_mm must be > 0, got "
-                         f"{cell_mm!r}")
-    nx = max(4, int(round((x.max() - x.min()) / cell_mm)))
-    ny = max(4, int(round((y.max() - y.min()) / cell_mm)))
-    st = binned_statistic_2d(x, y, k, statistic="max", bins=[nx, ny])
-    z = st.statistic.T
+    titles = tuple(axis_titles)
+    if len(titles) != 2 or not all(isinstance(t, str) and t.strip()
+                                   for t in titles):
+        raise ValueError(f"hotspot_figure: axis_titles must be two "
+                         f"non-empty texts (horizontal, vertical), got "
+                         f"{axis_titles!r}")
+    st = (cells if cells is not None
+          else hotspot_cells(x, y, ke_ev, cell_mm=cell_mm))
+    z = st["ke_max"].T
     n_hot = int(np.nansum(z >= threshold_ev))
     fig = go.Figure(go.Heatmap(
-        x=0.5 * (st.x_edge[:-1] + st.x_edge[1:]),
-        y=0.5 * (st.y_edge[:-1] + st.y_edge[1:]),
-        z=np.where(np.isnan(z), None, z), zmin=threshold_ev,
+        x=0.5 * (st["x_edges"][:-1] + st["x_edges"][1:]),
+        y=0.5 * (st["y_edges"][:-1] + st["y_edges"][1:]),
+        # empty cells stay NaN, which a heatmap draws as a gap; a float
+        # array, so the figure's arrays all serialize as typed arrays (an
+        # object array with None in it has no binary form)
+        z=np.asarray(z, float), zmin=threshold_ev,
         zmax=float(np.nanmax(z)), colorscale="Inferno",
         colorbar=dict(title=f"max KE (eV)<br>floor {threshold_ev:.3g}")))
     px, py = [], []
@@ -6501,40 +6630,271 @@ def hotspot_figure(x, y, ke_ev, *, threshold_ev, cell_mm, outlines=(),
         px += list(lp[:, 0]) + [None]
         py += list(lp[:, 1]) + [None]
     if px:
+        # the outlines in the theme's text color (a front end swaps it for
+        # the dark theme's text color; a fixed #333 vanished on the dark
+        # surface)
+        from ion_gym.viz.theme import DEFAULT_MODE, tokens
         fig.add_scatter(x=px, y=py, mode="lines",
-                        line=dict(color="#333", width=1.2),
+                        line=dict(color=tokens(DEFAULT_MODE)["colors"]["text"],
+                                  width=1.2),
                         showlegend=False, hoverinfo="skip")
-    fig.update_layout(margin=dict(l=10, r=10, t=36, b=10),
-                      title=(f"hot spots — {n_hot} cells >= "
+    # the margins are the theme's (its template), which hold the axis
+    # titles; margins of 10 px here cut the titles off the figure
+    fig.update_layout(title=(f"hot spots — {n_hot} cells ≥ "
                              f"{threshold_ev:.3g} eV (cell {cell_mm:g} mm"
                              f"{title_suffix})"))
-    # free zoom, true scale from pane sizing (the panel once carried a
-    # scaleanchor that reshaped every drag rectangle to 1:1)
-    try:
-        apply_zoom_policy(fig, true_scale=True, px_width=px_width)
-    except VizError as e:
-        print(f"[hotspot] zoom policy skipped: {e}")
+    # free zoom, and the figure states it is true scale
+    # (layout.meta[TRUE_SCALE_META]) so the front end sizes its plot area
+    # one-to-one; never a scaleanchor, which reshaped every drag rectangle
+    # to 1:1
+    # no fallback: the binning gives at least 4 cells per axis, so a
+    # refusal here is a defect and fails loudly
+    apply_zoom_policy(fig, true_scale=True, px_width=px_width,
+                      x_title=titles[0], y_title=titles[1])
+    # the axis titles hold whether or not the zoom policy applied
+    fig.update_xaxes(title_text=titles[0])
+    fig.update_yaxes(title_text=titles[1])
     return fig, n_hot
+
+
+@dataclass(frozen=True)
+class HotspotMetal:
+    """The metal under a hot-spot picture, as the map's tile draws it: the
+    solver's cells (mask: (nv, nh) booleans over extent, row 0 the lowest
+    vertical row) or the declared shapes (positions (V, 2), index (T, 3)
+    triangles), and every electrode's outline (loops: closed (N, 2) runs
+    in mm). One gray fill, the edge in the axis ink."""
+    loops: tuple = ()
+    mask: object = None
+    extent: tuple | None = None
+    positions: object = None
+    index: object = None
+
+
+# The picture's width (in) and its plot's least and most height (in); under
+# the plot, from the bottom up (in, at text scale 1): a caption line's
+# height, the scale bar's tick labels, the bar, its title, and the axis's
+# ticks and name; the margin over the plot.
+_HOT_PNG_WIDTH_IN = 8.0
+_HOT_PNG_PLOT_IN = (1.2, 7.0)
+_HOT_PNG_LINE_IN = 0.22
+_HOT_PNG_BAR_TICKS_IN = 0.28
+_HOT_PNG_BAR_IN = 0.12
+_HOT_PNG_BAR_TITLE_IN = 0.32
+_HOT_PNG_AXIS_IN = 0.62
+_HOT_PNG_TOP_IN = 0.15
+# The characters a caption line holds across the picture at text scale 1
+# (the renderer's annotation size), wrapped between words past it.
+_HOT_PNG_CAPTION_CHARS = 100
+# The paths' line and halo widths (pt) and the halo's opacity.
+_HOT_PNG_PATH_PT = 0.8
+_HOT_PNG_HALO_PT = 2.6
+_HOT_PNG_HALO_ALPHA = 0.9
+
+
+def hotspot_map_png(cells, *, floor_ev, stops, frame, axis_titles, colors,
+                    scale_title, text=None, metal=None, paths=(),
+                    caption=(), dpi=150):
+    """A hot-spot map as a PNG (bytes), drawn as the web client's map
+    tile draws it: the region `frame` [h0, h1, v0, v1] (mm) at true scale;
+    only the cells at or above floor_ev, on the scale `stops` (equally
+    spaced from the floor to the hottest cell, linear between them); the
+    metal (HotspotMetal) under them in one gray with its edge in the axis
+    ink; the paths ((N, 2) runs in mm) in the text ink on a halo in the
+    surface color; under the plot the scale bar whole, its title
+    scale_title, its ends the floor and the hottest value, and the caption
+    lines. colors: the theme mode's surface, text, axis, grid and metal
+    inks. text: viz_core.TextSizes (None: the renderer's own sizes).
+
+    cells : hotspot_cells' dict. Refuses a frame that is not four finite
+    numbers spanning a positive width and height, and stops that are not
+    two or more colors."""
+    import io
+
+    import matplotlib.patheffects as pe
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.collections import LineCollection, PolyCollection
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+    from matplotlib.figure import Figure
+    f = [float(v) for v in frame]
+    if len(f) != 4 or not all(np.isfinite(f)) or f[1] <= f[0] or f[3] <= f[2]:
+        raise ValueError(f"hotspot_map_png: frame must be [h0, h1, v0, v1] "
+                         f"with h1 > h0 and v1 > v0, got {frame!r}")
+    if len(stops) < 2:
+        raise ValueError(f"hotspot_map_png: a scale needs two or more "
+                         f"stops, got {stops!r}")
+    ke = np.asarray(cells["ke_max"], float).T
+    shown = np.ma.masked_where(~(np.isfinite(ke) & (ke >= floor_ev)), ke)
+    hottest = float(np.nanmax(ke)) if np.isfinite(ke).any() else floor_ev
+    norm = Normalize(vmin=floor_ev, vmax=max(hottest, floor_ev + 1e-12))
+    cmap = LinearSegmentedColormap.from_list("hotspot", list(stops))
+    plot_h = float(np.clip(_HOT_PNG_WIDTH_IN * (f[3] - f[2]) / (f[1] - f[0]),
+                           *_HOT_PNG_PLOT_IN))
+    import textwrap
+    grow = max(1.0, text.scale) if text is not None else 1.0
+    # each caption line wrapped to the picture's width at its text size
+    caption = [w for line in caption
+               for w in textwrap.wrap(line, int(_HOT_PNG_CAPTION_CHARS / grow))]
+    cap_in = grow * _HOT_PNG_LINE_IN * (len(caption) + 0.5)
+    bar_in = cap_in + grow * _HOT_PNG_BAR_TICKS_IN
+    foot_in = (bar_in + _HOT_PNG_BAR_IN
+               + grow * (_HOT_PNG_BAR_TITLE_IN + _HOT_PNG_AXIS_IN))
+    tall = plot_h + foot_in + _HOT_PNG_TOP_IN
+    fig = Figure(figsize=(_HOT_PNG_WIDTH_IN, tall),
+                 facecolor=colors["surface"])
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes([0.1, foot_in / tall, 0.86, plot_h / tall])
+    ax.set_facecolor(colors["surface"])
+    for k in ("left", "bottom"):
+        ax.spines[k].set_color(colors["axis"])
+    for k in ("top", "right"):
+        ax.spines[k].set_visible(False)
+    ax.tick_params(colors=colors["axis"], labelcolor=colors["text"])
+    ax.set_xlabel(axis_titles[0], color=colors["text"])
+    ax.set_ylabel(axis_titles[1], color=colors["text"])
+    if metal is not None:
+        if metal.mask is not None and metal.extent is not None:
+            from matplotlib.colors import ListedColormap
+            m = np.ma.masked_where(~np.asarray(metal.mask, bool),
+                                   np.ones(np.shape(metal.mask)))
+            ax.imshow(m, extent=metal.extent, origin="lower",
+                      interpolation="nearest", aspect="auto",
+                      cmap=ListedColormap([colors["metal"]]), zorder=1)
+        if metal.positions is not None and metal.index is not None:
+            p = np.asarray(metal.positions, float)
+            tris = [p[t] for t in np.asarray(metal.index, int)]
+            ax.add_collection(PolyCollection(
+                tris, facecolors=colors["metal"], edgecolors="none",
+                zorder=1))
+    ax.pcolormesh(cells["x_edges"], cells["y_edges"], shown, cmap=cmap,
+                  norm=norm, shading="flat", zorder=2)
+    if metal is not None and metal.loops:
+        ax.add_collection(LineCollection(
+            [np.asarray(lp, float) for lp in metal.loops],
+            colors=colors["axis"], linewidths=0.8, zorder=3))
+    if len(paths):
+        lines = LineCollection([np.asarray(p, float) for p in paths],
+                               colors=colors["text"],
+                               linewidths=_HOT_PNG_PATH_PT, zorder=4)
+        lines.set_path_effects([
+            pe.Stroke(linewidth=_HOT_PNG_HALO_PT, foreground=colors["surface"],
+                      alpha=_HOT_PNG_HALO_ALPHA), pe.Normal()])
+        ax.add_collection(lines)
+    # true scale: the frame fitted to the plot's box, the other axis widened
+    # about its middle (as the views fit a frame)
+    box = ax.get_position()
+    fw, fh = fig.get_size_inches()
+    ratio = (box.height * fh) / (box.width * fw)
+    w, h = f[1] - f[0], f[3] - f[2]
+    if h / w < ratio:
+        mid, h = (f[2] + f[3]) / 2, w * ratio
+        f[2], f[3] = mid - h / 2, mid + h / 2
+    else:
+        mid, w = (f[0] + f[1]) / 2, h / ratio
+        f[0], f[1] = mid - w / 2, mid + w / 2
+    ax.set_xlim(f[0], f[1])
+    ax.set_ylim(f[2], f[3])
+    ax.set_aspect("equal", adjustable="box")
+    bar_ax = fig.add_axes([0.1, bar_in / tall, 0.3, _HOT_PNG_BAR_IN / tall])
+    bar = fig.colorbar(_scalar_mappable(cmap, norm), cax=bar_ax,
+                       orientation="horizontal")
+    bar.set_ticks([floor_ev, hottest])
+    bar.set_ticklabels([f"{floor_ev:.3g}", f"{hottest:.3g}"])
+    bar_ax.tick_params(colors=colors["axis"], labelcolor=colors["text"])
+    bar.outline.set_edgecolor(colors["axis"])
+    bar_ax.set_title(scale_title, color=colors["text"], loc="left")
+    for n, line in enumerate(caption):
+        fig.text(0.1, (cap_in - grow * _HOT_PNG_LINE_IN * (n + 0.5)) / tall,
+                 line, color=colors["text"], ha="left", va="top")
+    if text is not None:
+        ax.xaxis.label.set_fontsize(text.axis_label)
+        ax.yaxis.label.set_fontsize(text.axis_label)
+        ax.tick_params(labelsize=text.tick)
+        bar_ax.tick_params(labelsize=text.tick)
+        bar_ax.title.set_fontsize(text.annotation)
+        for t in fig.texts:
+            t.set_fontsize(text.annotation)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=dpi, facecolor=colors["surface"])
+    return buf.getvalue()
+
+
+def _scalar_mappable(cmap, norm):
+    """A color bar's mappable for a colormap over a range."""
+    from matplotlib.cm import ScalarMappable
+    sm = ScalarMappable(norm=norm, cmap=cmap)
+    sm.set_array([])
+    return sm
+
+
+THERMAL_SERIES_COLORS = ("#1f77b4", "#2ca02c", "#d62728", "#d62728")
+
+
+def thermal_histograms(v, ke, *, n_bins=80):
+    """One axis's two histograms as the temperature figure draws them: the
+    velocities over their central 99.5 % (padded 5 %) and the positive
+    kinetic energies up to the tail fit's clip
+    (traj_stats.KE_TAIL_CLIP_PCTL), each in n_bins bins. The figure and the
+    Thermal table both read this, so the two cannot disagree.
+
+    ROBUST DISPLAY RANGES (measured on an 8-rail run): a few RF-micromotion
+    outliers (10-100 eV against a <0.1 eV thermal bulk) stretched both
+    axes until the bulk was a single bin and the M-B curve underflowed the
+    log axis to 1e-312. The clip is reported with its excluded count, never
+    silent.
+
+    v, ke : one axis's velocity (mm/us) and kinetic energy (eV) samples.
+    Returns dict(v (the velocities kept), v_counts, v_edges, v_out (the
+    count left out), ke (the energies kept), ke_counts, ke_edges, ke_out,
+    ke_clip_pctl)."""
+    from ion_gym.physics.traj_stats import KE_TAIL_CLIP_PCTL
+    v = np.asarray(v, float)
+    ke = np.asarray(ke, float)
+    lo, hi = np.percentile(v, [0.25, 99.75])
+    pad = 0.05 * (hi - lo) or 1.0
+    sel = (v >= lo - pad) & (v <= hi + pad)
+    v_out = int(v.size - sel.sum())
+    v = v[sel]
+    vc, ve = np.histogram(v, bins=n_bins)
+    kp = ke[ke > 0]
+    # the SAME clip slope_temperature fits under (traj_stats)
+    khi = float(np.percentile(kp, KE_TAIL_CLIP_PCTL)) if kp.size else 1.0
+    ke_out = int((kp > khi).sum())
+    kp = kp[kp <= khi]
+    kc, kedges = np.histogram(kp, bins=n_bins)
+    return dict(v=v, v_counts=vc, v_edges=ve, v_out=v_out, ke=kp,
+                ke_counts=kc, ke_edges=kedges, ke_out=ke_out,
+                ke_clip_pctl=KE_TAIL_CLIP_PCTL)
 
 
 def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
                                  fit_from_pctl=20.0, n_bins=80,
-                                 title=None):
+                                 title=None, series_colors=None):
     """The two-estimator temperature figure: per axis,
     a velocity histogram with the Gaussian at T_var (top) and a log-count
     KE histogram with Maxwell-Boltzmann curves at T_var and T_slope
-    (bottom), each panel annotated with both temperatures. This is the
+    (bottom), each energy panel titled with both temperatures. This is the
     committed framework version of notebook 05's Stage-E3 plot — the
     notebook and the GUI call THIS, not a private copy. fit_from_pctl is
-    the exposed tail-fit parameter. Returns a Plotly Figure.
+    the exposed tail-fit parameter. series_colors: four colors, the x, y
+    and z histograms' and the T_slope curve's (a scheme's first four,
+    theme.scheme_colors); None: THERMAL_SERIES_COLORS. The Gaussian and
+    the T_var curve are reference curves in the theme's text color.
+    Returns a Plotly Figure.
     """
     from plotly.subplots import make_subplots
     from ion_gym.physics.traj_stats import (two_estimator_report,
                                             KB_EV, KE_TAIL_CLIP_PCTL)
 
+    colors = tuple(series_colors if series_colors is not None
+                   else THERMAL_SERIES_COLORS)
+    if len(colors) < 4:
+        raise ValueError(f"temperature_estimator_figure: series_colors "
+                         f"needs four colors (x, y, z, T_slope), got "
+                         f"{len(colors)}")
     rep = two_estimator_report(v_by_axis, ke_by_axis, m_kg,
                                fit_from_pctl=fit_from_pctl, n_bins=n_bins)
-    barc = {"x": "#1f77b4", "y": "#2ca02c", "z": "#d62728"}
+    barc = {"x": colors[0], "y": colors[1], "z": colors[2]}
 
     def mb_counts(E_grid, T_K, N, bin_width):
         kT = KB_EV * T_K
@@ -6542,9 +6902,23 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
             p = (np.pi * kT) ** -0.5 * E_grid ** -0.5 * np.exp(-E_grid / kT)
         return N * bin_width * p
 
-    fig = make_subplots(rows=2, cols=3, vertical_spacing=0.16,
+    from ion_gym.viz.theme import DEFAULT_MODE, tokens
+    # the reference curves in the theme's text color, which a front end
+    # swaps for the dark theme's (black vanished on the dark surface)
+    ref_color = tokens(DEFAULT_MODE)["colors"]["text"]
+    # the gap between the rows holds the velocity panels' tick labels and
+    # axis titles and the energy panels' two-line titles at the figure's
+    # height
+    fig = make_subplots(rows=2, cols=3, vertical_spacing=0.18,
                         subplot_titles=("v_x", "v_y", "v_z",
                                         "KE_x", "KE_y", "KE_z"))
+    # the panel titles at the theme's axis-label size (make_subplots gives
+    # them a fixed 16 px, larger than every other text in the figure)
+    fig.update_annotations(
+        font_size=tokens(DEFAULT_MODE)["font"]["size"]["axis_label"])
+    # the KE panel titles, in make_subplots' row-major order
+    ke_title = {ax: fig.layout.annotations[3 + i]
+                for i, ax in enumerate(("x", "y", "z"))}
     for c, ax in enumerate(("x", "y", "z"), start=1):
         est = rep.get(ax)
         if est is None:
@@ -6553,30 +6927,21 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
                 # INVALID in plotly — the first subplot axis is "x domain"
                 # (no digit); only axes 2+ carry a number. row/col already
                 # resolve the correct paper-domain ref, so we don't build
-        # the string by hand (a thermal assessment
+                # the string by hand (a thermal assessment
                 # crashed on the 2-D-solve annotation with exactly this).
+                # No font color: the note takes the theme's text color, so
+                # it reads on a light and on a dark surface.
                 fig.add_annotation(text="no {0}-motion<br>(2-D solve)"
                                    .format(ax), showarrow=False,
                                    x=0.5, y=0.5, xref="x domain",
-                                   yref="y domain",
-                                   font=dict(size=12, color="#888"),
-                                   row=r, col=c)
+                                   yref="y domain", row=r, col=c)
             continue
-        v = np.asarray(v_by_axis[ax], float)
-        ke = np.asarray(ke_by_axis[ax], float)
-        # ROBUST DISPLAY RANGES (measured on an 8-rail run): a few
-        # RF-micromotion outliers (10-100 eV against a <0.1 eV thermal
-        # bulk) stretched both axes until the bulk was a single bin and
-        # the M-B curve underflowed the log axis to 1e-312. Histograms
-        # now span the central 99.5% (v) / [0, p99.5] (KE); the clip is
-        # ANNOTATED with its excluded count, never silent.
-        _vlo, _vhi = np.percentile(v, [0.25, 99.75])
-        _vpad = 0.05 * (_vhi - _vlo) or 1.0
-        _vsel = (v >= _vlo - _vpad) & (v <= _vhi + _vpad)
-        _n_vout = int(v.size - _vsel.sum())
-        v = v[_vsel]
+        # the histograms over the robust display ranges (thermal_histograms)
+        hist = thermal_histograms(v_by_axis[ax], ke_by_axis[ax],
+                                  n_bins=n_bins)
+        v = hist["v"]
         # top: velocity histogram + Gaussian at T_var
-        vc, ve = np.histogram(v, bins=n_bins)
+        vc, ve = hist["v_counts"], hist["v_edges"]
         vctr = 0.5 * (ve[:-1] + ve[1:])
         vbw = ve[1] - ve[0]
         mu, var = v.mean(), np.var(v)
@@ -6586,7 +6951,7 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
         gy = est["n"] * vbw * (1.0 / np.sqrt(2*np.pi*var)) \
             * np.exp(-(vg-mu)**2 / (2*var))
         fig.add_scatter(x=vg, y=gy, mode="lines",
-                        line=dict(color="black", width=2),
+                        line=dict(color=ref_color, width=2),
                         name="Gaussian @ T_var", legendgroup="gv",
                         showlegend=(c == 1), row=1, col=c)
         fig.update_xaxes(title_text="v_{0} (mm/us)".format(ax),
@@ -6594,21 +6959,17 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
         fig.update_yaxes(title_text="count" if c == 1 else None,
                          row=1, col=c)
         # bottom: KE log-count histogram + M-B at T_var and T_slope
-        kp = ke[ke > 0]
-        # the SAME clip slope_temperature fits under (traj_stats)
-        _khi = (float(np.percentile(kp, KE_TAIL_CLIP_PCTL)) if kp.size
-                else 1.0)
-        _n_kout = int((kp > _khi).sum())
-        kp = kp[kp <= _khi]
-        kc, ke_e = np.histogram(kp, bins=n_bins)
+        kp = hist["ke"]
+        _n_kout = hist["ke_out"]
+        kc, ke_e = hist["ke_counts"], hist["ke_edges"]
         kctr = 0.5 * (ke_e[:-1] + ke_e[1:])
         kbw = ke_e[1] - ke_e[0]
         fig.add_bar(x=kctr, y=kc, marker_color=barc[ax], opacity=0.55,
                     showlegend=False, row=2, col=c)
         Eg = np.linspace(max(ke_e[0], kbw), ke_e[-1], 300)
         for T_K, nm, dash, cc, grp in (
-                (est["T_var"], "M-B @ T_var", "solid", "#000000", "mv"),
-                (est["T_slope"], "M-B @ T_slope", "dash", "#d62728", "ms")):
+                (est["T_var"], "M-B @ T_var", "solid", ref_color, "mv"),
+                (est["T_slope"], "M-B @ T_slope", "dash", colors[3], "ms")):
             if np.isfinite(T_K) and T_K > 0:
                 _my = mb_counts(Eg, T_K, kp.size, kbw)
                 # plot the curve only where it is above a fraction of a
@@ -6620,17 +6981,17 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
                                 line=dict(color=cc, width=2, dash=dash),
                                 name=nm, legendgroup=grp,
                                 showlegend=(c == 1), row=2, col=c)
-        fig.add_annotation(
-            xref="x{0} domain".format(3+c), yref="y{0} domain".format(3+c),
-            x=0.97, y=0.97, xanchor="right", yanchor="top",
-            showarrow=False, align="right",
-            font=dict(size=10, color="#333"),
-            text=("T_var {0:.0f} K<br>T_slope {1:.0f} K{2}".format(
+        # both temperatures (and the clip, when any) in the panel's title,
+        # above the panel: inside it they covered the histogram and curves
+        # (the axis title names the panel's quantity, so the title is
+        # the result alone and stays narrow)
+        ke_title[ax].text = (
+            "T_var {0:.0f} K, T_slope {1:.0f} K{2}".format(
                 est["T_var"], est["T_slope"],
                 "<br>top {0:g}% beyond axis (n={1})".format(
                     100.0 - KE_TAIL_CLIP_PCTL, _n_kout)
-                if _n_kout else "")), row=2, col=c)
-        fig.update_xaxes(title_text="kinetic energy (eV)", row=2, col=c)
+                if _n_kout else ""))
+        fig.update_xaxes(title_text="KE_{0} (eV)".format(ax), row=2, col=c)
         fig.update_yaxes(type="log", title_text="count" if c == 1
                          else None, row=2, col=c)
     fig.update_layout(
@@ -6639,11 +7000,11 @@ def temperature_estimator_figure(v_by_axis, ke_by_axis, m_kg, *,
                              "variance (top) vs energy-tail slope "
                              "(bottom); tail fit from {0:g}th pctl"
                              .format(fit_from_pctl)),
-        bargap=0, margin=dict(l=70, r=20, t=70, b=110),
-        legend=dict(orientation="h", yanchor="top", y=-0.14,
-                    xanchor="center", x=0.5, font=dict(size=12),
-                    bgcolor="rgba(255,255,255,0.85)",
-                    bordercolor="#ccc", borderwidth=1))
+        # the legend in Plotly's own place, outside the panels on the right,
+        # where it takes its room from the margin: a legend placed under
+        # the panels ran into the KE axis titles once the figure was drawn
+        # shorter than its height. Its font and colors are the template's.
+        bargap=0, margin=dict(l=70, r=20, t=70, b=60))
     return fig
 
 
@@ -6950,18 +7311,12 @@ def assembly_overview(stages, *, seams=None, trajs=None, traj_style=None, height
         # array at position/h and applies world_off_mm for DIAGNOSTIC
         # REPORTING ONLY -- so for those routes what the flight sees is
         # shape - origin_mm, and drawing the raw frame displaced the
-        # hexapole by its full origin. Frame unification is
-        # OPEN; when it closes, this shift and the stage poses change
-        # together, in one place each.
-        # Discriminated by build_route — the ONE classification build_run
-        # itself dispatches on ("dispatch on declared geometry, not a
-        # correlate"), so what this figure shifts and what the solver
-        # shifts cannot drift apart.
-        from ion_gym.physics.sim_build import build_route as _build_route
-        _b = _build_route(spec).builder
-        _fx, _fy = ((spec.geometry.origin_mm or (0.0, 0.0))[:2]
-                    if _b in ("shapes3d", "stl3d", "scene3d")
-                    else (0.0, 0.0))
+        # hexapole by its full origin. The shift is the staged flight's
+        # own rule (staged_flight.stage_frame_shift_mm: the deck frame
+        # minus the region frame the pose places), so what this figure
+        # shifts and what the flight shifts cannot drift apart.
+        from ion_gym.physics.staged_flight import stage_frame_shift_mm
+        _fx, _fy = stage_frame_shift_mm(spec)[:2]
         for el in spec.geometry.electrodes:
             for sh in (el.shapes or []):
                 p = sh.params if hasattr(sh, "params") else {}
@@ -7322,9 +7677,9 @@ def assembly_overview(stages, *, seams=None, trajs=None, traj_style=None, height
     # renderer would be a second place for the frame convention to drift
     # from the flight's, exactly the frame-mismatch defect class.
     #
-    # These are a SUBSET by policy (staged_flight.trace_keep_count) and
-    # the caption says how many of how many, so a reader can never take
-    # the drawn count for the flown count.
+    # These may be a SUBSET of the flown ions (fly_packet's keep_traces),
+    # and the caption says how many of how many, so a reader can never
+    # take the drawn count for the flown count.
     _n_traj = 0
     # TRACE STYLE FROM THE DISPLAY TAB (trace colors
     # are governed by the Display tab, as they should
@@ -7361,14 +7716,14 @@ def assembly_overview(stages, *, seams=None, trajs=None, traj_style=None, height
     _zlab = _ts.get("charge")            # the assembly's charge state
     _lmode = _ts.get("label_mode", "mass")
     if _tmode == "mass" and not _have_mz:
-        _style_notes.append("colour-by mass: these traces carry no "
+        _style_notes.append("color-by mass: these traces carry no "
                             "per-ion mass (pre-fix flight or literal "
-                            "packet) — coloured by fate")
+                            "packet) — colored by fate")
         _tmode = "fate"
     elif _tmode not in ("fate", "solid color", "mass"):
         _style_notes.append(
-            f"colour-by {_tmode!r} needs per-record data the assembly "
-            f"traces do not carry — coloured by fate")
+            f"color-by {_tmode!r} needs per-record data the assembly "
+            f"traces do not carry — colored by fate")
         _tmode = "fate"
     _MZ_PAL = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e",
                "#17becf", "#8c564b", "#e377c2"]
@@ -7392,8 +7747,8 @@ def assembly_overview(stages, *, seams=None, trajs=None, traj_style=None, height
             # unreachable: every other mode was mapped to fate above, with
             # the reason in the title -- named so a new mode cannot land
             # here as fate silently
-            raise VizError(f"assembly_overview: colour mode {_tmode!r} "
-                           f"has no colour rule")
+            raise VizError(f"assembly_overview: color mode {_tmode!r} "
+                           f"has no color rule")
         _op_lost, _op_ok = min(1.0, _ta * 2.0), _ta
         for _rg in _t.get("regions", []):
             _x = np.asarray(_rg["x"], float)[::_td]
@@ -7655,9 +8010,10 @@ def _rec_extent(rec, axis):
 
 
 def deck_multiview(spec, *, operating_point, planes=None,
-                   views=("xy", "xz", "yz"), aspect="equal",
+                   views=None, aspect="equal",
                    figsize=(11.0, 8.0), trajectories=None, show=None,
-                   holes=None, holes_label="hole (fab only, not in deck)"):
+                   holes=None, holes_label="hole (fab only, not in deck)",
+                   axial="x", style=None):
     """Multi-axis schematic of a 3-D deck — the doctrine view (any
     3-D representation is shown multi-axis; axial coordinate
     horizontal): xy plan, xz side, yz cross-section, drawn FROM THE
@@ -7684,10 +8040,38 @@ def deck_multiview(spec, *, operating_point, planes=None,
     as an outlined circle in xy and the hole's depth span in xz and
     yz, with one legend entry, ``holes_label``. They never change what
     the deck draws. A malformed entry refuses by index.
+    ``axial`` ("x", the default, or "z") names the deck's axial
+    coordinate, which every view puts horizontal: "x" gives the views
+    xy, xz, yz (the historical figure); "z" gives zx plan, zy side and
+    xy cross-section, for a deck whose channel runs along z. A view is
+    named horizontal-axis first. ``planes`` and ``holes`` are drawn on
+    the axial-x views only and refuse with axial "z".
+    ``style`` (None = one distinct colour per drive-group label, from
+    categorical_colors) is a callable taking a group label (as the
+    legend shows it, e.g. "RF_A,TW3", "RF_B", "DC 1.81 V") and returning
+    dict(label, color, hatch, hatch_label): electrodes are filled by
+    color, hatched by hatch (None = plain), and the legend lists each
+    (label, color) once and each hatch once under its hatch_label. It
+    lets a deck be coloured by one property (a TW group) and hatched by
+    another (an RF phase). It must return the four keys for every label
+    in the deck.
     Returns the figure; no side effects."""
     import textwrap
     import matplotlib.pyplot as plt
+    _VIEWS = {"x": ("xy", "xz", "yz"), "z": ("zx", "zy", "xy")}
+    if axial not in _VIEWS:
+        raise ValueError(f"deck_multiview: axial {axial!r} must be 'x' or 'z'")
+    if views is None:
+        views = _VIEWS[axial]
+    if axial != "x" and (planes or holes):
+        raise ValueError("deck_multiview: planes and holes are x-axis overlays; "
+                         "they are drawn only with axial 'x'")
     recs = _deck_shapes3d(spec, "deck_multiview")
+    # a DC-only electrode is keyed by its voltage, so nets at different DC
+    # levels (rails, caps) get their own colour and legend entry
+    _dc = {el.name: float(el.dc) for el in spec.geometry.electrodes}
+    recs = [(r[0], f"DC {_dc[r[0]]:g} V" if r[1] == "DC" else r[1]) + tuple(r[2:])
+            for r in recs]
     all_groups = sorted({g for _, g, *_ in recs})
     n_electrodes = len(spec.geometry.electrodes)
     shown_note = ""
@@ -7705,9 +8089,9 @@ def deck_multiview(spec, *, operating_point, planes=None,
         shown_note = (f" · showing {len(wanted)} of {n_electrodes} "
                       f"electrodes")
     for v in views:
-        if v not in ("xy", "xz", "yz"):
-            raise ValueError(f"deck_multiview: unknown view {v!r} "
-                             f"(xy|xz|yz)")
+        if v not in _VIEWS[axial]:
+            raise ValueError(f"deck_multiview: unknown view {v!r} for axial "
+                             f"{axial!r} ({'|'.join(_VIEWS[axial])})")
     hole_rows = []
     for i, h in enumerate(holes or ()):
         if len(h) != 5:
@@ -7722,18 +8106,29 @@ def deck_multiview(spec, *, operating_point, planes=None,
     zmirror = bool(sym and (getattr(sym, "planes", None) or {})
                    .get("z") == "mirror")
     groups = sorted({g for _, g, *_ in recs})
-    cmap = plt.get_cmap("tab10")
-    gcol = {g: cmap(i % 10) for i, g in enumerate(all_groups)}
+    if style is None:
+        gcol = dict(zip(all_groups, categorical_colors(len(all_groups))))
+        gsty = {g: dict(label=g, color=gcol[g], hatch=None, hatch_label=None)
+                for g in all_groups}
+    else:
+        gsty = {}
+        for g in all_groups:
+            st = style(g)
+            miss = sorted({"label", "color", "hatch", "hatch_label"} - set(st or {}))
+            if miss:
+                raise ValueError(f"deck_multiview: style({g!r}) is missing {miss}")
+            gsty[g] = st
     n = len(views)
     fig = plt.figure(figsize=figsize, layout="constrained")
     axes = {}
     if n == 3:
         gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.4],
                               width_ratios=[3, 1])
-        axes["xy"] = fig.add_subplot(gs[0, :])
-        axes["xz"] = fig.add_subplot(gs[1, 0],
-                                     sharex=axes.get("xy"))
-        axes["yz"] = fig.add_subplot(gs[1, 1])
+        v0, v1, v2 = _VIEWS[axial]
+        axes[v0] = fig.add_subplot(gs[0, :])
+        axes[v1] = fig.add_subplot(gs[1, 0],
+                                   sharex=axes.get(v0))
+        axes[v2] = fig.add_subplot(gs[1, 1])
     else:
         for i, v in enumerate(views):
             axes[v] = fig.add_subplot(n, 1, i + 1)
@@ -7761,8 +8156,10 @@ def deck_multiview(spec, *, operating_point, planes=None,
                 style = dict(facecolor="white", edgecolor="0.5",
                              lw=0.4, alpha=1.0)
             else:
-                style = dict(facecolor=gcol[g], edgecolor="0.3",
+                style = dict(facecolor=gsty[g]["color"], edgecolor="0.3",
                              lw=0.4, alpha=0.9)
+                if gsty[g]["hatch"]:
+                    style["hatch"] = gsty[g]["hatch"]
             patches = []
             if kind == "ellipse" and {A, B} == {u_ax, v_ax}:
                 cu, cv, ru, rv = ip          # TRUE cross-section
@@ -7818,12 +8215,20 @@ def deck_multiview(spec, *, operating_point, planes=None,
         ax.autoscale_view()
         ax.margins(0.04)
         lab_z = "z [mm]" + (" (mirror unfolded)" if zmirror else "")
-        ax.set_xlabel({"xy": "x [mm] (axis, horizontal per doctrine)",
-                       "xz": "x [mm] (axis, horizontal per doctrine)",
-                       "yz": "y [mm]"}[v])
-        ax.set_ylabel({"xy": "y [mm]", "xz": lab_z, "yz": lab_z}[v])
-        _t = {"xy": "xy — plan", "xz": "xz — side",
-              "yz": "yz — cross-section"}[v]
+        if axial == "x":
+            ax.set_xlabel({"xy": "x [mm] (axis, horizontal per doctrine)",
+                           "xz": "x [mm] (axis, horizontal per doctrine)",
+                           "yz": "y [mm]"}[v])
+            ax.set_ylabel({"xy": "y [mm]", "xz": lab_z, "yz": lab_z}[v])
+            _t = {"xy": "xy — plan", "xz": "xz — side",
+                  "yz": "yz — cross-section"}[v]
+        else:
+            ax.set_xlabel({"zx": lab_z + " (axis, horizontal per doctrine)",
+                           "zy": lab_z + " (axis, horizontal per doctrine)",
+                           "xy": "x [mm]"}[v])
+            ax.set_ylabel({"zx": "x [mm]", "zy": "y [mm]", "xy": "y [mm]"}[v])
+            _t = {"zx": "zx — plan", "zy": "zy — side",
+                  "xy": "xy — cross-section"}[v]
         if _cut_section:
             _t += " (holes shown at the z = 0 section)"
         ax.set_title(_t, fontsize=9)
@@ -7874,8 +8279,20 @@ def deck_multiview(spec, *, operating_point, planes=None,
                 f"{n_skip} ion(s) had no usable trajectory",
                 xy=(0.01, 0.01), xycoords="axes fraction",
                 fontsize=7, color="0.4")
-    handles = [plt.Line2D([], [], color=gcol[g], lw=4, label=g)
-               for g in groups]
+    from matplotlib.patches import Patch as _Patch
+    handles, _seen = [], set()
+    for g in groups:
+        key = (gsty[g]["label"], gsty[g]["color"])
+        if key not in _seen:
+            _seen.add(key)
+            handles.append(_Patch(facecolor=gsty[g]["color"], edgecolor="0.3",
+                                  label=gsty[g]["label"]))
+    for g in groups:
+        h = gsty[g]["hatch"]
+        if h and ("hatch", h) not in _seen:
+            _seen.add(("hatch", h))
+            handles.append(_Patch(facecolor="white", edgecolor="0.3", hatch=h,
+                                  label=gsty[g]["hatch_label"] or f"hatch {h}"))
     if hole_rows:
         handles.append(plt.Line2D([], [], ls="none", marker="o",
                                   markerfacecolor="white",
@@ -8017,4 +8434,405 @@ def deck_plane_preview(spec, *, planes, operating_point,
     fig.suptitle("\n".join(textwrap.wrap(
         f"deck plane preview — {operating_point}", width=64)),
         fontsize=10)
+    return fig
+
+
+# --------------------------------------------------------------------------
+# Tile map with per-tile labels (mosaic boards).  A tiled board is a layout
+# the reader checks tile by tile (which net, which phase), so each tile
+# carries its label in the picture; colouring alone cannot show 17 nets.
+# --------------------------------------------------------------------------
+def tile_map_figure(polys, *, title, operating_point, xlabel="z (mm)",
+                    ylabel="x (mm)", legend=None, dpi=DEFAULT_DPI,
+                    label_size=7):
+    """Labelled polygon map.  polys = [(points, label, color)] with
+    points = [(z, x), ...] in mm around the boundary, colour any
+    matplotlib colour (the caller decides the colour key and passes it as
+    `legend` = [(label, color)]).  The axial coordinate is horizontal.
+    operating_point REQUIRED (it is the subtitle).  Returns the figure;
+    the caller saves it."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch, Polygon
+    if not polys:
+        raise ValueError("tile_map_figure: no polygons")
+    allp = np.vstack([np.asarray(pts, float) for pts, _, _ in polys])
+    z0, z1 = allp[:, 0].min(), allp[:, 0].max()
+    x0, x1 = allp[:, 1].min(), allp[:, 1].max()
+    span_z, span_x = z1 - z0, x1 - x0
+    width_in = 11.0
+    fig, ax = plt.subplots(figsize=(width_in, max(3.0, width_in * span_x / span_z + 1.4)),
+                           dpi=dpi)
+    for pts, label, color in polys:
+        arr = np.asarray(pts, float)
+        ax.add_patch(Polygon(arr, closed=True, facecolor=color, edgecolor="0.25",
+                             linewidth=0.6, alpha=0.85))
+        if label:
+            c = arr.mean(axis=0)
+            ax.text(c[0], c[1], label, ha="center", va="center",
+                    fontsize=label_size, color="black")
+    ax.set_xlim(z0 - 0.02 * span_z, z1 + 0.02 * span_z)
+    ax.set_ylim(x0 - 0.02 * span_x, x1 + 0.02 * span_x)
+    ax.set_aspect("equal")
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    import textwrap
+    ax.set_title(title + "\n" + "\n".join(textwrap.wrap(operating_point, 130)), fontsize=9)
+    if legend:
+        # figure-level legend in a reserved bottom band, so it is never
+        # clipped whatever the panel's aspect ratio
+        fig.legend(handles=[Patch(facecolor=c, edgecolor="0.25", label=lab)
+                            for lab, c in legend],
+                   loc="lower center", ncol=min(len(legend), 5), fontsize=8,
+                   frameon=False)
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    else:
+        fig.tight_layout()
+    return fig
+
+
+def net_raster_figure(ids, *, px_mm, names, colors, title, operating_point,
+                      labels=None, legend=None, x0_mm=0.0, z0_mm=0.0, lines=None,
+                      dpi=DEFAULT_DPI):
+    """Pixel net map of one board: ids[x, z] (0 = bare), names[id - 1],
+    colors[name].  Drawn with z horizontal, x vertical, one colour per
+    net and an optional text label per connected island (labels = a
+    function name -> short label). x0_mm is the x of the first pixel's
+    low edge (0 = x from the board edge; minus half the width draws x
+    from the board centre line), z0_mm the z of the first pixel's low
+    edge (for a cropped window). lines: None or a list of (z_pts, x_pts,
+    label, style) drawn over the map (style a matplotlib line style; black)
+    and listed in the legend.  operating_point REQUIRED.  Returns the
+    figure; the caller saves it."""
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+    from scipy import ndimage
+    ids = np.asarray(ids)
+    nx, nz = ids.shape
+    palette = ["white"] + [colors[nm] for nm in names]
+    cmap = ListedColormap(palette)
+    width_in = 11.0
+    fig, ax = plt.subplots(figsize=(width_in, max(3.0, width_in * nx / nz + 1.4)), dpi=dpi)
+    ax.imshow(ids, origin="lower", cmap=cmap, vmin=-0.5, vmax=len(names) + 0.5,
+              extent=(z0_mm, z0_mm + nz * px_mm, x0_mm, x0_mm + nx * px_mm),
+              interpolation="nearest",
+              aspect="equal")
+    if labels is not None:
+        for i, nm in enumerate(names):
+            lab, n = ndimage.label(ids == i + 1)
+            for j in range(1, n + 1):
+                xs, zs = np.nonzero(lab == j)
+                if len(xs) * px_mm * px_mm < 0.3:
+                    continue
+                ax.text(z0_mm + (zs.mean() + 0.5) * px_mm, x0_mm + (xs.mean() + 0.5) * px_mm,
+                        labels(nm), ha="center", va="center", fontsize=5, color="black")
+    ax.set_xlabel("z (mm)")
+    ax.set_ylabel("x (mm)")
+    import textwrap
+    ax.set_title(title + "\n" + "\n".join(textwrap.wrap(operating_point, 130)), fontsize=9)
+    present = {int(v) for v in np.unique(ids) if v > 0}
+    if legend is None:
+        seen = {}
+        for i, nm in enumerate(names):
+            if (i + 1) in present:
+                seen.setdefault(nm.split("_tw")[0], colors[nm])
+        legend = list(seen.items())
+    handles = [Patch(facecolor=c, edgecolor="0.25", label=k) for k, c in legend]
+    from matplotlib.lines import Line2D
+    for zp, xp, lab, style in ([] if lines is None else lines):
+        ax.plot(zp, xp, color="black", lw=1.0, ls=style)
+        handles.append(Line2D([0], [0], color="black", lw=1.0, ls=style, label=lab))
+    ax.set_xlim(z0_mm, z0_mm + nz * px_mm)
+    ax.set_ylim(x0_mm, x0_mm + nx * px_mm)
+    fig.legend(handles=handles, loc="lower center",
+               ncol=min(len(handles), 5 if lines is None else 4), fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    return fig
+
+
+def net_polygons_figure(polys, *, colors, title, operating_point, labels=None, legend=None,
+                        windows=(), overlay=(), overlay_label=None, extent=None,
+                        axis_labels=("z (mm)", "x (mm)"), vertical_down=False,
+                        paths=(), path_legend=(), dpi=DEFAULT_DPI):
+    """Vector net map of one board: polys = [(name, P)] with P an (m, 2)
+    array of (x, z) outline vertices in mm, filled in colors[name] with a
+    thin dark edge, z horizontal and x vertical at equal scale (the
+    orientation of net_raster_figure, so the two compare directly).
+    labels: None or name -> short text placed at each outline's vertex
+    mean (outlines under 0.3 mm2 are left unlabelled). windows: zoom
+    panels [(panel_title, (z0, z1, x0, x1))] drawn under the full board.
+    overlay: [(name, P)] outlines drawn as thin black dashed lines over
+    the fill in every panel (for example the pixel copper the polygons
+    replace), listed in the legend as overlay_label. extent (z0, z1, x0,
+    x1) of the full-board panel; default the outlines' box. legend: [(text,
+    color)]; default one entry per name. axis_labels (horizontal, vertical):
+    the names of the second and first outline coordinates; vertical_down
+    True draws the vertical axis increasing downward (KiCad's sheet Y).
+    paths: open or closed polylines drawn over everything in every panel,
+    [(P, style)] with P (k, 2) in the outlines' coordinates and style a
+    dict of matplotlib line keywords (color, lw, ls, marker, ...);
+    path_legend: [(text, style)] legend entries for them.
+    operating_point REQUIRED.
+    Returns the figure; the caller saves it."""
+    import textwrap
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch, Polygon
+    if not operating_point:
+        raise ValueError("net_polygons_figure needs an operating_point")
+    if not polys:
+        raise ValueError("net_polygons_figure: no outlines to draw")
+    allp = np.concatenate([np.asarray(p, float) for _, p in polys])
+    if extent is None:
+        extent = (allp[:, 1].min(), allp[:, 1].max(), allp[:, 0].min(), allp[:, 0].max())
+    panels = [("full board", tuple(extent))] + list(windows)
+    width_in = 11.0
+    heights = [width_in * (e[3] - e[2]) / (e[1] - e[0]) for _, e in panels[:1]]
+    nwin = len(panels) - 1
+    win_h = 0.0
+    if nwin:
+        win_w = width_in / nwin
+        win_h = max(win_w * (e[3] - e[2]) / (e[1] - e[0]) for _, e in panels[1:])
+    fig = plt.figure(figsize=(width_in, heights[0] + win_h + 2.4), dpi=dpi)
+    gs = fig.add_gridspec(2 if nwin else 1, max(nwin, 1),
+                          height_ratios=[heights[0], win_h] if nwin else [1])
+    axes = [fig.add_subplot(gs[0, :])] + [fig.add_subplot(gs[1, k]) for k in range(nwin)]
+    for ax, (ptitle, (z0, z1, x0, x1)) in zip(axes, panels):
+        for nm, p in polys:
+            p = np.asarray(p, float)
+            ax.add_patch(Polygon(p[:, ::-1], closed=True, facecolor=colors[nm],
+                                 edgecolor="0.2", lw=0.3))
+        for nm, p in overlay:
+            p = np.asarray(p, float)
+            q = np.vstack([p, p[:1]])
+            ax.plot(q[:, 1], q[:, 0], color="black", lw=0.5, ls=(0, (2, 1.5)))
+        for P_, sty in paths:
+            P_ = np.asarray(P_, float)
+            ax.plot(P_[:, 1], P_[:, 0], **sty)
+        if labels is not None and ax is axes[0]:
+            for nm, p in polys:
+                p = np.asarray(p, float)
+                area = 0.5 * abs(np.sum(p[:, 0] * np.roll(p[:, 1], -1)
+                                        - np.roll(p[:, 0], -1) * p[:, 1]))
+                if area < 0.3:
+                    continue
+                c = p.mean(axis=0)
+                ax.text(c[1], c[0], labels(nm), ha="center", va="center", fontsize=5)
+        ax.set_xlim(z0, z1)
+        ax.set_ylim((x1, x0) if vertical_down else (x0, x1))
+        ax.set_aspect("equal")
+        ax.set_xlabel(axis_labels[0])
+        ax.set_ylabel(axis_labels[1])
+        if ax is not axes[0]:
+            ax.set_title(ptitle, fontsize=8)
+            axes[0].add_patch(plt.Rectangle((z0, x0), z1 - z0, x1 - x0, fill=False,
+                                            edgecolor="black", lw=0.8))
+    axes[0].set_title(title + "\n" + "\n".join(textwrap.wrap(operating_point, 130)), fontsize=9)
+    if legend is None:
+        legend = [(nm, colors[nm]) for nm in dict.fromkeys(nm for nm, _ in polys)]
+    handles = [Patch(facecolor=c, edgecolor="0.25", label=k) for k, c in legend]
+    if overlay:
+        handles.append(Line2D([0], [0], color="black", lw=0.5, ls=(0, (2, 1.5)),
+                              label=overlay_label or "overlay"))
+    for text, sty in path_legend:
+        handles.append(Line2D([0], [0], label=text, **sty))
+    fig.legend(handles=handles, loc="lower center", ncol=min(len(handles), 6), fontsize=8,
+               frameon=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    return fig
+
+
+def plane_map_panels_figure(panels, *, title, operating_point, cbar_label,
+                            n_contours=12, vmax=None, vmin=None, cmap="viridis", ncols=None,
+                            lines=None, dpi=DEFAULT_DPI):
+    """Side-by-side maps of a scalar on principal planes (e.g. the
+    pseudopotential of several candidate fields on the same plane, or
+    one field on its xz / yz / xy planes).
+
+    panels = [(h, v, F, panel_title, hlabel, vlabel)] with h, v the 1-D
+    node coordinates (mm) along the horizontal and vertical axes and F of
+    shape (len(h), len(v)); NaN marks electrode nodes (drawn grey). The
+    caller puts the axial coordinate on h for any plane that contains it.
+    Scaling is isotropic. vmax clips the shared colour scale (None = the
+    largest finite value), vmin the bottom (None = the smallest); a
+    clipped scale is stated in the colorbar label so the reader knows the
+    end colours mean "at least" / "at most". cmap names a matplotlib
+    colormap (a diverging one with vmin = -vmax for signed fields).
+    ncols lays the panels on a grid (None = one row). lines (None = no
+    overlay) draws curves on the panels: one entry per panel, each a list
+    of (h_pts, v_pts, label) in the panel's coordinates, drawn as black
+    dashed lines (e.g. a centre path); the labels of the first panel go in
+    its legend. Returns the Figure; the caller saves. operating_point
+    REQUIRED."""
+    _mpl_headless_if_needed()
+    import matplotlib.pyplot as plt
+    import textwrap
+    if not panels:
+        raise VizError("plane_map_panels_figure: no panels")
+    finite = [np.asarray(p[2], float)[np.isfinite(p[2])] for p in panels]
+    if any(f.size == 0 for f in finite):
+        raise VizError("plane_map_panels_figure: a panel has no finite values")
+    top = float(max(f.max() for f in finite)) if vmax is None else float(vmax)
+    bot = float(min(f.min() for f in finite)) if vmin is None else float(vmin)
+    if not top > bot:
+        raise VizError(f"plane_map_panels_figure: empty color range {bot} to {top}")
+    for h, v, F, lab, _, _ in panels:
+        if np.shape(F) != (len(h), len(v)):
+            raise VizError(f"plane_map_panels_figure: panel {lab!r} F {np.shape(F)} does not match "
+                           f"({len(h)}, {len(v)})")
+    n = len(panels)
+    nc = n if ncols is None else int(ncols)
+    if nc < 1:
+        raise VizError(f"plane_map_panels_figure: ncols {ncols} must be >= 1")
+    nr = -(-n // nc)
+    spans = [(float(np.ptp(p[0])), float(np.ptp(p[1]))) for p in panels]
+    w_in = 4.2 * nc
+    panel_w = 0.75 * w_in / nc             # the colorbar takes the rest of the width
+    h_in = max(2.6, nr * (panel_w * max(s[1] / s[0] for s in spans) + 1.0) + 1.3)
+    fig, axes = plt.subplots(nr, nc, figsize=(w_in, h_in), dpi=dpi, squeeze=False)
+    for ax in axes.ravel()[n:]:
+        ax.set_visible(False)              # unused grid cells (n not a multiple of ncols)
+    cmap = plt.get_cmap(cmap).copy()
+    cmap.set_bad("#bbbbbb")
+    im = None
+    if lines is not None and len(lines) != n:
+        raise VizError(f"plane_map_panels_figure: lines has {len(lines)} entries for {n} panels")
+    for k, (ax, (h, v, F, lab, hl, vl)) in enumerate(zip(axes.ravel(), panels)):
+        Fm = np.ma.masked_invalid(np.asarray(F, float).T)
+        im = ax.pcolormesh(h, v, Fm, cmap=cmap, vmin=bot, vmax=top, shading="nearest")
+        ax.contour(h, v, np.clip(Fm, bot, top), levels=np.linspace(bot, top, n_contours + 2)[1:-1],
+                   colors="white", linewidths=0.4, alpha=0.7)
+        for hp, vp, llab in ([] if lines is None else lines[k]):
+            ax.plot(hp, vp, color="black", lw=0.9, ls="--", label=llab)
+        if lines is not None and k == 0 and lines[0]:
+            ax.legend(fontsize=7, loc="upper left")
+        ax.set_aspect("equal")
+        ax.set_title(lab, fontsize=9)
+        ax.set_xlabel(hl)
+        ax.set_ylabel(vl)
+    fig.subplots_adjust(wspace=0.45, hspace=0.45)   # keep labels clear of neighbouring ticks
+    lo = float(min(f.min() for f in finite))
+    hi = float(max(f.max() for f in finite))
+    clip = ([f"below at {bot:.3g}"] if bot > lo else []) + ([f"above at {top:.3g}"] if top < hi else [])
+    lab = cbar_label + (f" (scale clipped {', '.join(clip)})" if clip else "")
+    fig.colorbar(im, ax=axes.ravel()[:n].tolist(), shrink=0.8, label=lab)
+    wrap = max(60, int(13 * w_in))          # characters per subtitle line at fontsize 9
+    fig.suptitle(title + "\n" + "\n".join(textwrap.wrap(operating_point, wrap)), fontsize=9)
+    return fig
+
+
+# a section panel wider than this (width / height of its extent) takes a
+# row of its own in label_sections_figure; narrower panels share one row
+WIDE_PANEL_ASPECT = 2.5
+
+
+def label_sections_figure(panels, *, title, operating_point, metal,
+                          outlines, legend, width_in=9.0, outline_width=1.2,
+                          dash_pt=4.0, dpi=DEFAULT_DPI):
+    """Static picture of a deck's electrode labels on its section views,
+    as the viewport draws them: the metal cells filled in one color and
+    each electrode's outline along the exact cell staircase in its drive
+    color. Route-agnostic: it draws label cells (view_scene.section_cells
+    of a solved or a preview label grid) and never reads a deck, so what it
+    shows is the label array the solver receives.
+
+    panels = [dict(title, h_label, v_label, cells)] with cells a
+    view_scene.section_cells result (labels (nb, na), extent_mm, runs,
+    run_offsets, run_label); the caller passes the views in the deck's
+    view-table order (axial coordinate horizontal) and every view a 3-D
+    deck needs (two or more). metal: the fill color; outlines: {label:
+    [color, ...]} for every label that has a run (a label left out is
+    refused): one color draws a solid outline, two or more alternate
+    along it in dashes of dash_pt points, as the viewport alternates an
+    electrode's groups; legend: [(text, color)] drawn as outline swatches
+    in a band at the bottom. Panels keep their order: a panel wider than
+    WIDE_PANEL_ASPECT takes a row of its own, and consecutive narrower
+    panels share one. Returns the figure; the caller saves.
+    operating_point REQUIRED (it is the subtitle)."""
+    _mpl_headless_if_needed()
+    import textwrap
+
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import ListedColormap
+    from matplotlib.lines import Line2D
+    if not panels:
+        raise VizError("label_sections_figure: no panels")
+    if not operating_point:
+        raise VizError("label_sections_figure: operating_point is required")
+    spans = []
+    for p in panels:
+        e = p["cells"]["extent_mm"]
+        w, h = float(e[1] - e[0]), float(e[3] - e[2])
+        if not (w > 0 and h > 0):
+            raise VizError(f"label_sections_figure: panel {p['title']!r} has "
+                           f"an empty extent {e}")
+        spans.append(w / h)
+    rows = []
+    for i, a in enumerate(spans):
+        if a > WIDE_PANEL_ASPECT or not rows or \
+                spans[rows[-1][-1]] > WIDE_PANEL_ASPECT:
+            rows.append([i])
+        else:
+            rows[-1].append(i)
+    usable = 0.84 * width_in
+    label_in = 0.85                 # a panel's title, tick and axis labels
+
+    def row_height(row):
+        per = (usable - 0.6 * (len(row) - 1)) / len(row)
+        cap = 5.5 if len(row) == 1 else 3.6   # inches; a lone tall panel
+        return min(cap, max(0.9, max(per / spans[i] for i in row)))
+    heights = [row_height(r) for r in rows]
+    n_cols = max(len(r) for r in rows)
+    wrap = max(60, int(13 * width_in))
+    head = [title] + textwrap.wrap(operating_point, wrap)
+    top_in, bottom_in = 0.35 + 0.19 * len(head), (0.75 if legend else 0.5)
+    fig_h = sum(heights) + label_in * (len(rows) - 1) + top_in + bottom_in
+    fig = plt.figure(figsize=(width_in, fig_h), dpi=dpi)
+    grid = fig.add_gridspec(len(rows), n_cols, height_ratios=heights,
+                            hspace=label_in / (sum(heights) / len(rows)),
+                            wspace=0.3, top=1 - top_in / fig_h,
+                            bottom=bottom_in / fig_h, left=0.08, right=0.97)
+    fill = ListedColormap([(0.0, 0.0, 0.0, 0.0), metal])   # vacuum: clear
+    for r, row in enumerate(rows):
+        for c, i in enumerate(row):
+            p = panels[i]
+            cells = p["cells"]
+            ax = fig.add_subplot(grid[r, :] if len(row) == 1 and n_cols > 1
+                                 else grid[r, c])
+            lab = np.asarray(cells["labels"])
+            e = [float(v) for v in cells["extent_mm"]]
+            ax.imshow((lab > 0).astype(float), origin="lower", cmap=fill,
+                      vmin=0, vmax=1, extent=e, interpolation="nearest",
+                      aspect="equal")
+            runs = np.asarray(cells["runs"], float)
+            offs = np.asarray(cells["run_offsets"], int)
+            rlab = np.asarray(cells["run_label"], int)
+            missing = sorted({int(v) for v in rlab} - set(outlines))
+            if missing:
+                raise VizError(f"label_sections_figure: no outline color for "
+                               f"label(s) {missing}")
+            for k in range(len(rlab)):
+                cols = outlines[int(rlab[k])]
+                cols = [cols] if isinstance(cols, str) else list(cols)
+                seg = runs[offs[k]:offs[k + 1]]
+                n = len(cols)
+                for j, col in enumerate(cols):
+                    style = ("solid" if n == 1 else
+                             (j * dash_pt, (dash_pt, (n - 1) * dash_pt)))
+                    ax.add_collection(LineCollection(
+                        [seg], colors=[col], linewidths=outline_width,
+                        linestyles=[style]))
+            ax.set_xlim(e[0], e[1])
+            ax.set_ylim(e[2], e[3])
+            ax.set_title(p["title"], fontsize=9)
+            ax.set_xlabel(p["h_label"], fontsize=8)
+            ax.set_ylabel(p["v_label"], fontsize=8)
+            ax.tick_params(labelsize=7)
+    if legend:
+        handles = [Line2D([0], [0], color=c, lw=2.5, label=t)
+                   for t, c in legend]
+        fig.legend(handles=handles, loc="lower center",
+                   ncol=min(len(handles), 4), fontsize=8, frameon=False)
+    fig.suptitle("\n".join(head), fontsize=9, y=1 - 0.08 / fig_h)
     return fig

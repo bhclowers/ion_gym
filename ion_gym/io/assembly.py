@@ -136,7 +136,8 @@ class AssemblySpec:
             raise ValueError(
                 f"not an assembly spec (kind={d.get('kind')!r}); load a "
                 f"single-FA spec with SimSpec.from_dict instead")
-        check_schema_version(d, "AssemblySpec")
+        # its own schema is still version 1 (it carries no stations)
+        check_schema_version(d, "AssemblySpec", reads=(1,))
         # Every key listed here is READ below. width_mm / height_mm were
         # listed and never read (the flatten derives the axial span from
         # the shapes and the other span from other_extent_mm), so a

@@ -15,8 +15,8 @@ classifiers = [
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
 ]
 requires-python = ">=3.11"
-# Runtime dependencies mirror requirements.txt. Core is always needed; the
-# interactive app + STL/CAD path pull the rest. Kept unpinned here on purpose
+# Runtime dependencies. Core is always needed; the extras below pull the
+# rest. Kept unpinned here on purpose
 # (the toolkit is developed against a conda env, Q2_2026) — pinning belongs in
 # a lockfile, not the package metadata.
 dependencies = [
@@ -24,30 +24,27 @@ dependencies = [
     "numpy>=2",
     "scipy",
     "numba",
-    "panel",
-    # draggable split between the dashboard's control and plot panes
-    "panel-splitjs",
+    # trajectory tables and the run CSV export (io.field_io,
+    # io.records, io.deck_params)
+    "pandas",
     "plotly",
-    "bokeh",
     "trimesh",
     "manifold3d",
     "psutil",
-    # metal outlines in the dashboard's geometry preview and the editor's
-    # contours (viz_core.mask_outline_mm, edit.contours)
+    # metal outlines traced from the solver's masks (viz_core.mask_outline_mm)
     "contourpy",
     # static figures (viz_core.render_mpl and the figure modules), used by
-    # the notebooks, reports and panel banks
+    # the notebooks, reports and view.capture
     "matplotlib",
 ]
 
 # The dependency list lives only here: requirements.txt is the one line
-# `-e .[all]`, so the two install routes are the same environment by
+# `-e .[all,web]`, so the two install routes are the same environment by
 # construction (tests/test_package_metadata.py holds that).
 [project.optional-dependencies]
-editor = ["contourpy"]
 # jupyterlab: a server to open the notebooks with; without it the extra
 # installed what the notebooks import but nothing to run them in.
-notebooks = ["cma", "nbformat", "jupyter_bokeh", "jupyterlab"]
+notebooks = ["cma", "nbformat", "jupyterlab"]
 # The gate suite. pytest is not only the fast-suite runner: one SHIPPED
 # script gate (test_staged_flight) imports it for its `slow` marker, so
 # `run_gates.py` fails with an ImportError on an install that lacks it --
@@ -68,7 +65,17 @@ export = ["kaleido>=1"]
 # solve or flight path needs.
 # kiutils: pure-Python KiCad file writer for flatapole_kicad (tiny).
 cad = ["cadquery", "jupytercad-core", "kiutils"]
-all = ["contourpy", "cma", "nbformat", "jupyter_bokeh", "jupyterlab",
+# The MCP server (`ion-gym mcp`, ion_gym.mcp): the official MCP Python SDK,
+# 2.x (its constructor-registered low-level server). Imported only inside
+# ion_gym.mcp.server's functions. Kept out of `all`: it brings a web stack
+# (starlette, uvicorn, httpx) that no solve or flight needs.
+mcp = ["mcp>=2.3"]
+# The web client's server (`ion-gym ui`, ion_gym.web): starlette for the
+# routes, uvicorn to serve them, python-multipart for deck uploads (starlette
+# reads forms through it; ion_gym never imports it). Imported only inside
+# ion_gym.web's functions. Kept out of `all` for now, as mcp is.
+web = ["starlette>=1.10", "uvicorn>=0.54", "python-multipart>=0.0.34"]
+all =["cma", "nbformat", "jupyterlab",
        "pytest", "networkx", "kaleido>=1"]
 
 [tool.setuptools]
@@ -84,12 +91,14 @@ all = ["contourpy", "cma", "nbformat", "jupyter_bokeh", "jupyterlab",
 packages = [
     "ion_gym",
     "ion_gym.cad",
-    "ion_gym.edit",
+    "ion_gym.engine",
+    "ion_gym.engine.commands",
     "ion_gym.io",
+    "ion_gym.mcp",
     "ion_gym.physics",
     "ion_gym.projects",
-    "ion_gym.ui",
     "ion_gym.viz",
+    "ion_gym.web",
     "ion_gym.examples",
 ]
 
@@ -101,9 +110,16 @@ packages = [
 # (build_planar / tracer3d read them from their own module dir). They MUST
 # ship inside the package, or the collision path raises FileNotFoundError.
 "ion_gym.physics" = ["*.dat", "ccs_fit_n2_z1.json"]
-# The vendored three.js the 3-D viewer loads offline, with its LICENSE and
-# manifest; without it the viewer falls back to a CDN.
-"ion_gym.edit" = ["vendor/three/**/*"]
+# The theme tokens every renderer reads (ion_gym.viz.theme), the theme
+# files (one per whole theme, ion_gym.viz.theme_registry), the color-map
+# files (one per color map or palette, ion_gym.viz.colormap_registry), the
+# license texts of the color schemes they hold, and the source files (with
+# their projects' licenses) of the imported themes and maps.
+"ion_gym.viz" = ["theme_tokens.json", "themes/*.json", "colormaps/*.json",
+                 "COLOR_SCHEME_LICENSES.txt", "sources/*/*"]
+# The built web client `ion-gym ui` serves (built from web_client/ and
+# committed at each milestone, so an install needs no Node).
+"ion_gym.web" = ["static/**/*"]
 # Example decks, their STL meshes, and the folder READMEs.
 "ion_gym.examples" = ["**/*.json", "**/*.stl", "**/*.STL", "**/*.md"]
 

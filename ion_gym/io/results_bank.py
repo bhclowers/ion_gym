@@ -91,12 +91,17 @@ def bank_run(path, *, meta, arrays, overwrite=False, spec=None):
     payload = {_META_KEY: np.array(meta_json)}
     for name, arr in arrays.items():
         payload[name] = np.asarray(arr)
-    tmp = p + ".tmp"
-    # write-then-rename so a reader never sees a partial bank; a failed
-    # write REMOVES its temp file and re-raises (it was left behind)
+    # write-then-rename so a reader never sees a partial bank, through a
+    # temporary file of this write's own (a fixed '<bank>.tmp' was shared
+    # by two writers of one bank); a failed write REMOVES its temp file
+    # and re-raises (it was left behind)
+    from ion_gym.io.sim_spec import create_temp_beside
+    fd, tmp = create_temp_beside(p)
     try:
-        with open(tmp, "wb") as fh:
+        with os.fdopen(fd, "wb") as fh:
             np.savez_compressed(fh, **payload)
+            fh.flush()
+            os.fsync(fh.fileno())
         os.replace(tmp, p)
     except BaseException:
         if os.path.exists(tmp):

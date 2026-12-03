@@ -1,0 +1,13 @@
+{
+ "id": "purple_orange",
+ "label": "Purple–orange",
+ "kind": "diverging",
+ "menus": {"signed": {"order": 2}},
+ "source": {"name": "PuOr", "author": "Cynthia Brewer, Mark Harrower, and The Pennsylvania State University", "license": "Apache License 2.0", "library": "colorbrewer"},
+ "blurb": "PuOr; dark-neutral in dark",
+ "versions": {
+  "light": {"cmap": "PuOr_r"},
+  "dark": {"stops": ["#c190f6", "#a983d2", "#9176af", "#79688d", "#635b6d", "#4d4d4d",
+                     "#6d5a50", "#8e6751", "#af7351", "#d2804f", "#f58b4b"]}
+ }
+}

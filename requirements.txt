@@ -1,8 +1,10 @@
-# ion_gym, installed from this checkout with the `all` extra: the same
-# environment as `pip install -e ".[all]"`. Run from the repository root
-# (pip resolves `.` against the current directory).
+# ion_gym, installed from this checkout with the `all` and `web` extras:
+# the toolkit, the web client's server, the notebooks and the test tools.
+# The same environment as `pip install -e ".[all,web]"` (both routes are
+# in docs/ADVANCED_SETUP.md; the README uses this file). Run from the
+# repository root (pip resolves `.` against the current directory).
 #
 # The dependency list lives ONLY in pyproject.toml. This file used to
 # repeat it, installed everything except ion_gym itself (no `ion-gym`
 # command afterwards), and could drift from pyproject.
--e .[all]
+-e .[all,web]

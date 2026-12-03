@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
- "name": "Kingdon trap (2-D cylindrical, compact)",
- "notes": "Kingdon trap: a charged inner rod (-2300 V) on the axis of a grounded can, r-z symmetric. The radial field is logarithmic - no radial minimum - so nothing is trapped by the field alone: ions are held by ANGULAR MOMENTUM, orbiting the rod (launch direction has a tangential component). Compact geometry: the earlier example scaled by 0.65 radially and 0.76 axially (rod r 5.2 mm, can inner r 13.0 mm, length 82.0 mm; the r-scaling preserves ln(b/a), so the original voltage and launch energy still balance). Orbits verified: r stays within 8.4-10.1 mm for the full 400 us flight.",
+ "name": "Kingdon Trap",
+ "notes": "Kingdon trap: a charged rod on the axis of a grounded can, solved in r-z.\nKingdon trap: a charged inner rod (-2300 V) on the axis of a grounded can, r-z symmetric. The radial field is logarithmic - no radial minimum - so nothing is trapped by the field alone: ions are held by ANGULAR MOMENTUM, orbiting the rod (launch direction has a tangential component). Compact geometry: the earlier example scaled by 0.65 radially and 0.76 axially (rod r 5.2 mm, can inner r 13.0 mm, length 82.0 mm; the r-scaling preserves ln(b/a), so the original voltage and launch energy still balance). Orbits verified: r stays within 8.4-10.1 mm for the full 400 us flight.\nDescriptive name: Kingdon trap (2-D cylindrical, compact)",
  "geometry": {
   "width_mm": 82.0,
   "height_mm": 13.7,
@@ -31,11 +31,9 @@
     "stl": null,
     "is_grid": false,
     "dc": -2300.0,
-    "rf_group": null,
     "dc_group": null,
     "dc_index": null,
     "dc_weight": null,
-    "rf_phase_deg": 0.0,
     "color": [
      200,
      60,
@@ -57,11 +55,9 @@
     "stl": null,
     "is_grid": false,
     "dc": 0.0,
-    "rf_group": null,
     "dc_group": null,
     "dc_index": null,
     "dc_weight": null,
-    "rf_phase_deg": 0.0,
     "color": [
      200,
      60,
@@ -83,11 +79,9 @@
     "stl": null,
     "is_grid": false,
     "dc": 0.0,
-    "rf_group": null,
     "dc_group": null,
     "dc_index": null,
     "dc_weight": null,
-    "rf_phase_deg": 0.0,
     "color": [
      200,
      60,
@@ -109,11 +103,9 @@
     "stl": null,
     "is_grid": false,
     "dc": 0.0,
-    "rf_group": null,
     "dc_group": null,
     "dc_index": null,
     "dc_weight": null,
-    "rf_phase_deg": 0.0,
     "color": [
      200,
      60,
@@ -204,6 +196,5 @@
  },
  "builder": "",
  "import_path": "",
- "scene": null,
- "_display_name": "Kingdon Trap (r-z)"
+ "scene": null
 }

@@ -27,7 +27,8 @@ import numpy as np
 
 from ion_gym.io.sim_spec import SimSpec, BASE_CHANNELS, OPTIONAL_CHANNELS
 from ion_gym.physics.sim_build import generate_births
-from ion_gym.physics.collision3d import KG_AMU, E_CHG
+from ion_gym.physics.kinematics import ke_ev
+from ion_gym.physics.symmetry import mirror_unfold
 from ion_gym.physics.tracer3d import fly3d
 from ion_gym.physics.raster2d import BirthInMetal
 # THE basis excitation (one definition, build_planar): solved at V_BASIS,
@@ -60,13 +61,19 @@ class Stl3DModel:
     PLANES = ('xy', 'xz', 'yz')
     # What potential_image() returns with NO argument: the DC mid-z slice
     # (sin(None) -> 0). The drive peak is rf_phase=pi/2. Declared, never
-    # sniffed -- viz_core.peak_potential_image.
+    # sniffed.
     POTENTIAL_IMAGE_DEFAULT = "dc"
 
     def __init__(self, A, B, ele, h_mm, rf_V, om_rad_us, off_mm,
-                 anchor_mm=(0.0, 0.0)):
+                 anchor_mm=(0.0, 0.0), open_faces=False):
         self.A, self.B, self.ele = A, B, ele
         self.h_mm = h_mm
+        # True when A and B were solved with the 3-D solvers' open outer
+        # faces (even reflection at free face nodes): the displayed field
+        # then follows the flight's edge rule (tracer3d.build_field_aware_3d)
+        # -- normal component 0 at a free face node, one-sided at a fixed
+        # one. False (a closed-form field cut at the box) keeps one-sided.
+        self.open_faces = bool(open_faces)
         self.rf_V, self.om_rad_us = rf_V, om_rad_us
         self.off_mm = np.asarray(off_mm, float)   # build-frame offset
         # SIGNED FRAME: the deck's declared
@@ -90,15 +97,17 @@ class Stl3DModel:
 
     @property
     def extent(self):
+        """The node span along each axis, in mm: n nodes span n-1 cells."""
         nx, ny, nz = self.A.shape
-        return (nx * self.h_mm, ny * self.h_mm, nz * self.h_mm)
+        return ((nx - 1) * self.h_mm, (ny - 1) * self.h_mm,
+                (nz - 1) * self.h_mm)
 
     def _mid(self):
         return self.A.shape[2] // 2
 
     def has_drive(self):
         """True if this model carries any time-dependent drive. Declared
-        by the model, read by pe_view.model_has_rf -- never sniffed.
+        by the model -- never sniffed.
         The authority is `chan_groups`, the channel-aligned
         group list build_stl3d_run attaches: every flown drive channel
         appears there, so it subsumes the display pair's rf_V (a nonzero
@@ -134,7 +143,24 @@ class Stl3DModel:
         k = self._mid()
         phi = self.A[:, :, k] + self.rf_V * self.B[:, :, k]   # RF peak
         gx, gy = np.gradient(phi, self.h_mm)
+        self._open_face_rule((gx, gy), self.ele[:, :, k])
         return np.hypot(gx, gy)
+
+    def _open_face_rule(self, grads, ele_face):
+        """On a solved-with-open-faces model, zero each in-plane derivative
+        NORMAL to the grid face at the face's free nodes, in place: the
+        solver's even reflection makes it exactly 0 there. Fixed nodes keep
+        np.gradient's one-sided difference. grads[i] differentiates along
+        axis i of the 2-D face array."""
+        if not self.open_faces:
+            return
+        fixed = np.asarray(ele_face).astype(bool)
+        for axis, g in enumerate(grads):
+            for edge in (0, -1):
+                idx = [slice(None), slice(None)]
+                idx[axis] = edge
+                idx = tuple(idx)
+                g[idx][~fixed[idx]] = 0.0
 
     def _plane_slice(self, plane, index=None):
         """(normal-axis, node index) for a principal plane. ONE rule, shared
@@ -185,14 +211,20 @@ class Stl3DModel:
         sl = [slice(None)] * 3
         sl[ax] = k
         face = phi[tuple(sl)]
+        ele_face = self.ele[tuple(sl)]
         ga, gb = np.gradient(face, h)
+        self._open_face_rule((ga, gb), ele_face)
         # normal derivative from a 3-node slab (2 at a domain edge, where
-        # np.gradient falls back to a one-sided difference — correct there)
+        # np.gradient falls back to a one-sided difference)
         k0, k1 = max(0, k - 1), min(n_norm, k + 2)
         sl[ax] = slice(k0, k1)
         slab = phi[tuple(sl)]
         gn = np.gradient(slab, h, axis=ax)[
             (slice(None),) * ax + (min(k - k0, slab.shape[ax] - 1),)]
+        if self.open_faces and k in (0, n_norm - 1):
+            # the slice IS a grid face: its normal field follows the same
+            # edge rule (0 at free nodes, one-sided at fixed ones)
+            gn = np.where(np.asarray(ele_face).astype(bool), gn, 0.0)
         emag = np.sqrt(ga ** 2 + gb ** 2 + gn ** 2)
         _moff = self.world_off_mm
         coords = [np.arange(n) * h + _moff[i]
@@ -209,13 +241,14 @@ class Stl3DModel:
 
         Per channel, by its resolved pe_mode (same reduction as the
         planar and r-z models):
-          'pseudo' sin    : Dehmelt from the pack's OWN E stacks (the
+          'pseudo'        : Dehmelt from the pack's OWN E stacks (the
                             fields the tracer flies, so field_method is
-                            honoured here too), quadrature-composed per
-                            frequency: |E0|^2 = |Es|^2 + |Ec|^2 with
-                            Es/Ec the amp*cos/sin(phase)-weighted sums.
-          'pseudo' square : digital-trap harmonic factor pi^2/6, per
-                            channel.
+                            honoured here too), by the one coherent rule
+                            of physics.pseudopotential: same-frequency sin
+                            groups quadrature-compose (|E0|^2 = |Es|^2 +
+                            |Ec|^2), same-frequency squares fold in- and
+                            anti-phase with the harmonic factor pi^2/6,
+                            tables are refused.
           'instant'       : the REAL potential amp*base(t_us)*phi_k --
                             the slow travelling wave the ions surf, at
                             LAB time t_us. This is the time knob: step
@@ -223,7 +256,8 @@ class Stl3DModel:
         A channel's offset_v is a static shift and is ALWAYS included
         (charge * off * phi_k), matching the 2-D routes where it folds
         into A. Pseudo terms need the ion (mass and charge); with mz=None the surface is
-        the mass-independent part (static + offsets + instant drives).
+        the mass-independent part (static + offsets + instant drives),
+        which dc_surface returns on every route.
 
         SUPERSEDED here: the single representative RF pair (rf_V * B)
         this method used to reduce -- it dropped every square/table
@@ -235,7 +269,6 @@ class Stl3DModel:
         and ele is the electrode LABEL array on that plane (0 = vacuum), so a
         caller can either mask the metal or drape over it.
         """
-        from ion_gym.physics.collision3d import KG_AMU, E_CHG
         nx, ny, nz = self.A.shape
         ax, k = self._plane_slice(plane, index)
         sl = [slice(None)] * 3
@@ -267,9 +300,10 @@ class Stl3DModel:
         # 3-D magnitude sliced — an in-plane gradient of a pre-sliced
         # plane drops the normal component (across a SLIM gap it points
         # along x) and collapses the pseudopotential into a flat skirt.
-        # Pack fields are V/mm; Dehmelt below wants V/m (the 1e3).
-        m_kg = (mz * KG_AMU) if mz else None
-        quad = {}                      # om_rad_us -> [Es_x..Ec_z] slices
+        # Pack fields are V/mm; e0_sq below returns V/m squared (the 1e6).
+        from ion_gym.physics.pseudopotential import (PseudoChannel,
+                                                     compose_pseudo_ev)
+        channels = []
         for kk, gr in enumerate(grps):
             amp = float(f["ch_amp"][kk])
             off = float(f["ch_off"][kk])
@@ -279,47 +313,94 @@ class Stl3DModel:
                 # offset_v is a STATIC shift of the group's members —
                 # always present, exactly as the 2-D routes fold it
                 pe = pe + charge * off * phis[kk][sl]
-            if amp == 0.0:
-                continue
             mode = gr.resolved_pe_mode()
             if mode == "instant":
+                if amp == 0.0:
+                    continue
                 o0, o1 = int(f["tab_off"][kk]), int(f["tab_off"][kk + 1])
                 w = _wave_eval(int(kinds[kk]), om_us, ph, amp, off,
                                float(f["ch_duty"][kk]), f["tab_t"],
                                f["tab_v"], o0, o1, float(t_us)) - off
                 pe = pe + charge * w * phis[kk][sl]
                 continue
-            if not (mz and om_us > 0.0):
-                continue               # pseudo needs a mass and a period
-            if int(kinds[kk]) == 0:    # sin: quadrature-compose per freq
-                ent = quad.setdefault(round(om_us, 12), [0.0] * 6)
-                c, sph = math.cos(ph), math.sin(ph)
-                for i2, EK in enumerate((f["ExK"], f["EyK"], f["EzK"])):
-                    ent[i2] = ent[i2] + amp * c * EK[kk][sl]
-                    ent[3 + i2] = ent[3 + i2] + amp * sph * EK[kk][sl]
-            elif int(kinds[kk]) in (1, 2):   # cos / square: per-channel
-                # Dehmelt; the square carries its harmonic sum pi^2/6
-                e0_sq = (f["ExK"][kk][sl] ** 2 + f["EyK"][kk][sl] ** 2
-                         + f["EzK"][kk][sl] ** 2) * (amp * 1e3) ** 2
-                fac = (math.pi ** 2 / 6.0) if int(kinds[kk]) == 2 else 1.0
-                om = om_us * 1e6
-                pe = pe + charge * ((charge * E_CHG) * e0_sq * fac
-                                    / (4 * m_kg * om ** 2))
-            else:
-                # tables (kinds 3/4) and anything unnamed: no adiabatic
-                # envelope. This else once caught tables as sinusoids
-                # (fac 1.0) and drew a wrong surface silently;
-                # refused exactly as build_planar's pe_surface does.
-                raise ValueError(
-                    f"pe_surface: drive group {gr.name!r} (waveform kind "
-                    f"{int(kinds[kk])}) has no adiabatic envelope -- use "
-                    f"pe_mode='instant'.")
-        for om_us, ent in quad.items():
-            e0_sq = sum(np.asarray(c2) ** 2 for c2 in ent) * 1e6
-            om = om_us * 1e6
-            pe = pe + charge * ((charge * E_CHG) * e0_sq
-                                / (4 * m_kg * om ** 2))
-        return a, b, pe, self.ele[sl]
+            if not mz:
+                continue               # dc_surface: no pseudo terms
+            wave = _KIND_WAVE.get(int(kinds[kk]), "unknown")
+            if amp == 0.0 and wave != "table":
+                continue               # contributes nothing (a pseudo
+                #                        table still refuses, any amp)
+            channels.append(PseudoChannel(
+                name=gr.name, waveform=wave,
+                omega=om_us * 1e6, phase=ph, weight=amp,
+                fields=(f["ExK"][kk][sl], f["EyK"][kk][sl],
+                        f["EzK"][kk][sl]),
+                duty=float(f["ch_duty"][kk])))
+
+        def e0_sq(parts):
+            return sum(np.asarray(c) ** 2 for part in parts
+                       for c in part) * 1e6                # (V/m)^2
+
+        u = compose_pseudo_ev(channels, e0_sq, mz, charge) if mz else None
+        return a, b, (pe if u is None else pe + u), self.ele[sl]
+
+    # ---- the field at a drive snapshot, on the stored grid (the field
+    # layer of the views; physics.waveform.snapshot_weight)
+    # The deck axis that is axial.
+    AXIAL_AXIS = "z"
+
+    def _snapshot_volts(self, snapshot):
+        """Each drive channel's voltage at a drive snapshot: amplitude
+        times its snapshot weight, plus its offset (a static shift of its
+        members, always present, as the kernel applies it)."""
+        from ion_gym.physics.waveform import snapshot_weight
+        f = getattr(self, "fly_fields", None)
+        phis = getattr(self, "chan_phi", None)
+        if f is None or phis is None:
+            raise ValueError(
+                "Stl3DModel: the field at a drive snapshot needs the channel "
+                "fields the runner attaches (fly_fields, chan_phi); this "
+                "model was constructed without them — build it through "
+                "build_stl3d_run, not by hand")
+        return [float(f["ch_amp"][k]) * snapshot_weight(
+                    f["ch_kind"][k], f["ch_om"][k], f["ch_ph"][k],
+                    f["ch_duty"][k], snapshot, f["ch_name"][k])
+                + float(f["ch_off"][k])
+                for k in range(len(f["ch_kind"]))]
+
+    def potential_at_drive(self, snapshot):
+        """The potential (V) on the stored grid (nx, ny, nz) at a drive
+        snapshot: A (the static DC) plus each channel's unit potential
+        (chan_phi) at its snapshot voltage (_snapshot_volts)."""
+        phi = np.asarray(self.A, np.float64).copy()
+        for v, P in zip(self._snapshot_volts(snapshot), self.chan_phi):
+            if v:
+                phi += v * np.asarray(P, np.float64)
+        return phi
+
+    def efield_at_drive(self, snapshot):
+        """{deck axis: E component} in V/mm on the stored grid at a drive
+        snapshot: the fields the kernel flies (fly_fields EAx, EAy, EAz and
+        each channel's unit ExK, EyK, EzK) at the snapshot voltages."""
+        f = self.fly_fields
+        volts = self._snapshot_volts(snapshot)
+        out = {}
+        for a, static, per in (("x", "EAx", "ExK"), ("y", "EAy", "EyK"),
+                               ("z", "EAz", "EzK")):
+            e = np.asarray(f[static], np.float64).copy()
+            for k, v in enumerate(volts):
+                if v:
+                    e += v * np.asarray(f[per][k], np.float64)
+            out[a] = e
+        return out
+
+    def dc_surface(self, charge=1, plane="xy", index=None, t_us=0.0):
+        """The mass-independent potential energy in eV on a principal
+        plane: static + channel offsets + every 'instant' drive at lab
+        time t_us, with no pseudopotential (pe_surface with mz=None; the
+        pseudo terms are the only mass-dependent ones). Returns
+        (a, b, PE, ele)."""
+        return self.pe_surface(mz=None, charge=charge, plane=plane,
+                               index=index, t_us=t_us)
 
 
 def _grid_from_spec(spec):
@@ -340,14 +421,15 @@ def _grid_from_spec(spec):
     return nx, ny, nz, h
 
 
-def stl_masks_3d(spec: SimSpec, verbose=False):
-    """Voxelize each STL electrode on the FULL 3-D grid (no slicing).
-    Same calling convention as the Rung-2-validated stl_masks_2d: meshes
-    scaled to grid units, dict keyed by electrode index, plain grid obj."""
+def stl_grid_meshes(spec: SimSpec, verbose=False):
+    """THE placement of the 3-D STL route: each electrode's mesh with its
+    declared frame (load_mesh), scaled to grid units, node (i, j, k) of
+    the stored grid at grid unit (i, j, k). Returns ({electrode index:
+    mesh in grid units}, GridSpec): the route voxelizes these meshes; the
+    viewport's authored overlay places the same meshes by the labels'
+    frame, so a face draws where the solver put its metal."""
     from ion_gym.physics.build_stl import _require_trimesh
     _require_trimesh()      # availability probe; module unused here
-    from ion_gym.physics.voxelize import voxelize_meshes
-
     g = spec.geometry
     nx, ny, nz, h = _grid_from_spec(spec)
 
@@ -370,6 +452,19 @@ def stl_masks_3d(spec: SimSpec, verbose=False):
         meshes[idx] = m
         if verbose:
             print(f"  loaded {el.stl} -> {len(m.faces)} faces")
+    return meshes, grid
+
+
+def stl_masks_3d(spec: SimSpec, verbose=False):
+    """Voxelize each STL electrode on the FULL 3-D grid (no slicing).
+    Same calling convention as the Rung-2-validated stl_masks_2d: meshes
+    scaled to grid units (stl_grid_meshes), dict keyed by electrode index,
+    plain grid obj."""
+    from ion_gym.physics.voxelize import voxelize_meshes
+
+    g = spec.geometry
+    meshes, grid = stl_grid_meshes(spec, verbose=verbose)
+    h = grid.mm_per_gu
     lab = voxelize_meshes(meshes, grid)
     from ion_gym.physics.raster2d import refuse_empty_mask
     masks = {i: (lab == i) for i in meshes}
@@ -383,6 +478,9 @@ def stl_masks_3d(spec: SimSpec, verbose=False):
 
 
 _WAVE_KIND = {"sin": 0, "cos": 1, "square": 2, "table": 3}
+# kernel kind code -> the waveform the pseudopotential composition reads
+# (4 is the linear-interp table)
+_KIND_WAVE = {0: "sin", 1: "cos", 2: "square", 3: "table", 4: "table"}
 
 
 def _display_rf_pair(spec, bases, shape):
@@ -417,7 +515,7 @@ def _display_rf_pair(spec, bases, shape):
     return top, B
 
 
-def _drive_reweight_key(spec, bases, ele):
+def _drive_reweight_key(spec, bases, ele, open_faces=False):
     """Key for the EXPENSIVE, drive-INDEPENDENT part of the compose: the
     per-group E-field GRADIENTS. These depend only on geometry, the
     electrode->group MEMBERSHIP, the metal mask, and the field method —
@@ -453,6 +551,7 @@ def _drive_reweight_key(spec, bases, ele):
         "shape": list(shape),
         "pitch": float(g.mm_per_gu),
         "field_method": getattr(g, "field_method", "electrode_aware"),
+        "open_faces": bool(open_faces),
         "channel_dtype": getattr(g, "channel_dtype", "float64"),
         "membership": membership,
         "bases_fp": fp.hexdigest(),
@@ -490,7 +589,8 @@ def unsupported_drive_features(spec):
 
 
 
-def compose_drive_channels(spec, bases, ele, verbose=False):
+def compose_drive_channels(spec, bases, ele, verbose=False,
+                           open_faces=False):
     """(EA, channels) for the 3-D flight from DECLARED drive groups.
 
     `ele` is the RASTERED LABEL GRID (electrode index per voxel, 0 =
@@ -520,6 +620,10 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
     membership contributes its basis with a per-electrode phase offset
     only through the legacy single-electrode path (kept for back-compat).
     Table waveforms carry (table_t_us, table_v) from the group.
+
+    open_faces: True when the bases were solved with the 3-D solvers' open
+    outer faces (even reflection), so the gradient puts a zero normal
+    field on the free face nodes (tracer3d.build_field_aware_3d).
     """
     import numpy as np
     from ion_gym.physics.tracer3d import build_field_aware_3d
@@ -606,7 +710,7 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
     # app; a new key clears the old slot (frees the old grids). Lazily
     # filled per group, so a group toggled from amplitude 0 to non-zero
     # just computes its gradient on first need.
-    _rw_key = _drive_reweight_key(spec, bases, ele)
+    _rw_key = _drive_reweight_key(spec, bases, ele, open_faces=open_faces)
     _rw = _COMPOSE_GRAD_CACHE.get(_rw_key)
     if _rw is None:
         _COMPOSE_GRAD_CACHE.clear()
@@ -629,7 +733,8 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
         _cg = _rw["grads"].get(name)
         if _cg is None:
             Ex, Ey, Ez = build_field_aware_3d(group_phi[name], ele, h,
-                                              electrode_aware=_eaware)
+                                              electrode_aware=_eaware,
+                                              open_faces=open_faces)
             _rw["grads"][name] = (Ex, Ey, Ez)
             if verbose:
                 print(f"[compose] channel {_gi}/{_ntot} ({name}): "
@@ -653,12 +758,15 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
         if not (0.0 < d < 1.0):
             raise ValueError(f"group {name!r}: duty {d} outside (0, 1)")
         ch_duty.append(d)  # per-drive DC offset (unipolar squares); static DC stays in EA
-        if kind == 3:                      # table
+        if kind in (3, 4):                 # table, hold or linear
+            # (this once read `kind == 3` after a linear table had become
+            # kind 4, so a linear table packed no breakpoints and flew as
+            # its offset alone)
             t = list(getattr(gr, "table_t_us", []) or [])
             v = list(getattr(gr, "table_v", []) or [])
-            if len(t) != len(v) or len(t) < 2:
+            if len(t) != len(v) or len(t) < 1:
                 raise ValueError(f"group {name!r} table waveform needs "
-                                 f"matching table_t_us/table_v (>=2 pts)")
+                                 f"matching, non-empty table_t_us/table_v")
             tab_t.extend(t)
             tab_v.extend(v)
         tab_off.append(len(tab_t))
@@ -670,7 +778,8 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
     # 3 full-grid arrays PER ELECTRODE (GBs on the big grids) to save one
     # gradient pass. One gradient is the floor of a drive-only compose.
     EAx, EAy, EAz = build_field_aware_3d(A, ele, h,
-                                        electrode_aware=_eaware)
+                                        electrode_aware=_eaware,
+                                        open_faces=open_faces)
     if verbose:
         print(f"[compose] channel {_ntot}/{_ntot} (static DC): "
               f"gradient {_t.time() - _t0:.1f}s", flush=True)
@@ -688,7 +797,12 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
     def _empty():
         return np.zeros((0,) + shape, _cdtype)
     def _stack(L):
-        return np.ascontiguousarray(np.stack(L)).astype(_cdtype, copy=False)
+        # filled in place, in the target dtype: stacking first built a
+        # float64 copy of every channel before the cast
+        out = np.empty((len(L),) + shape, _cdtype)
+        for n, a in enumerate(L):
+            out[n] = a
+        return out
     channels = dict(
         EAx=EAx.astype(_cdtype, copy=False),
         EAy=EAy.astype(_cdtype, copy=False),
@@ -709,6 +823,16 @@ def compose_drive_channels(spec, bases, ele, verbose=False):
         tab_off=np.array(tab_off, np.int64))
     return channels
 
+
+def deck_origin_mm(spec):
+    """The declared origin a 3-D build composes into world_off_mm, as
+    (x, y, z) mm: geometry.origin_mm on x and y (0 when undeclared), 0 on
+    z (a 3-D deck authors z from 0). The deck frame is the stored frame plus
+    the mirror offset plus this; a staged assembly's region frame is the
+    stored frame plus the mirror offset only (staged_flight.
+    stage_frame_shift_mm reads it here)."""
+    org = spec.geometry.origin_mm or (0.0, 0.0)
+    return (float(org[0]), float(org[1]), 0.0)
 
 
 def _declared_mirror_axes(spec):
@@ -850,7 +974,7 @@ def _solve_stl3d_bases(masks, mirror_axes, verbose):
 
 
 def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
-                    geom_bytes=None, tag="stl3d-v1"):
+                    geom_bytes=None, tag="stl3d-v1", bases_fn=None):
     """SimSpec (xyz, depth>0) -> (model, fly_fn, col_names, births).
 
     The 3-D VOXEL-MASK builder. It needs exactly one thing from the geometry:
@@ -862,8 +986,37 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
 
     Both land in the same solver, the same cache, and the same flyer, so
     neither path is privileged and a fix to one cannot quietly special-case
-    the other."""
+    the other.
+
+    bases_fn: the BASIS provider, the twin of masks_fn. None (every route
+    that ships today) runs the multigrid solve on the masks. A route whose
+    per-volt potentials are known in closed form (physics.slab_field: the
+    potential between two boards for a prescribed surface map) passes
+    bases_fn(spec, masks, mirror_axes, verbose) -> {electrode index: basis},
+    one float32 array per electrode on the stored grid, and must also pass
+    its own `tag` so its entries never share a cache key with a solved
+    geometry. Everything after the bases (cache, unfold, channels, hit
+    mask, flyer) is the same code for both."""
     from ion_gym.io import fa_cache
+    from ion_gym.io.sim_spec import electrode_limit_error
+    # REFUSALS BEFORE THE SOLVE. The electrode count: the label grid the
+    # cache stores is 8-bit, so a programmatic spec (which never passed
+    # validate) over the limit would solve and then fail on the store.
+    _lim = electrode_limit_error(len(spec.geometry.electrodes))
+    if _lim:
+        raise ValueError(f"3-D builder: {_lim}")
+    # The periodic transporter lives in the hard-sphere/vacuum kernel
+    # (fly3d) only; the SDS kernel has none, so an SDS deck carrying one
+    # would fly as if it were absent.
+    _coll0 = spec.collisions
+    if (getattr(spec, "transporter", None) is not None
+            and getattr(_coll0, "enabled", False)
+            and str(getattr(_coll0, "model", "hs")).lower() == "sds"):
+        raise ValueError(
+            "3-D builder: the periodic transporter is not implemented "
+            "under collisions.model='sds' (the SDS kernel has no "
+            "transporter, so the deck would fly as if it had none). Remove "
+            "the 'transporter' block or fly collisions.model='hs'.")
     # DECLARED mirror planes (e.g. a half-gap SLIM scene): the solve MUST
     # honor them and the flight/display must see the UNFOLDED whole.
     # The defect this fixed (wrong trajectories, one-board views): the
@@ -913,7 +1066,25 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
         t_vox = time.time() - t0
 
         t0 = time.time()
-        bases = _solve_stl3d_bases(masks, mirror_axes, verbose)
+        if bases_fn is None:
+            bases = _solve_stl3d_bases(masks, mirror_axes, verbose)
+        else:
+            bases = bases_fn(spec, masks, mirror_axes, verbose)
+            _shape = next(iter(masks.values())).shape
+            _missing = sorted(set(masks) - set(bases))
+            _extra = sorted(set(bases) - set(masks))
+            if _missing or _extra:
+                raise ValueError(
+                    f"3-D builder: bases_fn returned bases for electrode "
+                    f"indices {sorted(bases)} against masks for "
+                    f"{sorted(masks)} (missing {_missing}, extra {_extra})")
+            for _i, _b in bases.items():
+                if np.asarray(_b).shape != _shape:
+                    raise ValueError(
+                        f"3-D builder: bases_fn basis {_i} has shape "
+                        f"{np.asarray(_b).shape}, the grid is {_shape}")
+            bases = {i: np.ascontiguousarray(b, dtype=np.float32)
+                     for i, b in bases.items()}
         t_solve = time.time() - t0
         try:
             lab = np.zeros(next(iter(masks.values())).shape, np.uint8)
@@ -946,13 +1117,9 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
     for ax in (0, 1, 2):
         if mirror_axes[ax]:
             n_ax = next(iter(bases.values())).shape[ax]
-            sl = [slice(None)] * 3
-            sl[ax] = slice(None, 0, -1)
-            bases = {i: np.ascontiguousarray(
-                        np.concatenate([b[tuple(sl)], b], axis=ax))
+            bases = {i: np.ascontiguousarray(mirror_unfold(b, ax))
                      for i, b in bases.items()}
-            masks = {i: np.concatenate([m[tuple(sl)], m], axis=ax)
-                     for i, m in masks.items()}
+            masks = {i: mirror_unfold(m, ax) for i, m in masks.items()}
             _shift_gu[ax] = n_ax - 1
     # CANONICAL [-H,+H] FRAME: every mirrored
     # axis is REPORTED and DISPLAYED with the mirror plane at 0, spanning
@@ -968,7 +1135,7 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
     # offset -- world = stored + mirror_off + origin. origin_mm is 2-D
     # ([x_lo, y_lo]); z decks author [0, depth] so its origin term is 0.
     _org2 = spec.geometry.origin_mm or (0.0, 0.0)
-    _origin3 = (float(_org2[0]), float(_org2[1]), 0.0)
+    _origin3 = deck_origin_mm(spec)
     _world_off_mm = [m + o for m, o in zip(_mirror_off_mm, _origin3)]
     # ele carries the electrode INDEX per voxel (0 = vacuum), not a boolean.
     ele = np.zeros(next(iter(bases.values())).shape, np.int16)
@@ -988,7 +1155,12 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
     # A/B sin pair. The tracer sums channels with per-channel waveforms.
     # The label grid goes in EXPLICITLY (it was stashed as an
     # attribute on a plain dict, which always failed silently).
-    channels = compose_drive_channels(spec, bases, ele, verbose=verbose)
+    # OPEN FACES: bases from the 3-D solver reflect at every outer face, so
+    # the normal field is 0 on its free face nodes. A bases_fn provider
+    # (slab_field's closed form) solved no outer face: the box only cuts
+    # its field, so its faces keep the one-sided difference.
+    channels = compose_drive_channels(spec, bases, ele, verbose=verbose,
+                                      open_faces=bases_fn is None)
     # A7 SYMMETRY GATE: after EVERY mirrored build, prove —
     # never assume — that the unfolded potentials are bit-symmetric
     # about each declared plane and that the normal E component is
@@ -1052,7 +1224,7 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
     om = (2 * math.pi * float(disp_group.frequency_hz) * 1e-6
           if disp_group else 0.0)
     model = Stl3DModel(A, B, ele, h, rf_V, om, off_mm=[0, 0, 0],
-                       anchor_mm=_org2)
+                       anchor_mm=_org2, open_faces=bases_fn is None)
     # canonical [-H,+H] display frame: field mm + mirror_off_mm
     model.mirror_off_mm = tuple(float(v) for v in _mirror_off_mm)
     model.el_masks = masks         # per-electrode masks -> labeled display
@@ -1099,38 +1271,24 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
         from ion_gym.physics.stations import kernel_planes
         return kernel_planes(spec, _world_off_mm)
 
-    def _apply_bounds(tr, summ):
-        """FALLBACK ONLY. The kernel now finds the crossing per step and
-        interpolates the exit state within the step (fate 3). This post-hoc
-        scan is kept for trajectories that arrived with no in-kernel planes,
-        and it does NOT run when the kernel already terminated on a plane --
-        it works on the DECIMATED trajectory, so its 'exit' point is the first
-        RECORDED sample past the plane (up to rec_every*dt of overshoot, ~2 mm
-        in the Q3 sweep). That is bigger than the transverse spread being
-        measured, so it must never be the source of exit statistics."""
-        if int(summ.get("kind", -1)) == 3:
-            return tr, summ                # kernel already did it, exactly
-        planes = []
-        for ax, col in (("x", 1), ("y", 2), ("z", 3)):
-            if getattr(bnd, f"{ax}_min_on", False):
-                planes.append((col, getattr(bnd, f"{ax}_min"), -1))
-            if getattr(bnd, f"{ax}_max_on", False):
-                planes.append((col, getattr(bnd, f"{ax}_max"), +1))
-        if not planes or tr is None or not len(tr):
-            return tr, summ
-        hit = None
-        for col, v, sgn in planes:
-            c = tr[:, col]
-            idx = np.where((c - v) * sgn >= 0)[0]
-            if idx.size and (hit is None or idx[0] < hit):
-                hit = int(idx[0])
-        if hit is not None:
-            tr = tr[:max(hit, 1) + 1]
-            summ = dict(summ, kind=3, tof=float(tr[-1, 0]),
-                        x_end=float(tr[-1, 1]), y_end=float(tr[-1, 2]),
-                        z_end=float(tr[-1, 3]),
-                        r_end=float(math.hypot(tr[-1, 1], tr[-1, 2])))
-        return tr, summ
+    # Enabled bounds reach BOTH kernels as planes (_plane_list above), and
+    # the kernel interpolates the exit to the crossing within the step;
+    # there is no post-hoc bounds scan of the recorded trajectory.
+
+    # THE TRANSPORTER IN THE KERNEL FRAME. The deck authors its planes in
+    # the canonical frame, like births, bounds and stations; the kernel
+    # flies the field frame (canonical - _world_off_mm), so the planes are
+    # converted here, once, as kernel_planes converts the other planes.
+    _tp = getattr(spec, "transporter", None)
+    if _tp is not None:
+        _tp_ax = "xyz".index(str(_tp.axis))
+        _tp_kernel = dict(
+            axis=_tp.axis,
+            accept_mm=float(_tp.accept_mm) - _world_off_mm[_tp_ax],
+            emit_mm=float(_tp.emit_mm) - _world_off_mm[_tp_ax],
+            direction=_tp.direction, max_passes=_tp.max_passes)
+    else:
+        _tp_kernel = None
 
     # COLLISIONS. tracer3d.fly3d defaults collisions=None -> VACUUM. This
     # builder never passed them, so the entire 3-D path (STL and scene3d
@@ -1242,7 +1400,7 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
                             collisions=coll,
                             seed=env.seed,
                             planes=_plane_list(), ion_label=f"ion {i}",
-                            transporter=spec.transporter,
+                            transporter=_tp_kernel,
                             charge=spec.source.charge)  # q/m = charge*e/m
         except BirthInMetal as e:
             # splat at birth + warning; the other ions fly (the one rule,
@@ -1276,14 +1434,17 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
         _ey_a = out["ey"][:n] if _has_e else np.zeros(n)
         _ez_a = out["ez"][:n] if _has_e else np.zeros(n)
         _mz_i = env.mz            # Tier 3: envelope, not a re-derivation
+        # field frame -> canonical frame offset (see the ONE conversion
+        # point below); the radius is measured in the canonical frame
+        _off = _world_off_mm
         _fill = {
             "speed": _sp,
-            "ke_ev": 0.5 * (_mz_i * KG_AMU) * (_sp * 1e3) ** 2 / E_CHG,
+            "ke_ev": ke_ev(_mz_i, _vx * _vx + _vy * _vy + _vz * _vz),
             # per-axis KE (eV): 1/2 m v_i^2 / e per component. Sums to ke_ev
             # by construction (the channel test asserts it).
-            "ke_x": 0.5 * (_mz_i * KG_AMU) * (_vx * 1e3) ** 2 / E_CHG,
-            "ke_y": 0.5 * (_mz_i * KG_AMU) * (_vy * 1e3) ** 2 / E_CHG,
-            "ke_z": 0.5 * (_mz_i * KG_AMU) * (_vz * 1e3) ** 2 / E_CHG,
+            "ke_x": ke_ev(_mz_i, _vx * _vx),
+            "ke_y": ke_ev(_mz_i, _vy * _vy),
+            "ke_z": ke_ev(_mz_i, _vz * _vz),
             # Field channels exist only if the kernel sampled the field per
             # record; None (-> refusal above) rather than a zero field.
             "e_field": (np.sqrt(_ex_a ** 2 + _ey_a ** 2 + _ez_a ** 2)
@@ -1291,7 +1452,8 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
             "e_axial": _ez_a,          # transport axis is z in the 3-D frame
             "e_radial": np.sqrt(_ex_a ** 2 + _ey_a ** 2),
             "e_x": _ex_a, "e_y": _ey_a, "e_z": _ez_a,
-            "radius": np.sqrt(out["x"][:n] ** 2 + out["y"][:n] ** 2),
+            "radius": np.sqrt((out["x"][:n] + _off[0]) ** 2
+                              + (out["y"][:n] + _off[1]) ** 2),
             # KERNEL-DEPENDENT channels. n_col follows THE collision-count
             # rule every route applies (sds.SDS_NO_COLLISION_COUNT):
             # NaN under SDS (no discrete collisions exist --
@@ -1330,9 +1492,7 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
         # field's [0,2H] index frame here — the ONE conversion point — so
         # recorded output == display == spec input frame (spec births are
         # already mirror-relative). Velocities/field components are frame-
-        # invariant. Applied BEFORE _apply_bounds so the fallback bounds
-        # scan compares like frames (user bounds are canonical too).
-        _off = _world_off_mm
+        # invariant.
         if any(_off):
             tr[:n, 1] += _off[0]
             tr[:n, 2] += _off[1]
@@ -1392,7 +1552,6 @@ def build_stl3d_run(spec: SimSpec, verbose=False, masks_fn=None,
                     truncated=bool(out.get("truncated", False)),
                     t_end_us=float(out.get("t_end_us",
                                            out["tof_us"])))
-        tr, summ = _apply_bounds(tr, summ)
         return tr, summ
 
     col_names = list(BASE_CHANNELS) + _opt_3d

@@ -16,18 +16,18 @@ from __future__ import annotations
 
 import numpy as np
 
-from ion_gym.physics.constants import ACC
+from ion_gym.physics.kinematics import speed_mm_us
 
 
 def speed_from_energy(energy_ev, mz):
     """Speed (mm/us) carried by kinetic energy energy_ev (eV) on one axis,
-    for an ion of mass mz (Da): v = sqrt(2 * ACC * K / m). A negative
-    energy is REFUSED (the old helper clipped it to zero silently)."""
+    for an ion of mass mz (Da), through the package's one conversion
+    (physics.kinematics). A negative energy is REFUSED, naming it."""
     k = np.asarray(energy_ev, float)
     if np.any(k < 0):
         raise ValueError(f"speed_from_energy: negative energy "
                          f"{float(k.min()):g} eV")
-    return np.sqrt(2.0 * ACC * k / float(mz))
+    return speed_mm_us(float(mz), k)
 
 
 def add_ballistic_axis(deck, mz, energy_ev, *, rng, center_mm,

@@ -1,0 +1,237 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "deck.examples"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.examples",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "decks": [
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "CDMS ELIT (Gated)",
+     "path": "<repo>/examples/cdms_elit_gated_rz.json",
+     "rel": "cdms_elit_gated_rz.json",
+     "summary": "Gated electrostatic linear ion trap for CDMS with its injection column, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "CDMS ELIT",
+     "path": "<repo>/examples/cdms_elit_rz.json",
+     "rel": "cdms_elit_rz.json",
+     "summary": "Electrostatic linear ion trap for CDMS in its trapped state, in vacuum, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Drift Tube IMS",
+     "path": "<repo>/examples/drift_tube_mason_schamp.json",
+     "rel": "drift_tube_mason_schamp.json",
+     "summary": "Stacked-ring DC drift tube, no RF, flying C60 ions in 1 Torr helium, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Einzel Lens (r-z)",
+     "path": "<repo>/examples/einzel_round_r-z.json",
+     "rel": "einzel_round_r-z.json",
+     "summary": "Three-tube einzel lens in decelerating mode, in vacuum, solved in r-z."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "3-D",
+     "depth_mm": 49.95,
+     "name": "Hexapole (3D)",
+     "path": "<repo>/examples/hexapole_native_3d.json",
+     "rel": "hexapole_native_3d.json",
+     "summary": "RF hexapole of six round rods, authored as native shapes and solved in full 3-D."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Ion Funnel (r-z)",
+     "path": "<repo>/examples/ion_funnel_rz.json",
+     "rel": "ion_funnel_rz.json",
+     "summary": "Stacked-ring RF ion funnel in N2 with a hard-sphere gas model, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Kingdon Trap",
+     "path": "<repo>/examples/kingdon_trap_rz.json",
+     "rel": "kingdon_trap_rz.json",
+     "summary": "Kingdon trap: a charged rod on the axis of a grounded can, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Orbitrap (r-z, quadro-logarithmic)",
+     "path": "<repo>/examples/orbitrap_rz.json",
+     "rel": "orbitrap_rz.json",
+     "summary": "Orbitrap with a quadro-logarithmic field, cylindrically symmetric, solved in r-z."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "Paul trap (r-z, hyperbolic)",
+     "path": "<repo>/examples/paul_trap_r-z_he_cooling.json",
+     "rel": "paul_trap_r-z_he_cooling.json",
+     "summary": "Hyperbolic quadrupole ion trap with helium cooling, solved in r-z."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "x-y",
+     "depth_mm": 0.0,
+     "name": "Quadrupole (2D, analytic)",
+     "path": "<repo>/examples/quadrupole_analytic_rods_2d.json",
+     "rel": "quadrupole_analytic_rods_2d.json",
+     "summary": "Four-rod RF quadrupole from analytic circles, solved as a 2-D cross-section."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "3-D",
+     "depth_mm": 120.5,
+     "name": "Quadrupole (3D, STL Rods)",
+     "path": "<repo>/examples/quadrupole_stl_rods_full_3-d.json",
+     "rel": "quadrupole_stl_rods_full_3-d.json",
+     "summary": "Four-rod RF quadrupole from STL rod meshes, 120 mm long, solved in full 3-D."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "x-y",
+     "depth_mm": null,
+     "name": "Reflectron TOF (oa, refined)",
+     "path": "<repo>/examples/reflectron_tof_oa_refined_wm_matched.json",
+     "rel": "reflectron_tof_oa_refined_wm_matched.json",
+     "summary": "Orthogonal-acceleration reflectron TOF with the first-order design rules applied, 2-D."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "x-y",
+     "depth_mm": null,
+     "name": "Reflectron TOF (oa)",
+     "path": "<repo>/examples/reflectron_tof_oa_with_detector.json",
+     "rel": "reflectron_tof_oa_with_detector.json",
+     "summary": "Orthogonal-acceleration reflectron TOF with a detector plate, solved in 2-D (x-y)."
+    },
+    {
+     "coords": "rz",
+     "coords_label": "r-z",
+     "depth_mm": 0.0,
+     "name": "RF Drift Cell",
+     "path": "<repo>/examples/rf_drift_cell_allen_bush.json",
+     "rel": "rf_drift_cell_allen_bush.json",
+     "summary": "RF-confining stacked-ring drift cell in 3.5 Torr helium, solved in r-z."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "3-D",
+     "depth_mm": 1.6,
+     "name": "Native Shapes",
+     "path": "<repo>/examples/slim_surround_mini_3-d_native_shapes.json",
+     "rel": "slim_surround_mini_3-d_native_shapes.json",
+     "summary": "Surround SLIM in miniature from native extruded shapes, solved in 3-D with a z mirror."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "x-y",
+     "depth_mm": 0.0,
+     "name": "SLIM (2D)",
+     "path": "<repo>/examples/slim_tetramer_confinement_2-d_acrossxgap.json",
+     "rel": "slim_tetramer_confinement_2-d_acrossxgap.json",
+     "summary": "SLIM confinement across the x gap by RF rails in 2.5 Torr N2, a 2-D cross-section."
+    },
+    {
+     "coords": "xyz",
+     "coords_label": "3-D",
+     "depth_mm": 1.6,
+     "name": "SLIM (3D)",
+     "path": "<repo>/examples/slim_tetramer_full_3-d_transport_generic.json",
+     "rel": "slim_tetramer_full_3-d_transport_generic.json",
+     "summary": "SLIM tetramer in full 3-D: RF rails confine, traveling DC rungs carry the ions."
+    }
+   ],
+   "hidden": [
+    "quadrupole_stl_rods_transport.json",
+    "reflectron_tof_r-z_hard_mirror.json",
+    "reflectron_tof_r-z_time-focused_mirror.json"
+   ],
+   "root": "<repo>/examples"
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

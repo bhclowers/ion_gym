@@ -1,0 +1,19 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "electrode": "middle",
+    "volts": 1.0
+   },
+   "name": "drive.set_dc"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "drive.set_dc",
+  "kind": "refused",
+  "message": "drive.set_dc: no electrode 'middle'; the deck has ['entrance', 'centre', 'exit']",
+  "ok": false
+ }
+}

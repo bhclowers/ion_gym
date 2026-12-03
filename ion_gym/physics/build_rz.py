@@ -26,9 +26,10 @@ from ion_gym.io.sim_spec import SimSpec, OPTIONAL_CHANNELS, BASE_CHANNELS
 from ion_gym.physics.sim_build import generate_births
 from ion_gym.physics.solver2d import laplace_factor
 from ion_gym.physics.ionbench import build_field_aware
-from ion_gym.physics.build_planar import (electrode_mask,        # shape rasterizer (shared)
-                                          K_SIN, K_SQUARE)       # channel kinds (shared)
-from ion_gym.physics.symmetry import (verify_symmetry, verify_symmetry_shapes, reduction_summary)
+from ion_gym.physics.build_planar import electrode_mask   # shape rasterizer (shared)
+from ion_gym.physics.waveform import K_SIN                 # channel kinds (shared)
+from ion_gym.physics.symmetry import (verify_symmetry, verify_symmetry_shapes, reduction_summary,
+                                      mirror_unfold, mirror_unfold_coords)
 from ion_gym.physics.collision3d import (E_CHG, KG_AMU)
 from ion_gym.physics.tracer_rz import _fly_rec_full   # THE r-z tracer
 from ion_gym.physics.numba_rng import call_rng_preserved
@@ -85,13 +86,13 @@ class RZModel:
     PLANES = ('rz',)
     # What potential_image() returns with NO argument: the DC potential.
     # The drive peak is rf_phase=pi/2 (each channel's own waveform at that
-    # phase). Declared, never sniffed -- viz_core.peak_potential_image.
+    # phase). Declared, never sniffed.
     POTENTIAL_IMAGE_DEFAULT = "dc"
 
     def __init__(self, A, ele, EzA, EuA, EzK, EuK, ch_kind, ch_om,
                  ch_ph, ch_duty, drives, u0, mm,
                  T_k, P_pa, sigma_m2, m_gas, spec, *,
-                 EzG=None, EuG=None, tau_gate=-1.0):
+                 tab_t=None, tab_v=None, tab_off=None):
         self.A = A
         from ion_gym.physics.raster2d import (el_masks_from_labels)
         # Named by the deck's own electrode names.
@@ -102,7 +103,7 @@ class RZModel:
         # DRIVE CHANNELS (supersedes the single rf_V*sin*B fold):
         # EzK/EuK are (K, nz, 2nr-1) per-GROUP aware fields with the
         # group amplitude baked in; the kernel weights each with the
-        # UNIT waveform (build_planar._wave_eval). `drives` keeps the
+        # UNIT waveform (physics.waveform.wave_unit). `drives` keeps the
         # (folded potential, RFGroupSpec) pairs for display and export.
         self.EzK, self.EuK = EzK, EuK
         self.ch_kind = np.asarray(ch_kind, np.int64)
@@ -113,10 +114,19 @@ class RZModel:
         self.chan_phi = [B0 for B0, _g in drives]
         self.u0 = u0
         self.mm_per_gu = mm
-        # gate channel: step(t - tau_gate) * G; zeros/-1 = no gate
-        self.EzG = EzG if EzG is not None else np.zeros_like(EzA)
-        self.EuG = EuG if EuG is not None else np.zeros_like(EuA)
-        self.tau_gate = float(tau_gate)
+        # table channels' breakpoints (channel k: [tab_off[k],
+        # tab_off[k+1])), as every kernel reads them; none: no tables
+        K = len(drives)
+        self.tab_t = (np.zeros(0, np.float64) if tab_t is None
+                      else np.asarray(tab_t, np.float64))
+        self.tab_v = (np.zeros(0, np.float64) if tab_v is None
+                      else np.asarray(tab_v, np.float64))
+        self.tab_off = (np.zeros(K + 1, np.int64) if tab_off is None
+                        else np.asarray(tab_off, np.int64))
+        if self.tab_off.shape != (K + 1,):
+            raise ValueError(f"RZModel: tab_off has shape "
+                             f"{self.tab_off.shape}; {K} channels need "
+                             f"({K + 1},)")
         self.T_k, self.P_pa = T_k, P_pa
         self.sigma_m2, self.m_gas = sigma_m2, m_gas
         self.spec = spec
@@ -128,16 +138,38 @@ class RZModel:
         return [(B0, g.frequency_hz, g.phase_deg) for B0, g in self.drives
                 if g.waveform == "sin"]
 
+    def _w_at(self, k, t_us):
+        """Unit waveform of channel k at lab time t_us: the kernel's own
+        evaluator (physics.waveform.wave_unit), tables included."""
+        from ion_gym.physics.waveform import wave_unit
+        return float(wave_unit(
+            int(self.ch_kind[k]), float(self.ch_om[k]), float(self.ch_ph[k]),
+            float(self.ch_duty[k]), self.tab_t, self.tab_v,
+            int(self.tab_off[k]), int(self.tab_off[k + 1]), float(t_us)))
+
     def _w_at_phase(self, k, phase_rad):
         """Unit waveform of channel k with its own clock at `phase_rad`
-        (mirrors the kernel: sin, or square with duty)."""
-        a = phase_rad + float(self.ch_ph[k])
-        if int(self.ch_kind[k]) == K_SQUARE:
-            d = float(self.ch_duty[k])
-            if d == 0.5:
-                return 1.0 if math.sin(a) >= 0.0 else -1.0
-            return 1.0 if (a / (2.0 * math.pi)) % 1.0 < d else -1.0
-        return math.sin(a)
+        (sin or square; wave_unit at unit frequency). A table has no
+        phase, so a phase snapshot of one is refused by name."""
+        from ion_gym.physics.waveform import K_TAB_HOLD, K_TAB_LIN, wave_unit
+        kind = int(self.ch_kind[k])
+        if kind in (K_TAB_HOLD, K_TAB_LIN):
+            raise ValueError(
+                f"drive group {self.drives[k][1].name!r} is a table: it has "
+                f"no phase, so a drive snapshot at a phase cannot include "
+                f"it. Use dc_surface or pe_surface at a lab time t_us.")
+        return float(wave_unit(kind, 1.0, float(self.ch_ph[k]),
+                               float(self.ch_duty[k]), self.tab_t,
+                               self.tab_v, 0, 0, float(phase_rad)))
+
+    def phi_at(self, t_us):
+        """Instantaneous potential on the (folded, r >= 0) grid at LAB
+        time t_us: A + sum_k w_k(t) B_k over every drive channel, tables
+        included -- what the tracer integrates, as PlanarModel.phi_at."""
+        P = self.A.copy()
+        for k, B0 in enumerate(self.chan_phi):
+            P = P + self._w_at(k, t_us) * B0
+        return P
 
     # ---- plotting surfaces (mirrored to +-r), the shared r-z model API
     def extent(self):
@@ -147,7 +179,7 @@ class RZModel:
     def has_drive(self):
         """True if this model carries any time-dependent drive. Declared
         by the model from its OWN data (`drives`, always set in __init__),
-        read by pe_view.model_has_rf -- never sniffed."""
+        never sniffed."""
         return bool(self.drives)
 
     def potential_image(self, rf_phase=None):
@@ -159,92 +191,143 @@ class RZModel:
         if rf_phase is not None:
             for k, B0 in enumerate(self.chan_phi):
                 phi = phi + self._w_at_phase(k, float(rf_phase)) * B0
-        r_full = np.concatenate([-r[::-1], r[1:]])
-        img = np.concatenate([phi[:, ::-1], phi[:, 1:]], axis=1)
-        em = np.concatenate([self.ele[:, ::-1], self.ele[:, 1:]], axis=1)
+        r_full = mirror_unfold_coords(r)
+        img = mirror_unfold(phi, 1)
+        em = mirror_unfold(self.ele, 1)
         return z, r_full, img, em
 
     def pe_surface(self, mz=None, charge=1, plane="rz", t_us=0.0):
         """Effective (adiabatic) potential-energy landscape in eV: DC
         potential energy + the RF Dehmelt pseudopotential
         V_pseudo = q|E0|^2/(4 m Omega^2), per drive group by its
-        resolved pe_mode exactly as the planar model: sin -> pseudo
-        (quadrature-composed per frequency), square -> pseudo carries the
-        digital-trap harmonic factor pi^2/6, 'instant' drives add their
-        real potential at t_us. Mass-dependent (heavier -> shallower
+        resolved pe_mode, by the one coherent rule every route uses
+        (physics.pseudopotential): sin groups quadrature-compose per
+        frequency, squares at one frequency fold in- and anti-phase with
+        the digital-trap harmonic factor pi^2/6, a pseudo table is
+        refused; 'instant' drives (tables by default) add their real
+        potential at t_us. Mass-dependent (heavier -> shallower
         well); valid in the adiabatic regime (Mathieu q ≲ ~0.4).
         Returns (z, r_full, PE_eV, em) mirrored to +-r like
-        potential_image."""
+        potential_image.
+
+        The surface is dc_surface (the mass-independent part) plus the
+        pseudopotential of mass `mz`; with mz=None it IS dc_surface, on
+        every route."""
+        # the aware fields EzB/EuB are on the UNFOLDED (+-r) grid (nz,
+        # 2nr-1) and already in V/m; dc_surface is on that grid too, so the
+        # pseudopotential adds on the unfolded grid directly
+        z, r_full, img, em = self.dc_surface(charge=charge, plane=plane,
+                                             t_us=t_us)
+        if mz is None:
+            return z, r_full, img, em
+        from ion_gym.physics.pseudopotential import (PseudoChannel,
+                                                     compose_pseudo_ev)
+        # the r-z fields are E in V/m per channel, amplitude included; a
+        # pseudo table is refused by the composition, as on every route
+        channels = [PseudoChannel(
+            name=g.name, waveform=g.waveform,
+            omega=float(self.ch_om[k]) * 1e6, phase=float(self.ch_ph[k]),
+            weight=1.0, fields=(self.EzK[k], self.EuK[k]),
+            duty=float(self.ch_duty[k]))
+            for k, (B0, g) in enumerate(self.drives)
+            if g.resolved_pe_mode() == "pseudo"]
+
+        def e0_sq(parts):
+            out = None
+            for ez, eu in parts:
+                out = ez ** 2 + eu ** 2 if out is None \
+                    else out + ez ** 2 + eu ** 2
+            return out                                    # (V/m)^2
+
+        u = compose_pseudo_ev(channels, e0_sq, mz, charge)
+        return z, r_full, (img if u is None else img + u), em
+
+    def dc_surface(self, charge=1, plane="rz", t_us=0.0):
+        """The mass-independent potential energy in eV: charge * phi_DC
+        plus every 'instant' drive's real potential at lab time t_us, on
+        the +-r mirrored grid. No pseudopotential: that term needs the
+        ion's mass and is pe_surface's. Returns (z, r_full, PE_eV, em)."""
         if plane not in self.PLANES:
             raise ValueError(
                 f"{type(self).__name__} has no {plane!r} plane; it has "
                 f"{self.PLANES}. (Declared capability -- not a signature sniff.)")
         z, r = self.extent()
-        if mz is None:
-            mz = self.spec.source.mz_list[0]
-        # A is on the folded (r>=0) grid; the aware fields EzB/EuB are on
-        # the UNFOLDED (+-r) grid (nz, 2nr-1) and already in V/m. Mirror A
-        # and add the pseudopotential on the unfolded grid directly.
-        r_full = np.concatenate([-r[::-1], r[1:]])
-        img = charge * np.concatenate([self.A[:, ::-1], self.A[:, 1:]],
-                                      axis=1)
-        m_kg = mz * KG_AMU
-        q_c = charge * E_CHG
-        # sin channels sharing a frequency compose in QUADRATURE:
-        # E(t) = sin(wt) Es + cos(wt) Ec with Es = sum cos(ph) E_k,
-        # Ec = sum sin(ph) E_k, so the Dehmelt |E0|^2 = |Es|^2 + |Ec|^2
-        # (the 0/180 funnel pair reduces to the old rf_V*(B_A - B_B)).
-        quad = {}
+        r_full = mirror_unfold_coords(r)
+        img = charge * mirror_unfold(self.A, 1)
         for k, (B0, g) in enumerate(self.drives):
-            if int(self.ch_kind[k]) != K_SIN or self.ch_om[k] <= 0.0:
-                continue
-            if g.resolved_pe_mode() != "pseudo":
-                continue
-            ent = quad.setdefault(round(float(self.ch_om[k]), 12),
-                                  [np.zeros_like(self.EzA),
-                                   np.zeros_like(self.EzA),
-                                   np.zeros_like(self.EzA),
-                                   np.zeros_like(self.EzA)])
-            c, sph = math.cos(self.ch_ph[k]), math.sin(self.ch_ph[k])
-            ent[0] += c * self.EzK[k]
-            ent[1] += c * self.EuK[k]
-            ent[2] += sph * self.EzK[k]
-            ent[3] += sph * self.EuK[k]
-        for om_us, (esz, esu, ecz, ecu) in quad.items():
-            om = om_us * 1e6                                      # rad/s
-            e0_sq = esz ** 2 + esu ** 2 + ecz ** 2 + ecu ** 2     # (V/m)^2
-            img = img + charge * q_c * e0_sq / (4.0 * m_kg * om ** 2)
-        for k, (B0, g) in enumerate(self.drives):
-            mode = g.resolved_pe_mode()
-            if mode == "instant":
+            if g.resolved_pe_mode() == "instant":
                 # the slow-drive picture: the real potential at t_us
-                w = self._w_at_phase(k, float(self.ch_om[k]) * t_us)
-                img = img + charge * w * np.concatenate(
-                    [B0[:, ::-1], B0[:, 1:]], axis=1)
-            elif int(self.ch_kind[k]) == K_SQUARE and self.ch_om[k] > 0.0:
-                # digital (square) pseudo: harmonic sum factor pi^2/6,
-                # per channel (cross-channel square interference at one
-                # frequency is not composed — same scope as planar)
-                om = float(self.ch_om[k]) * 1e6
-                e0_sq = self.EzK[k] ** 2 + self.EuK[k] ** 2
-                img = img + charge * q_c * e0_sq * (math.pi ** 2 / 6.0) \
-                    / (4.0 * m_kg * om ** 2)
-        em = np.concatenate([self.ele[:, ::-1], self.ele[:, 1:]], axis=1)
-        return z, r_full, img, em
+                # (tables too: a gate shows its pre- or post-switch state)
+                w = self._w_at(k, t_us)
+                img = img + charge * w * mirror_unfold(B0, 1)
+        return z, r_full, img, mirror_unfold(self.ele, 1)
 
     def efield_magnitude(self):
         """Drive |E| at the sin-reference peak (V/m), matching the planar
         convention: sin channels at cos(phase) — the exact quadrature
-        snapshot — squares at +1. The single-sin deck reproduces the old
-        rf_V * |grad B| bit-for-bit."""
+        snapshot — squares at +1, tables at their largest-magnitude value.
+        The single-sin deck reproduces the old rf_V * |grad B|
+        bit-for-bit. A 0 Hz sin or square channel is the constant it
+        states (waveform.zero_hz_static, snapshot_weight's rule): drawn at
+        that value, as it is flown."""
+        from ion_gym.physics.waveform import (K_TAB_HOLD, K_TAB_LIN,
+                                              zero_hz_static)
         ez = np.zeros_like(self.EzA)
         eu = np.zeros_like(self.EuA)
         for k in range(len(self.chan_phi)):
-            w = (math.cos(self.ch_ph[k])
-                 if int(self.ch_kind[k]) == K_SIN else 1.0)
+            kind = int(self.ch_kind[k])
+            static = zero_hz_static(kind, self.ch_om[k], self.ch_ph[k],
+                                    self.ch_duty[k])
+            if static is not None:
+                w = static
+            elif kind == K_SIN:
+                w = math.cos(self.ch_ph[k])
+            elif kind in (K_TAB_HOLD, K_TAB_LIN):
+                tv = self.tab_v[int(self.tab_off[k]):int(self.tab_off[k + 1])]
+                w = float(tv[np.argmax(np.abs(tv))]) if tv.size else 0.0
+            else:
+                w = 1.0
             ez = ez + w * self.EzK[k]
             eu = eu + w * self.EuK[k]
         return np.hypot(ez, eu)
+
+    # ---- the field at a drive snapshot, on the stored half plane (the
+    # field layer of the views; physics.waveform.snapshot_weight)
+    # The deck axis that is axial: an r-z deck stores z in its x slot.
+    AXIAL_AXIS = "x"
+
+    def _snapshot_weights(self, snapshot):
+        from ion_gym.physics.waveform import snapshot_weight
+        return [snapshot_weight(self.ch_kind[k], self.ch_om[k],
+                                self.ch_ph[k], self.ch_duty[k], snapshot,
+                                g.name)
+                for k, (_B, g) in enumerate(self.drives)]
+
+    def potential_at_drive(self, snapshot):
+        """The potential (V) on the stored half plane (nz, nr), r >= 0, at
+        a drive snapshot: A (DC and every group's offset, folded in at
+        assembly) plus each channel's potential (amplitude baked in) at its
+        snapshot weight."""
+        phi = np.asarray(self.A, float).copy()
+        for w, B0 in zip(self._snapshot_weights(snapshot), self.chan_phi):
+            if w:
+                phi = phi + w * B0
+        return phi
+
+    def efield_at_drive(self, snapshot):
+        """{deck axis: E component} in V/mm on the stored half plane (nz,
+        nr), r >= 0, at a drive snapshot: the fields the kernel flies (EzA,
+        EuA and each channel's EzK, EuK, V/m on the mirrored grid), weighted
+        as potential_at_drive weights the potentials. 'x' is the axial
+        component (z on screen), 'y' the radial one."""
+        ez = np.asarray(self.EzA, float).copy()
+        eu = np.asarray(self.EuA, float).copy()
+        for k, w in enumerate(self._snapshot_weights(snapshot)):
+            if w:
+                ez = ez + w * self.EzK[k]
+                eu = eu + w * self.EuK[k]
+        r0 = self.A.shape[1] - 1          # the axis on the mirrored grid
+        return {"x": ez[:, r0:] * 1e-3, "y": eu[:, r0:] * 1e-3}
 
 
 def build_rz_model(spec: SimSpec, verbose=False, masks_override=None):
@@ -435,57 +518,23 @@ def build_rz_model(spec: SimSpec, verbose=False, masks_override=None):
     A = np.zeros((nz, nr))
     gmap = {gr.name: gr for gr in (g.rf_groups or [])}
     chan_B, chan_obj, chan_order = {}, {}, []
-    # GATE channel (for e.g. CDMS ELIT gating): a group with a 2-point
-    # hold table [t0, tau] -> [v0, v1] is a STEP; its members contribute
-    # amp*(v1 - v0) to the gate basis G, applied from tau on. Exactly
-    # parallel to the sin*B channel; ONE tau per model (a second distinct
-    # tau refuses with a diagnostic -- single-gate tracer, same doctrine
-    # as the single-B fold). The drive model is the planar one, V(t) =
-    # dc + amp*w(t) + offset_v with w the table value, so the PRE-gate
-    # state dc + amp*v0 + offset_v folds into A and the post-gate state
-    # is that plus amp*(v1 - v0). (The first value and the offset were
-    # once dropped here, so a table [10, 30] with offset 5 drove its
-    # electrode at dc before the gate on r-z and at dc + 15 on planar.)
-    # Longer tables refuse: not a step.
-    G = np.zeros((nz, nr))
-    tau_gate = -1.0
+    # Every drive group is a channel, tables included (hold or linear, any
+    # number of breakpoints): V(t) = dc + amp * w(t) + offset_v with w the
+    # unit waveform (physics.waveform.wave_unit, the planar and 3-D
+    # evaluator). A step table [t0, tau] -> [v0, v1] is a gate: w = v0
+    # before tau and v1 from tau on. (This route once carried a separate
+    # single-step gate channel and refused every other table.)
     for idx, el in enumerate(g.electrodes, start=1):
         fa = bases[idx] / 1e4
         # dc_effective, not el.dc: add-mode (float) DC groups contribute
-        # here; set-mode ladders were already resolved into el.dc. Note
-        # the gate comment above: dc holds the PRE-gate state, so a float
-        # shifts pre- and post-gate states together, as a real rail does.
+        # here; set-mode ladders were already resolved into el.dc
         A = A + spec.dc_effective(el) * fa
-        for gr in (g.rf_groups or []):
-            if gr.waveform != "table" or gr.name not in (el.rf_groups or []):
-                continue
-                # (membership for the gate is the RAW rf_groups list, as
-            # before; the drive channels below use group_names())
-            tt, tv = list(gr.table_t_us or []), list(gr.table_v or [])
-            if len(tt) != 2 or len(tv) != 2 or gr.interp != "hold":
-                raise ValueError(
-                    f"r-z gate: group {gr.name!r} on electrode "
-                    f"{el.name!r} has a {len(tt)}-point/'{gr.interp}' "
-                    "table; the r-z tracer supports exactly a 2-point "
-                    "HOLD step (a gate). Author it as [t0, tau] -> "
-                    "[v0, v1], interp 'hold'.")
-            if tau_gate >= 0.0 and abs(tt[1] - tau_gate) > 1e-9:
-                raise ValueError(
-                    f"r-z gate: two distinct gate times ({tau_gate} and "
-                    f"{tt[1]} us). The single-gate tracer switches ONCE; "
-                    "put all gated electrodes on tables sharing one tau.")
-            tau_gate = tt[1]
-            A = A + (gr.amplitude_v * tv[0]
-                     + float(getattr(gr, "offset_v", 0.0))) * fa
-            G = G + gr.amplitude_v * (tv[1] - tv[0]) * fa
         for gname in el.group_names():
             if gname not in gmap:
                 raise ValueError(
                     f"electrode {el.name!r} names drive group {gname!r} "
                     f"not in geometry.rf_groups ({sorted(gmap)})")
             drv = gmap[gname]
-            if drv.waveform == "table":
-                continue          # the gate, folded above with its offset
             drv.validate()
             off = float(getattr(drv, "offset_v", 0.0))
             if off:
@@ -498,64 +547,68 @@ def build_rz_model(spec: SimSpec, verbose=False, masks_override=None):
                 chan_order.append(drv.name)
             # amplitude BAKED into the channel potential; the kernel's
             # w(t) is the UNIT waveform (frequency 0 is NOT skipped —
-            # sin/square at 0 Hz are constants the kernel evaluates)
+            # sin/square at 0 Hz are constants the kernel evaluates;
+            # table values are the unit waveform too)
             chan_B[drv.name] += drv.amplitude_v * fa
     drives = [(chan_B[n], chan_obj[n]) for n in chan_order]
 
     Z_mm = np.arange(nz) * h
     U_mm = np.arange(nr) * h
+    # the solve's fixed nodes (every electrode, is_grid included), read
+    # from the bases on both paths (a node is fixed in exactly the basis
+    # that holds it at 1e4 V): at a fixed edge node the normal field is
+    # the one-sided difference, at a free one the open edge makes it 0
+    from ion_gym.physics.raster2d import nodes_from_bases as _nfb
+    fixed = np.zeros((nz, nr), bool)
+    for _m in _nfb(bases, 1e4).values():
+        fixed |= _m
     _, Ue, EzA, EuA = build_field_aware(Z_mm, U_mm, A, ele,
-                                        symmetry="cylindrical")
+                                        symmetry="cylindrical", fixed=fixed)
     EzK_l, EuK_l = [], []
     for B0, _drv in drives:
         _, _, Ez_k, Eu_k = build_field_aware(Z_mm, U_mm, B0, ele,
-                                             symmetry="cylindrical")
+                                             symmetry="cylindrical",
+                                             fixed=fixed)
         EzK_l.append(Ez_k)
         EuK_l.append(Eu_k)
     EzK = (np.ascontiguousarray(np.stack(EzK_l)) if EzK_l
            else np.zeros((0,) + EzA.shape))
     EuK = (np.ascontiguousarray(np.stack(EuK_l)) if EuK_l
            else np.zeros((0,) + EuA.shape))
-    ch_kind = np.array([K_SQUARE if d.waveform == "square" else K_SIN
-                        for _B, d in drives], np.int64)
-    ch_om = np.array([d.frequency_hz * 1e-6 * 2 * math.pi
-                      for _B, d in drives], np.float64)
+    from ion_gym.physics.waveform import group_kind, group_om
+    ch_kind = np.array([group_kind(d) for _B, d in drives], np.int64)
+    ch_om = np.array([group_om(d) for _B, d in drives], np.float64)
     ch_ph = np.array([math.radians(d.phase_deg) for _B, d in drives],
                      np.float64)
     ch_duty = np.array([float(d.duty) for _B, d in drives], np.float64)
-    _, _, EzG, EuG = build_field_aware(Z_mm, U_mm, G, ele,
-                                       symmetry="cylindrical")
+    # the channels' breakpoints, packed as every kernel reads them: a
+    # channel's table is the [tab_off[k], tab_off[k+1]) slice
+    tab_t, tab_v, tab_off = [], [], [0]
+    for _B, d in drives:
+        if d.waveform == "table":
+            tab_t += [float(t) for t in d.table_t_us]
+            tab_v += [float(v) for v in d.table_v]
+        tab_off.append(len(tab_t))
     col = spec.collisions
     from ion_gym.physics.collision3d import gas_kernel_scalars
     return RZModel(A, ele, EzA, EuA, EzK, EuK, ch_kind, ch_om, ch_ph,
                    ch_duty, drives, Ue[0], h,
                    col.T_k, col.P_pa, col.sigma_m2,
                    gas_kernel_scalars(col)["m_gas"], spec,
-                   EzG=EzG, EuG=EuG, tau_gate=tau_gate)
+                   tab_t=np.array(tab_t, np.float64),
+                   tab_v=np.array(tab_v, np.float64),
+                   tab_off=np.array(tab_off, np.int64))
 
 
 def unsupported_drive_features(spec):
     """Declared drive features the r-z kernel does NOT apply: NONE.
-    The kernel flies per-group channels — every sin
-    and square group at its own amplitude, frequency, phase and duty,
-    with offset_v folded into the static field and multi-group
-    membership honoured — plus the 2-point hold-table GATE. General
-    table waveforms REFUSE at build with a diagnostic (they never fly
-    wrong), so nothing builds-but-flies-differently. Kept as the route's
-    contract statement for the field export door."""
+    The kernel flies per-group channels — every sin, square and table
+    (hold or linear) group at its own amplitude, frequency, phase, duty
+    and breakpoints, with offset_v folded into the static field and
+    multi-group membership honoured, through the one waveform evaluator
+    (physics.waveform). Kept as the route's contract statement for the
+    field export door."""
     return []
-
-
-
-# The r-z drive channels are sin/square only (general tables refuse at
-# build; the 2-point hold table IS the gate channel), so the kernel's
-# shared breakpoint arrays are empty — one definition, both call sites.
-_TAB_T0 = np.zeros(0, np.float64)
-_TAB_V0 = np.zeros(0, np.float64)
-
-
-def _tab_off0(model):
-    return np.zeros(model.EzK.shape[0] + 1, np.int64)
 
 
 def make_rz_fly_fn(model: RZModel, births, spec: SimSpec, verbose=False):
@@ -612,8 +665,7 @@ def make_rz_fly_fn(model: RZModel, births, spec: SimSpec, verbose=False):
     # declared flow as still gas (it is modelled now)
     from ion_gym.physics.collision3d import gas_flow
     vg = list(gas_flow(col))
-    ee = np.concatenate([model.ele[:, :0:-1], model.ele],
-                        axis=1).astype(np.float64)
+    ee = mirror_unfold(model.ele, 1).astype(np.float64)
     # r-z tracer flag order == rz_channels order (13 flags; the tuple is
     # built from THIS local registry, never the global one -- the planar
     # route's global-registry flag bug is the cautionary tale).
@@ -650,16 +702,18 @@ def make_rz_fly_fn(model: RZModel, births, spec: SimSpec, verbose=False):
     # DRIFT EXTENSION: residual |E| on each OPEN boundary face,
     # measured ONCE per model (the guard input). Component magnitudes
     # are worst-case bounds: static A exactly, every drive channel at
-    # its unit-waveform peak |w| = 1 (amplitude is baked into the
-    # channel), gate basis G at its full gain of 1.
+    # its worst-case gain -- |w| <= 1 for sin/square, max|table| for
+    # table channels (amplitude is baked into the channel), the planar
+    # route's rule.
     from ion_gym.physics.drift_extension import (edge_field_max,
                                                  extend_ballistic)
+    _tabmax = float(np.max(np.abs(model.tab_v))) if model.tab_v.size \
+        else 1.0
+    _chw = [(_tabmax if int(k) in (3, 4) else 1.0) for k in model.ch_kind]
     _ez_c = [(model.EzA, 1.0)] \
-        + [(model.EzK[_k], 1.0) for _k in range(model.EzK.shape[0])] \
-        + [(model.EzG, 1.0)]
+        + [(model.EzK[_k], _chw[_k]) for _k in range(model.EzK.shape[0])]
     _eu_c = [(model.EuA, 1.0)] \
-        + [(model.EuK[_k], 1.0) for _k in range(model.EuK.shape[0])] \
-        + [(model.EuG, 1.0)]
+        + [(model.EuK[_k], _chw[_k]) for _k in range(model.EuK.shape[0])]
     # edge_field_max is unit-passthrough and its consumer contract is
     # V/mm (extend_ballistic's edge_e_vpermm vs EDGE_FIELD_MAX_V_PER_MM);
     # the r-z basis arrays are V/m, so convert here (unconverted, the
@@ -726,8 +780,7 @@ def make_rz_fly_fn(model: RZModel, births, spec: SimSpec, verbose=False):
             b[0], b[1], b[2], b[3], b[4], b[5], b[6], m_i,
             model.EzA, model.EuA, model.EzK, model.EuK,
             model.ch_kind, model.ch_om, model.ch_ph, model.ch_duty,
-            _TAB_T0, _TAB_V0, _tab_off0(model),
-            model.EzG, model.EuG, model.tau_gate, ee, model.u0,
+            model.tab_t, model.tab_v, model.tab_off, ee, model.u0,
             model.mm_per_gu, acc_i, dt,
             spec.integration.t_max_us, T, P,
             ion_sigma_m2(resolve_collisions(col), m_i, q_e), c_star,
@@ -810,10 +863,8 @@ def rz_fly_fields(model: "RZModel", spec: SimSpec):
         EzA=model.EzA, EuA=model.EuA, EzK=model.EzK, EuK=model.EuK,
         ch_kind=model.ch_kind, ch_om=model.ch_om, ch_ph=model.ch_ph,
         ch_duty=model.ch_duty,
-        tab_t=_TAB_T0, tab_v=_TAB_V0, tab_off=_tab_off0(model),
-        EzG=model.EzG, EuG=model.EuG, tau_gate=model.tau_gate,
-        ele=np.concatenate([model.ele[:, :0:-1], model.ele],
-                           axis=1).astype(np.float64),
+        tab_t=model.tab_t, tab_v=model.tab_v, tab_off=model.tab_off,
+        ele=mirror_unfold(model.ele, 1).astype(np.float64),
         u0=model.u0, h_mm=model.mm_per_gu,
     )
 

@@ -1,0 +1,95 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "electrode": "centre",
+    "volts": 60.0
+   },
+   "name": "drive.set_dc"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "drive.set_dc",
+  "history_length": 4,
+  "ok": true,
+  "result": {
+   "electrode": "centre",
+   "volts": 60.0
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 4,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "ac822760e870a97809a323bdc41ecc693214ebbd9a37f4cb70686f7d143988aa",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "821c09859edfcbff427d87f44f71c51e9835ce506c3448334dc1ad9bdc9fc54d"
+   }
+  }
+ }
+}

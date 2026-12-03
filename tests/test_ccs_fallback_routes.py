@@ -86,28 +86,6 @@ def test_a_multiply_charged_ion_flies_the_fit_at_its_mass(route, coords,
         assert a.shape == b.shape and np.array_equal(a, b)
 
 
-def test_app_readout_shows_the_fallback_sigma():
-    """The app's sigma readout is display == solver input: under the
-    fallback it names the fixed value and leaves the field editable."""
-    from ion_gym.io.paths import repo_root
-    from ion_gym.ui.sim_app import SimApp
-    app = SimApp(SimSpec.from_json(
-        str(repo_root() / "tests/fixtures/einzel_rz_gate_fixture.json")))
-    app.w_gas_on.value = True
-    app.w_col_model.value = "hs"
-    app.w_sigma_model.value = "ccs_fit"
-    app.w_sigma.value = 1.25e-18
-    app.w_gas.value = "N2"
-    app._update_sigma_honored()
-    assert "the CCS fit" in app.w_sigma_honored.object
-    assert app.w_sigma.disabled
-    app.w_gas.value = "He"
-    app._update_sigma_honored()
-    assert "(fallback)" in app.w_sigma_honored.object
-    assert "1.25e-18" in app.w_sigma_honored.object
-    assert not app.w_sigma.disabled
-
-
 @pytest.mark.parametrize("route,coords,depth", ROUTES,
                          ids=[r[0] for r in ROUTES])
 def test_sds_in_helium_is_unaffected(route, coords, depth):

@@ -14,10 +14,16 @@ Gates:
   K-2 CORRECTNESS: the cached re-weight gives the same field a fresh
       solve would (voltage scales the static field linearly).
   K-3 GRID INVALIDATES: changing mm_per_gu forces a re-solve (miss).
+
+The quadrupole is the toy planar STL deck (tests/support/toy_decks.py:
+four STL box rods, 21 x 21 nodes), written once to a temporary folder;
+every spec loads from that one file, because a new mesh path is a new
+cache key.
 """
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,19 +31,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from ion_gym.physics.build_stl import build_stl_run, _STL_BUILD_CACHE
 from ion_gym.io.sim_spec import SimSpec
+from tests.support import toy_decks
 
-# THE quad fixture: four STL rods + their deck, generated once from the
-# retired examples/stl_demos generator. A fresh
-# SimSpec per call, so an edit to one build never leaks into the next.
-QUAD = Path(__file__).parent / "fixtures" / "stl_quad" / \
-    "quad_stl_transport.json"
+QUAD = None          # the toy deck's path, set once in main()
 
 
 def quad_spec():
+    # A fresh SimSpec per call, so an edit to one build never leaks into
+    # the next.
     return SimSpec.from_json(str(QUAD))
 
 
 def main():
+    global QUAD
+    with tempfile.TemporaryDirectory() as folder:
+        QUAD = toy_decks.write("planar_stl_rf", folder)
+        return _gates()
+
+
+def _gates():
     ok = True
     _STL_BUILD_CACHE.clear()
 
@@ -80,8 +92,8 @@ def main():
     # The pitch MUST differ from the deck's: this set 0.2, the deck's own
     # pitch, and passed only because each spec wrote its STLs to a fresh
     # /tmp folder (a new path is a new cache key) -- the gate was never
-    # testing the grid. 0.1 halves the pitch and keeps every lattice
-    # extent conforming (they are multiples of 0.2).
+    # testing the grid. Halving the pitch keeps every lattice extent
+    # conforming (the toy's 10 mm and 8 mm are multiples of 0.25).
     spec2 = quad_spec()
     pitch0 = spec2.geometry.mm_per_gu
     spec2.geometry.mm_per_gu = pitch0 / 2.0

@@ -1,7 +1,8 @@
 # Publishing these pages to the GitHub wiki
 
-Everything in this folder is generated from the user manual and the
-shipped decks and notebooks, so edits made here are overwritten. The
+Everything in this folder is generated from the user manual, the STL
+walkthrough and the shipped decks and notebooks, so edits made here are
+overwritten. The
 wiki is its own git repository, `ion_gym.wiki.git`, which GitHub
 creates when the first page is saved through the web interface.
 

@@ -1,0 +1,98 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "name": "Teaching"
+   },
+   "name": "prefs.new"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "prefs.new",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "active": "teaching",
+   "export_path": "<repo>/outputs/teaching.profile.json",
+   "file": "<config>/preferences.json",
+   "found": true,
+   "layout": null,
+   "note": "made Teaching, holding the defaults; it is the active profile",
+   "prefs": null,
+   "problem": null,
+   "profiles": [
+    {
+     "active": false,
+     "id": "default",
+     "name": "Default"
+    },
+    {
+     "active": true,
+     "id": "teaching",
+     "name": "Teaching"
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

@@ -16,7 +16,9 @@ import numpy as np
 __all__ = ["station_hits", "first_detection",
            "kernel_stations", "unsupported_stations_notice",
            "station_terminates",
-           "station_planes", "bound_planes", "kernel_planes"]
+           "station_planes", "bound_planes", "kernel_planes",
+           "FATE_APERTURE_PLATE", "FATE_DETECT", "FATE_IMPACT_PLANE",
+           "WINDOW_STOPS", "PLATE_FATES"]
 
 _AX = {"x": "x", "y": "y", "z": "z"}
 
@@ -25,21 +27,28 @@ _INF = float("inf")
 # fate codes the kernels assign to a terminating station crossing. These
 # are the wire contract between this module and every tracer that
 # consumes its output; they are named here so no route re-declares them.
-FATE_IMPACT_PLANE = 5
+# A kernel plane whose fate is in WINDOW_STOPS stops an ion crossing
+# INSIDE its window; any other plane stops an ion crossing OUTSIDE it
+# (the aperture plate; a bound carries an empty window, so every crossing).
+FATE_APERTURE_PLATE = 5
 FATE_DETECT = 6
+FATE_IMPACT_PLANE = 7
+WINDOW_STOPS = (FATE_DETECT, FATE_IMPACT_PLANE)
+# the fates of the two physical plates (a stop, never an arrival)
+PLATE_FATES = (FATE_APERTURE_PLATE, FATE_IMPACT_PLANE)
 
 
 def _reaches_kernel(st):
     """THE classification of one station: True when it becomes a kernel
-    plane (impact_plane; detect with on_hit='splat'), False when it is
-    post-hoc bookkeeping only (detect with on_hit='pass'). Anything else
-    REFUSES by name -- both callers below used to `continue` past an
-    unknown kind, or a detect with a missing on_hit, as if it were
-    post-hoc, so a station the deck declared could do nothing
-    with no word."""
+    plane (impact_plane; aperture_plate; detect with on_hit='splat'),
+    False when it is post-hoc bookkeeping only (detect with
+    on_hit='pass'). Anything else REFUSES by name -- both callers below
+    used to `continue` past an unknown kind, or a detect with a missing
+    on_hit, as if it were post-hoc, so a station the deck declared could
+    do nothing with no word."""
     kind = getattr(st, "kind", "")
     name = getattr(st, "name", "<unnamed>")
-    if kind == "impact_plane":
+    if kind in ("impact_plane", "aperture_plate"):
         return True
     if kind == "detect":
         on_hit = getattr(st, "on_hit", None)
@@ -52,8 +61,8 @@ def _reaches_kernel(st):
             f"'splat', got {on_hit!r}")
     raise ValueError(
         f"station {name!r}: kind {kind!r} is not a station kind "
-        f"(impact_plane, detect; 'record' and 'aperture' were retired -- "
-        f"SimSpec.validate names the replacement)")
+        f"(detect, impact_plane, aperture_plate; 'record' and 'aperture' "
+        f"were retired -- SimSpec.validate names the replacement)")
 
 
 def station_planes(spec, world_off_mm=(0.0, 0.0, 0.0)):
@@ -69,15 +78,19 @@ def station_planes(spec, world_off_mm=(0.0, 0.0, 0.0)):
     window4 is (t1_lo, t1_hi, t2_lo, t2_hi) over the two axes transverse
     to the station, in "xyz" order.
 
-    The two kinds that reach a kernel, with symmetric window senses:
-      impact_plane (fate 5): a PLATE with an aperture — crossings INSIDE
-        the window pass, OUTSIDE splat. Empty window = a wall (nothing
-        passes).
+    The kinds that reach a kernel, and their window senses:
+      impact_plane (fate 7): a plane that STOPS ions — crossings INSIDE
+        the window stop, outside pass. Empty window = the whole plane
+        stops.
       detect + on_hit="splat" (fate 6): a DETECTOR PATCH — crossings
         INSIDE the window ABSORB (the detection event), outside pass.
         Empty window = full-plane detector.
-    detect + on_hit="pass" and record never reach a kernel: they are
-    post-hoc trajectory bookkeeping (station_hits), and are skipped here.
+      aperture_plate (fate 5): a PLATE with an opening, the window — the
+        inverse sense: crossings INSIDE the window pass, OUTSIDE stop.
+        Empty window = a wall (nothing passes).
+    The kernels read the sense from the fate: WINDOW_STOPS stop inside.
+    detect + on_hit="pass" never reaches a kernel: it is post-hoc
+    trajectory bookkeeping (station_hits), and is skipped here.
 
     `world_off_mm` converts the CANONICAL frame the deck is authored in
     (and that the display and records use) to the frame the kernel flies:
@@ -87,7 +100,7 @@ def station_planes(spec, world_off_mm=(0.0, 0.0, 0.0)):
     Refuses, rather than silently misreading:
       - a window key naming the station's OWN axis (a plane cannot be
         constrained along its own normal, and treating it as
-        "unconstrained" silently turns an impact_plane wall into a
+        "unconstrained" silently turns an aperture_plate wall into a
         full-aperture pass-through)
       - a window pair that is not (lo, hi) with lo <= hi
     """
@@ -107,8 +120,8 @@ def station_planes(spec, world_off_mm=(0.0, 0.0, 0.0)):
                 f"{sax!r}. A plane cannot be windowed along its own "
                 f"normal — a window constrains the two TRANSVERSE axes "
                 f"({t1!r}, {t2!r}). Remove the {sax!r} entry (an empty "
-                f"window means a full-plane detector, or a solid wall "
-                f"for impact_plane).")
+                f"window means the whole plane for detect and "
+                f"impact_plane, a solid wall for aperture_plate).")
         for a, w in wd.items():
             if len(w) != 2 or float(w[0]) > float(w[1]):
                 raise ValueError(
@@ -123,40 +136,47 @@ def station_planes(spec, world_off_mm=(0.0, 0.0, 0.0)):
 
         if wd:
             win = (*_pair(t1), *_pair(t2))
-        elif kind == "impact_plane":
+        elif kind == "aperture_plate":
             win = (_INF, -_INF, _INF, -_INF)  # wall: nothing inside
-        else:   # detect+splat: _reaches_kernel admits only these two
-            win = (-_INF, _INF, -_INF, _INF)  # full-plane detector
+        else:   # impact_plane, detect+splat: the whole plane is inside
+            win = (-_INF, _INF, -_INF, _INF)
         out.append((sax, float(st.pos_mm) - off[sax], 0.0, win,
-                    FATE_IMPACT_PLANE if kind == "impact_plane"
-                    else FATE_DETECT))
+                    _KIND_FATE[kind]))
     return out
+
+
+# the fate each kernel-plane kind assigns (detect here is detect+splat:
+# _reaches_kernel admits no other detect)
+_KIND_FATE = {"aperture_plate": FATE_APERTURE_PLATE, "detect": FATE_DETECT,
+              "impact_plane": FATE_IMPACT_PLANE}
 
 
 def station_terminates(st, point):
     """The fate a crossing of station `st` at `point` (x, y, z, mm, in the
-    frame the station is authored in) assigns: FATE_IMPACT_PLANE,
-    FATE_DETECT, or None when the ion passes. The same window senses the
-    kernels apply to station_planes' output, for callers that meet a
-    station OUTSIDE a kernel -- the analytic drift beyond the solved
-    domain, where a wall downstream must still stop the ion."""
+    frame the station is authored in) assigns: FATE_APERTURE_PLATE,
+    FATE_DETECT, FATE_IMPACT_PLANE, or None when the ion passes. The same
+    window senses the kernels apply to station_planes' output, for
+    callers that meet a station OUTSIDE a kernel -- the analytic drift
+    beyond the solved domain, where a plane downstream must still stop
+    the ion."""
     if not _reaches_kernel(st):
         return None                       # pass-detect: never terminates
     wd = st.window or {}
     p = dict(zip("xyz", (float(v) for v in point)))
     inside = bool(wd) and all(float(w[0]) <= p[a] <= float(w[1])
                               for a, w in wd.items())
-    if st.kind == "impact_plane":
-        # a plate: inside the aperture passes; an empty window is a wall
-        return None if inside else FATE_IMPACT_PLANE
-    # detect + splat: a patch absorbs inside; empty window = full plane
-    return FATE_DETECT if (inside or not wd) else None
+    if st.kind == "aperture_plate":
+        # a plate: inside the opening passes; an empty window is a wall
+        return None if inside else FATE_APERTURE_PLATE
+    # impact_plane, detect + splat: inside stops; empty window = the
+    # whole plane
+    return _KIND_FATE[st.kind] if (inside or not wd) else None
 
 
 def kernel_stations(spec):
     """The stations that WOULD become kernel planes — i.e. the ones whose
-    effect on a flight is real (detect+splat absorbs, impact_plane
-    splats), not the post-hoc bookkeeping ones.
+    effect on a flight is real (detect+splat absorbs, impact_plane and
+    aperture_plate stop ions), not the post-hoc bookkeeping ones.
 
     A route that cannot hand planes to its kernel uses this to report
     what it is unable to honour; detect+on_hit="pass" is deliberately
@@ -183,14 +203,16 @@ def unsupported_stations_notice(spec, route, fix):
     lines = []
     for st in affected:
         nm = getattr(st, "name", "<unnamed>")
-        kind = st.kind      # kernel_stations: impact_plane or detect+splat
-        what = ("would ABSORB ions crossing inside its window "
-                "(detector patch)" if kind == "detect"
-                else "would SPLAT ions crossing outside its window "
-                     "(plate with an aperture)")
+        kind = st.kind      # kernel_stations: a plate or detect+splat
+        what = {"detect": "would ABSORB ions crossing inside its window "
+                          "(detector patch)",
+                "impact_plane": "would STOP ions crossing inside its "
+                                "window (impact plane)",
+                "aperture_plate": "would STOP ions crossing outside its "
+                                  "window (plate with an opening)"}[kind]
         lines.append(f"  - {nm!r} ({kind} at {st.axis}="
                      f"{float(st.pos_mm):g} mm) {what}")
-    return (f"[stations] NOT HONOURED on the {route} route — "
+    return (f"[stations] NOT HONORED on the {route} route — "
             f"{len(affected)} station(s) below will have NO effect on "
             f"this flight:\n" + "\n".join(lines) + f"\n  {fix}\n"
             f"  Arrival-time stations (detect with on_hit='pass') are "
@@ -240,13 +262,15 @@ def station_hits(traj, cols, station, *, t_min_us=1.0e-3):
 
     Returns a list of dicts (t_us, x/y/z, vx/vy/vz, k) where k counts
     plane crossings INCLUDING out-of-window ones (so k is the crossing
-    ordinal, comparable across stations).  Crossings with t <= t_min_us
-    are dropped: an ion born exactly ON a plane manufactures a spurious
-    sign flip at index 0 (measured) and t_min guards it.
+    ordinal, comparable across stations).  Crossings whose interpolated
+    time is <= t_min_us are dropped: an ion born exactly ON a plane
+    manufactures a spurious sign flip at index 0 (measured) and t_min
+    guards it. The test is on the crossing's own time, not the time its
+    interval starts, so a real crossing inside the first recorded
+    interval (a decimated or two-row record) is kept.
     """
     ix = {c: i for i, c in enumerate(cols)}
     ax = _AX[station.axis]
-    t = traj[:, ix["t"]]
     q = traj[:, ix[ax]] - float(station.pos_mm)
     hits = []
     k = 0
@@ -257,11 +281,11 @@ def station_hits(traj, cols, station, *, t_min_us=1.0e-3):
     a, b = q[:-1], q[1:]
     crossing = ((a < 0) & (b >= 0)) | ((a > 0) & (b <= 0))
     for j in np.nonzero(crossing)[0]:
-        if t[j] <= t_min_us:
-            continue
         f = q[j] / (q[j] - q[j + 1])
         st = _interp_state(traj, ix, j, f,
                            ("t", "x", "y", "z", "vx", "vy", "vz"))
+        if st["t"] <= t_min_us:
+            continue
         st["t_us"] = st.pop("t")
         st["k"] = k
         k += 1
@@ -278,8 +302,8 @@ def station_hits(traj, cols, station, *, t_min_us=1.0e-3):
 def first_station_crossing(traj, cols, spec, *, name=None, kind=None,
                            t_min_us=1.0e-3):
     """First in-window crossing of ONE declared station, of ANY kind
-    (detect or impact_plane -- the crossing scan is the same plane
-    geometry either way).  `name`/`kind` filter the declared stations;
+    (detect, impact_plane or aperture_plate -- the crossing scan is the
+    same plane geometry either way).  `name`/`kind` filter the declared stations;
     exactly one must match.  Returns the hit dict or None (a MISS).
     Refuses ambiguity and absent stations by name -- a station the deck
     does not declare cannot be silently invented.
@@ -325,6 +349,14 @@ def first_detection(traj, cols, spec, *, name=None, t_min_us=1.0e-3):
 
 
 
+# impact_hits' keys as a table's columns: (key, label, unit); 'mz' is shown
+# as the hit's species (an ion label), so it carries no unit here, and
+# analysis.impact names it from the label mode (ion_mode_noun)
+HIT_COLUMNS = (("station", "Surface", None), ("x", "x", "mm"),
+               ("y", "y", "mm"), ("z", "z", "mm"), ("t_us", "t", "us"),
+               ("mz", "Mass", None))
+
+
 def impact_hits(spec, cols, results):
     """Per-ion arrivals on every impact surface of one flight: declared
     stations and enabled boundary faces, as dicts with keys station, x,
@@ -335,9 +367,15 @@ def impact_hits(spec, cols, results):
     flight's trajectories. results : the flight's per-ion results, each
     with .traj (record array) and .summary (the kernel summary dict).
 
-    Stations use station_hits, the crossing convention the Stats card
-    uses. A 'detect' station with on_hit='splat' logs an ion's first
-    in-window crossing; other stations log every in-window crossing.
+    Stations use station_hits, the crossing convention the station
+    statistics use, with the window senses of station_planes. A 'detect'
+    station with on_hit='splat' logs an ion's first in-window crossing
+    (where the patch absorbs it); with on_hit='pass', every in-window
+    crossing. An 'impact_plane' logs an ion's first in-window crossing
+    (where it stops). An 'aperture_plate' is a plate whose window is its
+    opening: it logs an ion's first crossing OUTSIDE the window (the
+    splat on the plate; crossings through the opening pass and are not
+    impacts). Either with an empty window is a wall: every crossing.
     An ion that ended on an enabled bound (fate 1 or 3) is an impact on
     the face its terminal coordinate sits at or beyond (moved here from
     SimApp._impact_from_results, unchanged in behaviour).
@@ -354,14 +392,21 @@ def impact_hits(spec, cols, results):
         if traj is None or not len(traj):
             continue
         for st in stns:
-            hs = [h for h in station_hits(traj, cols, st)
-                  if h.get("in_window")]
-            if not hs:
-                continue
-            take = (hs[:1] if (st.kind == "detect" and
-                               getattr(st, "on_hit", None)
-                               == "splat") else hs)
-            for h in take:
+            crossings = station_hits(traj, cols, st)
+            if st.kind in ("aperture_plate", "impact_plane") \
+                    and not st.window:
+                hs = crossings                # a wall: every crossing
+            elif st.kind == "aperture_plate":
+                # a plate: the opening passes, the plate outside it splats
+                hs = [h for h in crossings if not h["in_window"]][:1]
+            elif st.kind == "impact_plane":
+                # stops the ion at its first in-window crossing
+                hs = [h for h in crossings if h["in_window"]][:1]
+            else:
+                hs = [h for h in crossings if h["in_window"]]
+                if getattr(st, "on_hit", None) == "splat":
+                    hs = hs[:1]               # the patch absorbs
+            for h in hs:
                 hits.append(dict(station=st.name, x=h.get("x"),
                                  y=h.get("y"), z=h.get("z"),
                                  t_us=h.get("t_us"),

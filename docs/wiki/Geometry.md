@@ -1,4 +1,4 @@
-<!-- Generated from the ion_gym user manual and the shipped decks and notebooks. Edits made here are overwritten. -->
+<!-- Generated from the ion_gym user manual, the STL walkthrough and the shipped decks and notebooks. Edits made here are overwritten. -->
 
 # 4. Geometry
 
@@ -6,7 +6,7 @@
 
 The simplest geometries are built from declared shapes — boxes, cylinders, and their unions and differences — attached to named electrodes. Each electrode carries a name, an index, a DC voltage, and optionally the name of an RF group it belongs to. The name is not decoration: it is what the field maps, the legends and the analysis channels refer to.
 
-![](images/image1.png)
+![Figure 1](images/manual_figure_1.png)
 
 *Figure 1. A round einzel lens declared as cylindrical (r-z) primitives. The shading is the solved potential; the outlined bodies are the electrodes exactly as the solver received them. The radial axis is drawn from −R to +R with the symmetry axis at zero.*
 
@@ -26,11 +26,11 @@ The specification declares a directory with stl_dir, and each electrode names it
       ]
     }
 
-Meshes are voxelized onto the same uniform grid as everything else. A mesh does not buy you sub-grid accuracy: a curved surface is represented by the grid cells it occupies, so the solver pitch still governs how faithfully a curve or a thin feature is captured. A feature thinner than about two grid cells is not reliably resolved, and a mesh with holes or flipped normals may voxelize to something that is not what you drew. Preview the voxelization (Geometry Import tab) before trusting a mesh: what you see there is literally what the solver will solve.
+Meshes are voxelized onto the same uniform grid as everything else. A mesh does not buy you sub-grid accuracy: a curved surface is represented by the grid cells it occupies, so the solver pitch still governs how faithfully a curve or a thin feature is captured. A feature only a few cells across is captured only roughly: in notebook V01 a slit as deep as it is wide misses its own contribution to the potential by 20–29% at 2 and 3 cells across and by 6–10% at 6 (section 12). A mesh with holes or flipped normals may voxelize to something that is not what you drew. Preview the voxelization before trusting a mesh: in I/O › Meshes, type a pitch and choose Show › Raster, which draws the meshes as the grid cells at that pitch — literally what the solver will solve (chapter 13, A deck from meshes).
 
 Because the geometry is only as trustworthy as the files behind it, the toolkit records a SHA-256 hash of every STL a specification references. The preflight check compares the files on disk against those hashes and refuses to proceed on a mismatch, rather than silently solving a geometry that is no longer the one the specification describes.
 
-![](images/image2.png)
+![Figure 2](images/manual_figure_2.png)
 
 *Figure 2. A quadrupole imported from STL rod meshes and solved as a full 3-D geometry, shown in three orthogonal projections. Any geometry with genuine depth is presented multi-axis: a single projection hides exactly the off-axis structure one needs to see.*
 

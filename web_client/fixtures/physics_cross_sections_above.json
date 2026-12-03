@@ -1,0 +1,112 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "physics.cross_sections"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "physics.cross_sections",
+  "history_length": 9,
+  "ok": true,
+  "result": {
+   "columns": {
+    "ccs_A2": "CCS",
+    "sigma_m2": "Flown",
+    "source": "Source",
+    "species": "Species"
+   },
+   "fit": null,
+   "foot": null,
+   "head": "Gas is off: no cross section is flown.",
+   "kind": "off",
+   "legacy_default": false,
+   "reason": "gas is off",
+   "species": [],
+   "title": "Cross section flown",
+   "units": {
+    "A_A2": "A^2",
+    "T_k": "K",
+    "ccs_A2": "A^2",
+    "gas_diam_nm": "nm",
+    "mass_da": "Da",
+    "sigma_m2": "m^2"
+   }
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 2,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 1,
+   "history_length": 9,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "103fdb49972614d28d687b70a6e46041e20cda391a68316cd037c216d64f5a3c",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "0c0aabb3a5214170b08e384f31b6358d032697c1277980378a8f8495efbe42a9"
+   }
+  }
+ }
+}

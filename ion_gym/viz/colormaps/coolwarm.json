@@ -1,0 +1,104 @@
+{
+ "id": "coolwarm",
+ "label": "coolwarm",
+ "kind": "diverging",
+ "menus": {
+  "dc": {
+   "order": 2
+  }
+ },
+ "source": {
+  "name": "coolwarm",
+  "author": "Kenneth Moreland",
+  "license": "Matplotlib License",
+  "library": "matplotlib"
+ },
+ "about": "matplotlib coolwarm (K. Moreland's diverging map)",
+ "direction": "blue to red",
+ "versions": {
+  "light": {
+   "cut": 0.05,
+   "stops": [
+    "#4961d2",
+    "#4a69cb",
+    "#4c6bb8",
+    "#4d689b",
+    "#4d5d74",
+    "#484844",
+    "#745641",
+    "#95593c",
+    "#af5435",
+    "#bf4832",
+    "#c53334"
+   ]
+  },
+  "dark": {
+   "cut": 0.05,
+   "stops": [
+    "#4961d2",
+    "#6182e6",
+    "#7b9eef",
+    "#96b4ea",
+    "#afc0da",
+    "#c3c2bc",
+    "#dcb8a1",
+    "#e7a483",
+    "#e78665",
+    "#db624b",
+    "#c53334"
+   ]
+  },
+  "slate": {
+   "cut": 0.08,
+   "stops": [
+    "#536edd",
+    "#698beb",
+    "#82a5f1",
+    "#9ab7e9",
+    "#b1c1d8",
+    "#c3c2bc",
+    "#dab9a4",
+    "#e7a888",
+    "#e98e6d",
+    "#e06d53",
+    "#d0473d"
+   ]
+  },
+  "paper": {
+   "cut": 0.05,
+   "stops": [
+    "#4961d2",
+    "#4a69cb",
+    "#4c6bb8",
+    "#4d689b",
+    "#4d5d74",
+    "#484844",
+    "#745641",
+    "#95593c",
+    "#af5435",
+    "#bf4832",
+    "#c53334"
+   ]
+  }
+ },
+ "stated_misses": {
+  "light": {
+   "slot1": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "the paler neutrals offered and the middle stops through them; every electrode keeps its axis-ink edge"
+  },
+  "dark": {
+   "slot1": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note"
+  },
+  "slate": {
+   "slot1": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note"
+  },
+  "paper": {
+   "slot1": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "the paler neutrals offered and the middle stops through them; every electrode keeps its axis-ink edge"
+  }
+ }
+}

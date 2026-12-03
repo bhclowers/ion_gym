@@ -6,12 +6,9 @@ package folder is inside the Python installation).
 The installed case is simulated by making the checkout lookup find no
 checkout, then running from a temporary folder.
 """
-from pathlib import Path
-
 import pytest
 
 from ion_gym.io import paths
-from ion_gym.ui.telemetry import LoopStallWatchdog
 
 
 @pytest.fixture
@@ -28,12 +25,6 @@ def test_installed_package_writes_to_the_working_folder(installed):
     assert (installed / "outputs").is_dir()
     assert paths.fields_dir() == installed / "fields"
     assert paths.trajectories_dir() == installed / "trajectories"
-
-
-def test_installed_hang_dump_goes_to_the_working_folder(installed):
-    dog = LoopStallWatchdog()
-    assert Path(dog.dump_path) == (installed / "outputs" / "diagnostics"
-                                   / "ion_gym_hang_dump.txt")
 
 
 def test_installed_package_never_writes_under_the_package(installed):

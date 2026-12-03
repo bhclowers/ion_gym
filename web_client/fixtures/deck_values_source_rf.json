@@ -1,0 +1,144 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "command": "source.set"
+   },
+   "name": "deck.values"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.values",
+  "history_length": 11,
+  "ok": true,
+  "result": {
+   "command": "source.set",
+   "derived": {
+    "mz": {
+     "label": "m/z",
+     "values": [
+      100.0,
+      200.0
+     ],
+     "why": null
+    },
+    "total_ions": {
+     "after": "n_ions",
+     "from": [
+      "n_ions",
+      "mz_list"
+     ],
+     "label": "Total ions",
+     "note": "This deck births 2 ions, numbered 0 to 1.",
+     "text": "1 \u00d7 2 masses",
+     "value": 2
+    }
+   },
+   "name": null,
+   "values": {
+    "axis": "x",
+    "box_mm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "charge": 1,
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "distribution": "disc",
+    "fwhm_mm": null,
+    "ke_hi": 1.0,
+    "ke_lo": 1.0,
+    "mz_list": [
+     100.0,
+     200.0
+    ],
+    "n_ions": 1,
+    "r_mm": 0.5,
+    "temperature_k": 0.0,
+    "trunc_mm": null,
+    "x0_mm": 1.0,
+    "y0_mm": 0.0,
+    "z0_mm": 0.0
+   }
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": true,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 2,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 1,
+   "history_length": 11,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "58bf3dfa1a63be443766d958a452f7eb62a0011e2f1830f56a11438c34eddfd5",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "0c0aabb3a5214170b08e384f31b6358d032697c1277980378a8f8495efbe42a9"
+   }
+  }
+ }
+}

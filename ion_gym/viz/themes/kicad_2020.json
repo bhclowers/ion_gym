@@ -1,0 +1,42 @@
+{
+ "id": "kicad_2020",
+ "label": "KiCad 2020",
+ "order": 101,
+ "base": "dark",
+ "system": null,
+ "source": {
+  "name": "KiCad 2020 (KiCad color schemes)",
+  "author": "not stated in the file",
+  "license": "CC0-1.0"
+ },
+ "colors": {
+  "surface": "#001023",
+  "grid": "#848484",
+  "axis": "#c2c2c2",
+  "metal": "#b39c00",
+  "semantic": {
+   "error": "#ac4c5d",
+   "warning": "#e6bd3f"
+  },
+  "categorical": [
+   "#840000",
+   "#c2c200",
+   "#c200c2",
+   "#c20000",
+   "#008400",
+   "#000084",
+   "#840084",
+   "#848400"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "kicad/kicad_2020.json",
+  "project": "KiCad color schemes (pointhi/kicad-color-schemes)"
+ }
+}

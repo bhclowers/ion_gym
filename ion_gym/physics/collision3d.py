@@ -84,24 +84,196 @@ MAX_PARTNER_TRIES = 10_000
 HS_DT_PER_COLLISION_TIME = 20.0
 
 
-def hs_step_table(spec, dt_ns):
-    """Per-mass hard-sphere step check, the numbers behind hs_step_note.
+def _isotropic_mean_speed(sigmas_mm_us):
+    """Mean speed (mm/us) of an isotropic 3-D Gaussian velocity spread with
+    the same total variance as per-axis sigmas: sqrt(8 / (3 pi) * sum
+    sigma_i^2). For equal sigmas it is the Maxwell mean speed sqrt(8/pi)
+    sigma; for unequal ones it is never below the true mean speed (at a
+    fixed total variance the mean speed is largest when the spread is
+    isotropic), so a step timed by it is never too long."""
+    total = float(np.sum(np.asarray(sigmas_mm_us, float) ** 2))
+    return math.sqrt(8.0 / (3.0 * math.pi) * total)
 
-    Returns None when the check does not apply (vacuum, SDS, no dt, or a
-    cross-section model validate() refuses), else a list of dicts, one per
-    declared mass: mz (Da), sigma_m2 (from ccs.ion_sigma_m2, so a per-ion CCS
-    model is honoured), tau_ns (mean collision time of an ion AT REST,
-    1 / (n sigma c_bar_gas)), x = dt / tau, and kept = (1 - exp(-x)) / x,
-    the fraction of the true collision rate a one-collision-per-step
-    kernel applies. A moving ion collides more often, so tau here is an
-    UPPER bound and x a lower bound on the real coarseness."""
-    from ion_gym.physics.ccs import ion_sigma_m2, validate_sigma_model
+
+def hs_collision_times(spec):
+    """Mean hard-sphere collision time of each declared ion species, for an
+    ion moving at the speed it is born with, never slower than the gas's
+    thermal speed: tau = mfp(v) / v. Every term generate_births adds to a
+    birth velocity is counted, in quadrature:
+
+        v_beam     = speed at source.ke_hi when the directed beam applies
+                     (SourceSpec.directed_beam_applies: an energy declared
+                     and a nonzero direction), else 0;
+        v_directed = the directed term: the beam along its direction and
+                     the v_drift_mm_us drift added as vectors, as the births
+                     add them. The beam's energy is drawn in [ke_lo, ke_hi]
+                     and the length of beam + drift is largest at one end of
+                     that range, so this is the larger of the two ends (the
+                     beam at ke_hi when there is no drift); |drift| when no
+                     beam applies;
+        v_src      = Maxwell mean speed at source.temperature_k when > 0,
+                     else 0;
+        v_spread   = the dv_fwhm_ms per-axis spread as the mean speed of an
+                     isotropic Gaussian of the same total variance
+                     (_isotropic_mean_speed), else 0;
+        v_birth    = sqrt(v_directed^2 + v_src^2 + v_spread^2)  (the
+                     directed motion and the random spreads add);
+        v          = max(Maxwell mean speed at the gas temperature, v_birth).
+
+    A beam declared at a temperature is faster than either part alone, and
+    a beam a zero direction drops is not timed (a drift still is). The
+    mean free path comes from the exact
+    Maxwell mean relative speed (_mfp_mm) and the per-ion cross section
+    from ccs.flown_sigma (the rule ion_sigma_m2 flies, without its [CCS]
+    console warnings: this is a readout and a step check, not a flight;
+    the fallback and extrapolation reach the advisories through
+    ccs.fallback_note and ccs.extrapolation_note). The one clock behind
+    the hard-sphere step advisory and the app's dt guidance.
+
+    Returns None when there are no discrete collisions to time (vacuum or
+    SDS), else a list of dicts, one per declared mass: mz (Da), sigma_m2,
+    v_mm_us (the speed timed), mfp_mm, tau_ns, the speeds behind v
+    (v_gas_mm_us, v_beam_mm_us, v_drift_mm_us (|drift|), v_directed_mm_us,
+    v_source_mm_us, v_spread_mm_us, v_birth_mm_us), speed_from ('birth'
+    when v_birth set v, 'gas' when the gas's thermal speed did) and
+    speed_note (hs_speed_note's words for which speed was timed).
+    Refuses (ValueError) a cross-section model validate() would refuse, a
+    malformed source.direction, dv_fwhm_ms or v_drift_mm_us (the births'
+    own refusals), and a deck that declares no ion mass."""
+    from ion_gym.physics.ccs import flown_sigma, validate_sigma_model
+    from ion_gym.physics.kinematics import (mean_thermal_speed_mm_us,
+                                            speed_mm_us)
     col = resolve_collisions(getattr(spec, "collisions", None))
     if col is None:
         return None
     if str(col.model).lower() != "hs":
-        # SDS has no discrete collisions, so a per-step collision
-        # probability does not exist to check; nothing is the outcome
+        # SDS has no discrete collisions, so there is no collision time to
+        # resolve; nothing is the outcome
+        return None
+    src = spec.source
+    charge = int(src.charge)
+    errs = validate_sigma_model(col, charge)
+    if errs:
+        raise ValueError("; ".join(errs))
+    masses = [float(m) for m in src.mz_list]
+    if not masses:
+        raise ValueError("source.mz_list is empty; declare at least one "
+                         "species mass")
+    g = gas_kernel_scalars(col)
+    beam = src.directed_beam_applies()
+    # clipped at 0 as the energy check does: a negative energy is refused by
+    # validate(), and the advisory must not raise on a deck it is warning
+    ke_beam = max(float(src.ke_hi), 0.0) if beam else 0.0
+    ke_low = min(max(float(src.ke_lo), 0.0), ke_beam) if beam else 0.0
+    if beam:
+        _d = np.array(src.direction, float)
+        d_hat = _d / float(np.linalg.norm(_d))
+    drift = src.birth_drift()
+    spread_sig = src.birth_spread_sigmas()
+    v_drift = 0.0 if drift is None else float(np.linalg.norm(drift))
+    v_spread = (0.0 if spread_sig is None
+                else _isotropic_mean_speed(spread_sig))
+    t_src = float(src.temperature_k)
+    rows = []
+    for mz in masses:
+        v_gas = float(mean_thermal_speed_mm_us(mz, g["T_k"]))
+        v_beam = float(speed_mm_us(mz, ke_beam)) if beam else 0.0
+        if drift is None:
+            # the beam alone (0 when none applies)
+            v_dir = v_beam
+        elif beam:
+            # beam + drift as vectors, at both ends of the energy range
+            v_lo = float(speed_mm_us(mz, ke_low))
+            v_dir = max(float(np.linalg.norm(v_beam * d_hat + drift)),
+                        float(np.linalg.norm(v_lo * d_hat + drift)))
+        else:
+            # no beam applies: the drift alone
+            v_dir = v_drift
+        v_src = (float(mean_thermal_speed_mm_us(mz, t_src)) if t_src > 0.0
+                 else 0.0)
+        # the random spreads in quadrature (the bath alone when no dv)
+        v_rand = v_src if spread_sig is None else math.hypot(v_src,
+                                                             v_spread)
+        v_birth = math.hypot(v_dir, v_rand)
+        from_birth = v_birth >= v_gas
+        v = v_birth if from_birth else v_gas
+        sigma = flown_sigma(col, mz, charge).sigma_m2
+        mfp = _mfp_mm(v, g["T_k"], g["P_pa"], sigma, g["c_star"],
+                      g["c_bar"])
+        row = dict(mz=mz, sigma_m2=sigma, v_mm_us=v, mfp_mm=mfp,
+                   tau_ns=1.0e3 * mfp / v, v_gas_mm_us=v_gas,
+                   v_beam_mm_us=v_beam, v_drift_mm_us=v_drift,
+                   v_directed_mm_us=v_dir, v_source_mm_us=v_src,
+                   v_spread_mm_us=v_spread, v_birth_mm_us=v_birth,
+                   speed_from="birth" if from_birth else "gas")
+        row["speed_note"] = hs_speed_note(row, src, float(g["T_k"]))
+        rows.append(row)
+    return rows
+
+
+def hs_speed_note(row, source, gas_t_k):
+    """Which speed hs_collision_times timed for one mass, in words: its
+    birth speed (each term the births add, named: the beam at ke_hi, the
+    v_drift_mm_us drift, the source's thermal bath, the dv_fwhm_ms
+    per-axis spread; two or more are said to be added) or the gas's
+    thermal speed when that is faster; a beam that a zero direction drops
+    is said to be dropped. `row` is one of hs_collision_times' rows;
+    `source` the deck's SourceSpec; `gas_t_k` the gas temperature (K). The
+    words the step advisory and the dt guidance show."""
+    parts = []
+    if row["v_beam_mm_us"] > 0.0:
+        parts.append(f"the {max(float(source.ke_hi), 0.0):g} eV beam "
+                     f"(ke_hi)")
+    if row["v_drift_mm_us"] > 0.0:
+        parts.append(f"the {row['v_drift_mm_us']:.3g} mm/us drift "
+                     f"(v_drift_mm_us)")
+    if row["v_source_mm_us"] > 0.0:
+        parts.append(f"the {float(source.temperature_k):g} K source bath")
+    if row["v_spread_mm_us"] > 0.0:
+        parts.append("the per-axis spread (dv_fwhm_ms "
+                     + ", ".join(f"{float(x):g}" for x in source.dv_fwhm_ms)
+                     + " m/s)")
+    dropped = (source.beam_energy_declared()
+               and not source.directed_beam_applies())
+    drop = (" (the beam is dropped: the source direction is the zero "
+            "vector)" if dropped else "")
+    if len(parts) > 1:
+        terms = ", ".join(parts[:-1]) + " and " + parts[-1]
+    else:
+        terms = "".join(parts)
+    if row["speed_from"] == "birth":
+        added = " added" if len(parts) > 1 else ""
+        return f"its birth speed: {terms}{added}{drop}"
+    if row["speed_from"] == "gas":
+        if parts:
+            slower = (f"faster than its birth speed "
+                      f"{row['v_birth_mm_us']:.3g} mm/us from {terms}{drop}")
+        elif dropped:
+            slower = ("the source's beam is dropped (its direction is the "
+                      "zero vector) and it declares no drift, temperature "
+                      "or velocity spread")
+        else:
+            slower = ("the source declares no beam, drift, temperature or "
+                      "velocity spread")
+        return f"the gas's {gas_t_k:g} K thermal speed: {slower}"
+    raise ValueError(f"hs_speed_note: speed_from {row['speed_from']!r} is "
+                     f"neither 'birth' nor 'gas'")
+
+
+def hs_step_table(spec, dt_ns):
+    """Per-mass hard-sphere step check, the numbers behind hs_step_note.
+
+    Returns None when the check does not apply (vacuum, SDS, no dt, or a
+    cross-section model validate() refuses), else hs_collision_times'
+    rows (the collision time at each mass's birth speed, never slower
+    than the gas's thermal speed) with x = dt / tau and
+    kept = (1 - exp(-x)) / x, the fraction of the true collision rate a
+    one-collision-per-step kernel applies."""
+    from ion_gym.physics.ccs import validate_sigma_model
+    col = resolve_collisions(getattr(spec, "collisions", None))
+    if col is None or str(col.model).lower() != "hs":
+        # vacuum or SDS: no discrete collisions, so no per-step collision
+        # probability to check; nothing is the outcome
         return None
     if dt_ns is None:
         # no step resolved yet: the dt advisories already report an
@@ -111,28 +283,22 @@ def hs_step_table(spec, dt_ns):
         # validate() refuses this deck by name; there is no valid cross
         # section to evaluate, so the check has nothing to add
         return None
-    T = float(col.T_k)
-    n_gas = float(col.P_pa) / (KB * T)
-    m_gas = gas_mass(col.gas) * KG_AMU
-    c_bar_mps = math.sqrt(8.0 * KB * T / (math.pi * m_gas))
-    dt_s = float(dt_ns) * 1.0e-9
     rows = []
-    for mz in spec.source.mz_list:
-        sigma = ion_sigma_m2(col, mz, spec.source.charge)
-        rate = n_gas * sigma * c_bar_mps
-        x = dt_s * rate
-        rows.append(dict(mz=float(mz), sigma_m2=sigma,
-                         tau_ns=1.0e9 / rate, x=x,
-                         kept=(1.0 - math.exp(-x)) / x))
+    for r in hs_collision_times(spec):
+        x = float(dt_ns) / r["tau_ns"]
+        rows.append(dict(r, x=x, kept=(1.0 - math.exp(-x)) / x))
     return rows
 
 
 def hs_step_note(spec, dt_ns):
     """Loud advisory when a hard-sphere step is coarse against the mean
     collision time (any declared mass above dt/tau = 1/HS_DT_PER_COLLISION_
-    TIME), or None when it is not. Numbers from hs_step_table, evaluated
-    for an ion at rest: a LOWER bound on the problem, so the note's
-    absence does not certify a field-driven ion. Warns, never refuses."""
+    TIME), or None when it is not. Numbers from hs_step_table, for an ion
+    moving at the speed it is born with (every birth term added: beam,
+    drift, source temperature, per-axis spread), never slower than the
+    gas's thermal speed; each mass's speed
+    is named with hs_speed_note's words. An ion the field accelerates
+    further collides more often still. Warns, never refuses."""
     rows = hs_step_table(spec, dt_ns)
     if rows is None:
         # the check does not apply; hs_step_table states why per case
@@ -143,14 +309,17 @@ def hs_step_note(spec, dt_ns):
         return None
     col = resolve_collisions(spec.collisions)
     dt_ok = float(dt_ns) * limit / worst
-    parts = [f"mass {r['mz']:g} Da: tau {r['tau_ns']:.2f} ns, dt/tau "
+    parts = [f"mass {r['mz']:g} Da at {r['v_mm_us']:.3g} mm/us "
+             f"({r['speed_note']}): tau {r['tau_ns']:.2f} ns, dt/tau "
              f"{r['x']:.3f}, rate kept {r['kept']:.3f}" for r in rows]
     return (f"WARNING collisions: hard-sphere step dt = {float(dt_ns):g} ns "
             f"is coarse against the mean collision time at "
             f"{float(col.P_torr):g} Torr {col.gas}, {float(col.T_k):g} K. "
             f"At most one collision is applied per step, so the collision "
-            f"rate is undercounted and ions come out too mobile. For an ion "
-            f"at rest (a LOWER bound; moving ions collide more often): "
+            f"rate is undercounted and ions come out too mobile. For each "
+            f"mass at the speed its ions are born with, never slower than "
+            f"the gas's thermal speed (a field that accelerates them "
+            f"further makes this worse): "
             + "; ".join(parts)
             + f". The rule dt <= tau / {HS_DT_PER_COLLISION_TIME:g} (SIMION "
             f"collision_hs1 default) asks for dt <= {dt_ok:.3g} ns here. "

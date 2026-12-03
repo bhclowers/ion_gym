@@ -105,10 +105,14 @@ def describe_deck(spec, *, tw_prefix="TW", show=True):
                  f"{lo:g} to {hi:g} V")
     s = spec.source
     from ion_gym.physics.ion_envelope import charge_str
+    # thermal births (no beam energy, a temperature) said in words, the
+    # same reading as SimSpec.describe's kinematics line
+    kin = (f"thermal births at {s.temperature_k:g} K, no directed beam"
+           if s.temperature_k > 0 and not s.beam_energy_declared()
+           else f"KE {s.ke_lo:g}-{s.ke_hi:g} eV, source T "
+                f"{s.temperature_k:g} K")
     L.append(f"ion:        mass {list(s.mz_list)} Da, "
-             f"{charge_str(s.charge)}, "
-             f"KE {s.ke_lo:g}-{s.ke_hi:g} eV, source T {s.temperature_k:g} K, "
-             f"{s.n_ions} ion(s)")
+             f"{charge_str(s.charge)}, {kin}, {s.n_ions} ion(s)")
     c = spec.collisions
     if getattr(c, "enabled", False):
         L.append(f"gas:        {c.gas} at {c.P_torr:g} Torr, {c.T_k:g} K "

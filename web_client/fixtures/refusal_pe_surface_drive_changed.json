@@ -1,0 +1,18 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "species": "100"
+   },
+   "name": "physics.pe_surface"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "physics.pe_surface",
+  "kind": "refused",
+  "message": "physics.pe_surface: the drive changed since the field was weighted (DC, drive groups or waveforms): run field.solve, which re-weights the cached field without a new solve, then compute again",
+  "ok": false
+ }
+}

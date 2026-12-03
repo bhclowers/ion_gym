@@ -23,6 +23,17 @@ from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.sim_build import generate_births
 
 DECK = repo_root() / "examples" / "ion_funnel_rz.json"
+# A git checkout records its commit; a tree unpacked from a release zip
+# (no .git, as a downloaded copy is) records no commit and says why.
+IN_CHECKOUT = (repo_root() / ".git").exists()
+
+
+def _assert_git_state(git):
+    if IN_CHECKOUT:
+        assert re.fullmatch(r"[0-9a-f]{40}", git["commit"])
+        assert isinstance(git["dirty"], bool)
+    else:
+        assert git["commit"] is None and git["note"]
 
 
 def _random_mode():
@@ -64,8 +75,7 @@ def test_the_versions_name_the_code():
     import numba
     assert v["ion_gym"] == ion_gym.__version__
     assert v["numba"] == numba.__version__ and v["numpy"] and v["python"]
-    assert re.fullmatch(r"[0-9a-f]{40}", v["git"]["commit"])   # a checkout
-    assert isinstance(v["git"]["dirty"], bool)
+    _assert_git_state(v["git"])
 
 
 def test_saved_trajectories_carry_the_runs_provenance(tmp_path):
@@ -94,7 +104,7 @@ def test_banks_record_versions_and_a_flight_its_seed(tmp_path):
         trajs=[np.zeros((2, len(cols)))], operating_point="test")
     meta, _ = results_bank.load_bank(p)
     assert (meta["seed"], meta["seed_mode"]) == (seed, "drawn")
-    assert meta["versions"]["git"]["commit"]
+    _assert_git_state(meta["versions"]["git"])
 
 
 def test_a_bank_given_the_spec_records_its_seed(tmp_path, capsys):

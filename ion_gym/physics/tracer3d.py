@@ -32,22 +32,23 @@ Conventions carried from the validated 2-D work:
   * waveforms are functions of (x, t) only -- NO ion-state feedback.
 """
 
-import math
-
 import numpy as np
 from numba import njit
 
 from ion_gym.physics.collision3d import (hs_collision_step, gas_flow,
                                          gas_kernel_scalars, resolve_collisions)
 import ion_gym.physics.sds as _sds  # module ref without the package-root edge
-from ion_gym.physics.sds import (icdf_jump_steps, isotropic_vector,
-                                 N_DIST_COLLISIONS as _NDC)
+from ion_gym.physics.sds import sds_coefficients, sds_midpoint, sds_step
 
 from ion_gym.physics.constants import E_CHG, KG_AMU as AMU  # noqa: E402
+from ion_gym.physics.kinematics import ke_ev  # noqa: E402
 from ion_gym.physics.numba_rng import call_rng_preserved
 
 # waveform-kind codes (shared with build_planar semantics)
-K_SIN, K_COS, K_SQUARE, K_TAB_HOLD, K_TAB_LIN = 0, 1, 2, 3, 4
+# the waveform kinds and the unit evaluator: physics.waveform, shared by
+# every kernel (the names are kept here for this module's importers)
+from ion_gym.physics.waveform import (  # noqa: E402,F401
+    K_COS, K_SIN, K_SQUARE, K_TAB_HOLD, K_TAB_LIN, wave_unit)
 
 
 # ------------------------------------------------------------- field builder
@@ -91,7 +92,8 @@ def _fa3d_correct(dx, dy, dz, phi, ele, h_mm):
                     dz[i, j, k] = (phi[i, j, k] - phi[i, j, k - 1]) / h_mm
 
 
-def build_field_aware_3d(phi, ele, h_mm, electrode_aware=True):
+def build_field_aware_3d(phi, ele, h_mm, electrode_aware=True,
+                         open_faces=False):
     """E = -grad(phi) in V/mm on the node grid. With electrode_aware=True
     (default) applies the validated 3-D rule (ionbench.build_field_aware, tof
     Gate 1): central differences everywhere, then at METAL nodes with vacuum
@@ -106,7 +108,16 @@ def build_field_aware_3d(phi, ele, h_mm, electrode_aware=True):
 
     The metal-node correction runs in an njit kernel (_fa3d_correct); the
     earlier pure-Python loop was the compose cost that made every SLIM fly
-    re-lag. np.gradient stays in numpy (vectorized, unsupported in njit)."""
+    re-lag. np.gradient stays in numpy (vectorized, unsupported in njit).
+
+    open_faces=True states that phi was solved with the 3-D solvers' open
+    outer faces: an even reflection at every free face node (ghost = the
+    first interior node), so the field NORMAL to a face is exactly 0
+    there. The component along the face is np.gradient's central
+    difference; a node of `ele` (held fixed in the solve) keeps the
+    one-sided normal difference. open_faces=False (a potential that was
+    not solved with that boundary, such as a closed-form slab field cut
+    at the box) keeps np.gradient's one-sided difference on every face."""
     d = np.gradient(phi, h_mm)            # [d/dx, d/dy, d/dz] V/mm
     dx = np.ascontiguousarray(d[0])
     dy = np.ascontiguousarray(d[1])
@@ -114,6 +125,12 @@ def build_field_aware_3d(phi, ele, h_mm, electrode_aware=True):
     if electrode_aware:
         _fa3d_correct(dx, dy, dz, np.ascontiguousarray(phi),
                       np.ascontiguousarray(ele), float(h_mm))
+    if open_faces:
+        fixed = np.asarray(ele).astype(bool)
+        for edge in (0, -1):
+            dx[edge, :, :][~fixed[edge, :, :]] = 0.0
+            dy[:, edge, :][~fixed[:, edge, :]] = 0.0
+            dz[:, :, edge][~fixed[:, :, edge]] = 0.0
     return -dx, -dy, -dz
 
 
@@ -242,38 +259,12 @@ def _wave_eval(kind, om, ph, amp, off, duty, tab_t, tab_v, o0, o1, t):
     duty 0.5, 11000000 is duty 0.25, at the same stepped group phases.
     Tables clamp to end values; interior lookup is binary search on the
     channel's [o0, o1) slice of the shared breakpoint arrays. amp/off carry
-    the drive amplitude and DC offset; table values already carry
-    volts so callers pass amp=1, off=0 for tables."""
-    if kind == K_SIN:
-        return amp * math.sin(om * t + ph) + off
-    if kind == K_COS:
-        return amp * math.cos(om * t + ph) + off
-    if kind == K_SQUARE:
-        if duty == 0.5:
-            base = 1.0 if math.sin(om * t + ph) >= 0.0 else -1.0
-        else:
-            frac = ((om * t + ph) / (2.0 * math.pi)) % 1.0
-            base = 1.0 if frac < duty else -1.0
-        return amp * base + off
-    n = o1 - o0
-    if n == 0:
-        return off
-    if t <= tab_t[o0]:
-        return amp * tab_v[o0] + off
-    if t >= tab_t[o1 - 1]:
-        return amp * tab_v[o1 - 1] + off
-    lo = o0
-    hi = o1 - 1
-    while hi - lo > 1:
-        mid = (lo + hi) // 2
-        if tab_t[mid] <= t:
-            lo = mid
-        else:
-            hi = mid
-    if kind == K_TAB_HOLD:
-        return amp * tab_v[lo] + off
-    f = (t - tab_t[lo]) / (tab_t[hi] - tab_t[lo])
-    return amp * (tab_v[lo] + f * (tab_v[hi] - tab_v[lo])) + off
+    the drive amplitude and DC offset (every kind, tables included: the
+    table values are the unit waveform, V = amp * w + off).
+
+    The unit waveform is physics.waveform.wave_unit, the one evaluator
+    every kernel and display uses."""
+    return amp * wave_unit(kind, om, ph, duty, tab_t, tab_v, o0, o1, t) + off
 
 
 # ------------------------------------------------------------- 3-D integrator
@@ -291,11 +282,13 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
     w_k on the absolute clock in us. Returns (nrec, x,y,z, vx,vy,vz, t_s, kind)
     with kind: 0 = impact on metal, 1 = left array box, 2 = time out,
     3 = crossed an enabled BOUNDING PLANE, 4 = transporter max_passes,
-    5 = station impact plane (crossed an impact plane OUTSIDE its
-    pass window; sgn 0 on a plane means BOTH crossing directions).
+    5 = station aperture plate (crossed it OUTSIDE its opening), 6 =
+    station detect, 7 = station impact plane (crossed it INSIDE its
+    window); sgn 0 on a plane means BOTH crossing directions.
     pl_w is (n,4): [a_lo,a_hi,b_lo,b_hi] over the two transverse axes
     in ascending order; a crossing whose interpolated point lies
-    inside that window PASSES. Bounding planes carry an impossible
+    inside that window PASSES, except on a plane of kind 6 or 7, where
+    it stops and outside passes. Bounding planes carry an impossible
     window (+inf,-inf), so every crossing kills: bit-identical to the
     pre-window behavior. pl_kind is the fate each plane assigns.
 
@@ -416,20 +409,6 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
         t += dt_s
         step += 1
 
-        # HS buffer-gas collision (full 3-D; the shared gas-frame step,
-        # collision3d.hs_collision_step, against the declared flow
-        # (gfx, gfy, gfz) mm/us). Velocities are carried in m/s
-        # here, converted to mm/us for collision3d; the step is dt_s with
-        # 1e6 to us, in the (sp * dt_s) * 1e6 order this kernel used.
-        if collide_on:
-            spx = vx * 1e-3; spy = vy * 1e-3; spz = vz * 1e-3   # mm/us
-            nvx, nvy, nvz, _hit = hs_collision_step(
-                spx, spy, spz, gfx, gfy, gfz, dt_s, 1e6, T_k, P_pa,
-                sigma_m2, c_star, c_bar, m_ion_amu, m_gas, sig1d)
-            if _hit:
-                vx = nvx * 1e3; vy = nvy * 1e3; vz = nvz * 1e3
-                ncol += 1
-
         # ---- transporter plane (interior; checked before any terminal test)
         if tp_col >= 0:
             if tp_col == 0:
@@ -483,9 +462,13 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
                 ts[nrec] = _rec_us; wrs[nrec] = tp_pass; nrec += 1
             break
 
-        # bounding plane crossed? interpolate to the crossing WITHIN the step
+        # bounding plane crossed? interpolate to the crossing WITHIN the step.
+        # Of every plane that stops the ion in this step, the EARLIEST
+        # crossing (smallest chord fraction f) wins; a tie keeps list order.
         if pl_col.shape[0] > 0:
-            hit_pl = False
+            best_ip = -1
+            best_f = 2.0
+            best_x = x; best_y = y; best_z = z
             for ip in range(pl_col.shape[0]):
                 col = pl_col[ip]
                 if col == 0:
@@ -496,15 +479,26 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
                     cn = z; co = zo
                 sgn = pl_sgn[ip]
                 val = pl_val[ip]
+                started_out = False
                 if sgn == 0.0:
                     crossed = ((cn - val) * (co - val) <= 0.0
                                and cn != co)
                 else:
                     crossed = ((cn - val) * sgn >= 0.0
                                and (co - val) * sgn < 0.0)
+                    # A whole-plane kill (a bound or a seam, fate 3) that
+                    # the step BEGAN on or beyond and ENDS beyond: only an
+                    # ion born there can be in that state (a flight that
+                    # reaches the plane ends on it). It ends where the
+                    # step began, f = 0, as on the r-z and planar routes.
+                    if (not crossed and pl_kind[ip] == 3
+                            and (co - val) * sgn >= 0.0
+                            and (cn - val) * sgn > 0.0):
+                        crossed = True
+                        started_out = True
                 if crossed:
                     den = cn - co
-                    if den == 0.0:
+                    if started_out or den == 0.0:
                         f = 0.0
                     else:
                         f = (val - co) / den
@@ -525,29 +519,32 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
                         t1 = xc; t2 = yc
                     _ins = (pl_w[ip, 0] <= t1 <= pl_w[ip, 1]
                             and pl_w[ip, 2] <= t2 <= pl_w[ip, 3])
-                    if pl_kind[ip] == 6:
+                    if pl_kind[ip] == 6 or pl_kind[ip] == 7:
                         if not _ins:
-                            continue    # detector patch: outside
-                    elif _ins:          #   the patch passes
-                        continue        # plate: inside the aperture
+                            continue    # detector, impact plane:
+                    elif _ins:          #   outside passes
+                        continue        # plate: inside the opening
                                         #   window passes
-                    x = xc; y = yc; z = zc
-                    vx = vxo + f * (vx - vxo)
-                    vy = vyo + f * (vy - vyo)
-                    vz = vzo + f * (vz - vzo)
-                    t = to + f * dt_s
-                    kind = pl_kind[ip]
-                    hit_ip = ip
-                    hit_pl = True
-                    break
-            if hit_pl:
+                    if f < best_f:
+                        best_f = f
+                        best_ip = ip
+                        best_x = xc; best_y = yc; best_z = zc
+            if best_ip >= 0:
+                f = best_f
+                x = best_x; y = best_y; z = best_z
+                vx = vxo + f * (vx - vxo)
+                vy = vyo + f * (vy - vyo)
+                vz = vzo + f * (vz - vzo)
+                t = to + f * dt_s
+                kind = pl_kind[best_ip]
+                hit_ip = best_ip
                 if nrec < xs.shape[0]:
                     xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
                     vxs[nrec] = vx * 1e-3; vys[nrec] = vy * 1e-3
                     vzs[nrec] = vz * 1e-3
                     _rec_us = tob_us + t * 1e6
                     exs[nrec], eys[nrec], ezs[nrec] = _efield(x, y, z, _rec_us)
-                    ts[nrec] = _rec_us; nrec += 1
+                    ts[nrec] = _rec_us; wrs[nrec] = tp_pass; nrec += 1
                 break
 
         # left the array box
@@ -562,6 +559,24 @@ def _fly3d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
                 exs[nrec], eys[nrec], ezs[nrec] = _efield(x, y, z, _rec_us)
                 ts[nrec] = _rec_us; wrs[nrec] = tp_pass; nrec += 1
             break
+
+        # HS buffer-gas collision (full 3-D; the shared gas-frame step,
+        # collision3d.hs_collision_step, against the declared flow
+        # (gfx, gfy, gfz) mm/us). Velocities are carried in m/s
+        # here, converted to mm/us for collision3d; the step is dt_s with
+        # 1e6 to us, in the (sp * dt_s) * 1e6 order this kernel used.
+        # AFTER every termination test: a step cut short by metal, a
+        # plane or the box carries no collision, so the terminal velocity
+        # is the free-flight state at the stop. A step that continues
+        # draws exactly as before (same draws, same order).
+        if collide_on:
+            spx = vx * 1e-3; spy = vy * 1e-3; spz = vz * 1e-3   # mm/us
+            nvx, nvy, nvz, _hit = hs_collision_step(
+                spx, spy, spz, gfx, gfy, gfz, dt_s, 1e6, T_k, P_pa,
+                sigma_m2, c_star, c_bar, m_ion_amu, m_gas, sig1d)
+            if _hit:
+                vx = nvx * 1e3; vy = nvy * 1e3; vz = nvz * 1e3
+                ncol += 1
 
         if step % record_every == 0 and nrec < xs.shape[0]:
             xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
@@ -714,10 +729,10 @@ def fly3d(fields, mz_Da, r0_mm, v0_mm_us, tob_us, dt_ns=1.0, t_max_us=50.0,
     # kind) for windowed planes (stations): window4 = [a_lo,a_hi,b_lo,
     # b_hi] over the two transverse axes ascending; sign 0 = both
     # crossing directions. Window SENSE depends on kind: kind 5
-    # (impact plane) is a PLATE — inside passes, outside splats;
-    # kind 6 (detect) is a DETECTOR PATCH — inside ABSORBS (fate 6,
-    # the detection event), outside passes (the rule:
-    # record = pass+log, detect = splat+log).
+    # (aperture plate) is a PLATE — inside the opening passes, outside
+    # splats; kind 6 (detect) is a DETECTOR PATCH — inside ABSORBS
+    # (fate 6, the detection event), outside passes; kind 7 (impact
+    # plane) stops inside, outside passes (physics.stations.WINDOW_STOPS).
     pl_col, pl_val, pl_sgn, pl_w, pl_kind = pack_planes(planes, "fly3d")
     # TRANSPORTER contract: dict/namespace with axis ('x'|'y'|
     # 'z'), accept_mm, emit_mm (LOCAL frame -- caller converts), direction
@@ -752,7 +767,8 @@ def fly3d(fields, mz_Da, r0_mm, v0_mm_us, tob_us, dt_ns=1.0, t_max_us=50.0,
         pl_col, pl_val, pl_sgn, pl_w, pl_kind,
         tp_col, tp_accept, tp_emit, tp_sgn, tp_maxp, wrs,
         gfx, gfy, gfz)
-    KE = 0.5 * m * (vx * vx + vy * vy + vz * vz) / E_CHG
+    # the kernel's final velocity is SI (m/s): *1e-6 gives (mm/us)^2
+    KE = ke_ev(float(mz_Da), (vx * vx + vy * vy + vz * vz) * 1e-6)
     # No silent truncation: a full record buffer once
     # silently truncated the trace while the flight CONTINUED to its fate,
     # so trajectories appeared to "just stop" mid-gap and fates described
@@ -810,7 +826,6 @@ def _sds_field(EAx, EAy, EAz, ExK, EyK, EzK, ch_kind, ch_om, ch_ph,
         ey = ey + w * _tri(EyK[kk], gx, gy, gz, nx, ny, nz)
         ez = ez + w * _tri(EzK[kk], gx, gy, gz, nx, ny, nz)
     return ex, ey, ez
-_N_DIST_COLLISIONS = float(_NDC)
 
 
 def pack_planes(planes, who="tracer"):
@@ -856,10 +871,13 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
                stats, vgx, vgy, vgz, diffusion_on, seed,
                xs, ys, zs, ts, vxs, vys, vzs, exs, eys, ezs,
                record_every, pl_col, pl_val, pl_sgn, pl_w, pl_kind):
-    """SDS dynamics in mm/us: field acceleration damped toward the mobility
-    drift (viscous relaxation) + a random-walk diffusion jump each step
-    (physics.sds). Gas P,T,velocity are
-    uniform here, so damping/mfp/V are per-ion scalars. Returns
+    """SDS dynamics in mm/us: THE shared SDS step (physics.sds.sds_step),
+    as on the planar and r-z kernels: the field read once per step at the
+    predicted midpoint (sds.sds_midpoint) and t + dt/2, the velocity
+    relaxed exactly toward the mobility drift relative to the gas flow,
+    then the random-walk diffusion jump (when diffusion_on). Gas P,T,
+    velocity are uniform here, so damping/mfp/V are per-ion scalars.
+    Recorded fields are read at the recorded position and time. Returns
     (nrec, x,y,z, vx,vy,vz, t_us, kind)."""
     np.random.seed(seed)
     nx, ny, nz = EAx.shape
@@ -876,61 +894,52 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
         x * inv_h, y * inv_h, z * inv_h, tob_us, nx, ny, nz, K)
     nrec = 1; step = 0; kind = 2
     hit_ip = -1      # index of the terminating plane, -1 if none
+    # the shared step's coefficients: damping and dt are fixed for the
+    # flight (sds_coefficients refuses a negative or non-finite damping;
+    # damping = 0 is the free-flight limit)
+    sE, sw, ss = sds_coefficients(damping, dt_us)
 
     while t < t_max_us:
-        tt = tob_us + t
-        gx = x * inv_h; gy = y * inv_h; gz = z * inv_h
-        ex, ey, ez = _sds_field(
-            EAx, EAy, EAz, ExK, EyK, EzK, ch_kind, ch_om, ch_ph,
-            ch_amp, ch_off, ch_duty, tab_t, tab_v, tab_off,
-            gx, gy, gz, tt, nx, ny, nz, K)
-        # field acceleration in mm/us^2  (a[m/s2]*1e-9; qm*E[V/mm]*1e-6)
-        afx = qm * 1e-6 * ex; afy = qm * 1e-6 * ey; afz = qm * 1e-6 * ez
-
-        # viscous mobility: relax toward K*E (exact over the step)
-        if damping > 0.0:
-            tterm = damping * dt_us
-            factor = (1.0 - math.exp(-tterm)) / tterm
-            aex = factor * (afx - (vx - vgx) * damping)
-            aey = factor * (afy - (vy - vgy) * damping)
-            aez = factor * (afz - (vz - vgz) * damping)
-        else:
-            aex = afx; aey = afy; aez = afz
-
-        vx = vx + aex * dt_us; vy = vy + aey * dt_us; vz = vz + aez * dt_us
         # pre-step state for plane crossing: the crossing is tested over
-        # the WHOLE step, advection PLUS the diffusion jump below, so a
+        # the WHOLE step, advection PLUS the diffusion jump, so a
         # diffusing ion cannot hop across a detector between samples.
         xo = x; yo = y; zo = z
         vxo = vx; vyo = vy; vzo = vz
         to = t
-        x = x + vx * dt_us; y = y + vy * dt_us; z = z + vz * dt_us
-
-        # random-walk diffusion: a jump drawn from the jump statistics
-        if diffusion_on and mfp_mm > 0.0:
-            dist_steps = icdf_jump_steps(stats, log_mr)
-            ncoll = V_mm_us / mfp_mm * dt_us
-            r = math.sqrt(ncoll / _N_DIST_COLLISIONS) * dist_steps * mfp_mm
-            jx, jy, jz = isotropic_vector(r)
-            x = x + jx; y = y + jy; z = z + jz
+        xm, ym, zm = sds_midpoint(x, y, z, vx, vy, vz, dt_us)
+        ex, ey, ez = _sds_field(
+            EAx, EAy, EAz, ExK, EyK, EzK, ch_kind, ch_om, ch_ph,
+            ch_amp, ch_off, ch_duty, tab_t, tab_v, tab_off,
+            xm * inv_h, ym * inv_h, zm * inv_h, tob_us + t + 0.5 * dt_us,
+            nx, ny, nz, K)
+        # field acceleration in mm/us^2  (a[m/s2]*1e-9; qm*E[V/mm]*1e-6)
+        x, y, z, vx, vy, vz = sds_step(
+            x, y, z, vx, vy, vz, qm * 1e-6 * ex, qm * 1e-6 * ey,
+            qm * 1e-6 * ez, vgx, vgy, vgz, damping, sE, sw, ss,
+            diffusion_on, stats, log_mr, V_mm_us, mfp_mm, dt_us)
 
         t += dt_us; step += 1
 
+        # impact: the all-eight-corners voxel rule, bisected back along
+        # the step's chord to the boundary (as fly3d and the planar and
+        # r-z SDS paths do), so the impact point lies on the surface and
+        # t, velocity are taken at the same fraction f
         if _in_metal_3d(ele, x * inv_h, y * inv_h, z * inv_h, nx, ny, nz):
+            f0 = 0.0; f1 = 1.0
+            for _ in range(40):
+                fm = 0.5 * (f0 + f1)
+                if _in_metal_3d(ele, (xo + fm * (x - xo)) * inv_h,
+                                (yo + fm * (y - yo)) * inv_h,
+                                (zo + fm * (z - zo)) * inv_h, nx, ny, nz):
+                    f1 = fm
+                else:
+                    f0 = fm
+            f = f1
+            x = xo + f * (x - xo); y = yo + f * (y - yo); z = zo + f * (z - zo)
+            vx = vxo + f * (vx - vxo); vy = vyo + f * (vy - vyo)
+            vz = vzo + f * (vz - vzo)
+            t = to + f * (t - to)
             kind = 0
-            if nrec < xs.shape[0]:
-                xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
-                vxs[nrec] = vx; vys[nrec] = vy; vzs[nrec] = vz
-                exs[nrec], eys[nrec], ezs[nrec] = _sds_field(
-                    EAx, EAy, EAz, ExK, EyK, EzK, ch_kind, ch_om,
-                    ch_ph, ch_amp, ch_off, ch_duty, tab_t, tab_v,
-                    tab_off, x * inv_h, y * inv_h, z * inv_h,
-                    tob_us + t, nx, ny, nz, K)
-                ts[nrec] = tob_us + t; nrec += 1
-            break
-        if (x < 0.0 or y < 0.0 or z < 0.0 or x > (nx - 1) * h_mm
-                or y > (ny - 1) * h_mm or z > (nz - 1) * h_mm):
-            kind = 1
             if nrec < xs.shape[0]:
                 xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
                 vxs[nrec] = vx; vys[nrec] = vy; vzs[nrec] = vz
@@ -948,9 +957,14 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
         # them under "hs" — the model choice quietly changed which
         # declarations the run obeyed. Same crossing math, window sense
         # and ordering as fly3d/_fly_planar/tracer_rz, from the one
-        # shared plane builder.
+        # shared plane builder: the earliest crossing (smallest f) wins,
+        # a tie keeps list order, and the planes are tested BEFORE the
+        # grid-box exit, so a station or bound at or within one step of
+        # the grid edge is not lost to a box exit.
         if pl_col.shape[0] > 0:
-            hit_pl = False
+            best_ip = -1
+            best_f = 2.0
+            best_x = x; best_y = y; best_z = z
             for ip in range(pl_col.shape[0]):
                 pcol = pl_col[ip]
                 if pcol == 0:
@@ -961,14 +975,23 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
                     cn = z; co = zo
                 sgn = pl_sgn[ip]
                 val = pl_val[ip]
+                started_out = False
                 if sgn == 0.0:
                     crossed = (cn - val) * (co - val) <= 0.0 and cn != co
                 else:
                     crossed = ((cn - val) * sgn >= 0.0
                                and (co - val) * sgn < 0.0)
+                    # born on or beyond a whole-plane kill (fate 3) and
+                    # still beyond after the step: ends where the step
+                    # began, f = 0 (as fly3d and the r-z, planar routes)
+                    if (not crossed and pl_kind[ip] == 3
+                            and (co - val) * sgn >= 0.0
+                            and (cn - val) * sgn > 0.0):
+                        crossed = True
+                        started_out = True
                 if crossed:
                     den = cn - co
-                    if den == 0.0:
+                    if started_out or den == 0.0:
                         f = 0.0
                     else:
                         f = (val - co) / den
@@ -987,21 +1010,25 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
                         w1 = xc; w2 = yc
                     _ins = (pl_w[ip, 0] <= w1 <= pl_w[ip, 1]
                             and pl_w[ip, 2] <= w2 <= pl_w[ip, 3])
-                    if pl_kind[ip] == 6:
+                    if pl_kind[ip] == 6 or pl_kind[ip] == 7:
                         if not _ins:
-                            continue    # detector patch: outside passes
+                            continue    # detector, impact plane: outside
+                                        #   passes
                     elif pl_kind[ip] == 5 and _ins:
-                        continue        # plate: inside the aperture passes
-                    x = xc; y = yc; z = zc
-                    vx = vxo + f * (vx - vxo)
-                    vy = vyo + f * (vy - vyo)
-                    vz = vzo + f * (vz - vzo)
-                    t = to + f * (t - to)
-                    kind = pl_kind[ip]
-                    hit_ip = ip
-                    hit_pl = True
-                    break
-            if hit_pl:
+                        continue        # plate: inside the opening passes
+                    if f < best_f:
+                        best_f = f
+                        best_ip = ip
+                        best_x = xc; best_y = yc; best_z = zc
+            if best_ip >= 0:
+                f = best_f
+                x = best_x; y = best_y; z = best_z
+                vx = vxo + f * (vx - vxo)
+                vy = vyo + f * (vy - vyo)
+                vz = vzo + f * (vz - vzo)
+                t = to + f * (t - to)
+                kind = pl_kind[best_ip]
+                hit_ip = best_ip
                 if nrec < xs.shape[0]:
                     xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
                     vxs[nrec] = vx; vys[nrec] = vy; vzs[nrec] = vz
@@ -1012,6 +1039,20 @@ def _fly3d_sds(qm, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_us, t_max_us,
                         tob_us + t, nx, ny, nz, K)
                     ts[nrec] = tob_us + t; nrec += 1
                 break
+        # left the array box: LAST, after metal and the planes
+        if (x < 0.0 or y < 0.0 or z < 0.0 or x > (nx - 1) * h_mm
+                or y > (ny - 1) * h_mm or z > (nz - 1) * h_mm):
+            kind = 1
+            if nrec < xs.shape[0]:
+                xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
+                vxs[nrec] = vx; vys[nrec] = vy; vzs[nrec] = vz
+                exs[nrec], eys[nrec], ezs[nrec] = _sds_field(
+                    EAx, EAy, EAz, ExK, EyK, EzK, ch_kind, ch_om,
+                    ch_ph, ch_amp, ch_off, ch_duty, tab_t, tab_v,
+                    tab_off, x * inv_h, y * inv_h, z * inv_h,
+                    tob_us + t, nx, ny, nz, K)
+                ts[nrec] = tob_us + t; nrec += 1
+            break
         if step % record_every == 0 and nrec < xs.shape[0]:
             xs[nrec] = x; ys[nrec] = y; zs[nrec] = z
             vxs[nrec] = vx; vys[nrec] = vy; vzs[nrec] = vz
@@ -1112,7 +1153,7 @@ def fly3d_sds(fields, mz_Da, charge, r0_mm, v0_mm_us, tob_us, collisions,
         stats, vg[0], vg[1], vg[2], bool(diffusion), int(seed),
         xs, ys, zs, ts, vxs, vys, vzs, exs, eys, ezs, record_every,
         *pack_planes(planes, "fly3d_sds"))
-    KE = 0.5 * m * ((vx*1e3)**2 + (vy*1e3)**2 + (vz*1e3)**2) / E_CHG
+    KE = ke_ev(float(mz_Da), vx * vx + vy * vy + vz * vz)    # mm/us here
     # FLIGHT-OUTPUT CONTRACT. This wrapper once returned a partial
     # dict, which only worked because the (now retired) import route had its
     # own bespoke assembly. The native 3-D route consumes the full contract,

@@ -23,6 +23,9 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
 from ion_gym.physics.constants import E_CHG, KG_AMU as AMU  # noqa: E402
+from ion_gym.physics.kinematics import ke_ev, speed_mm_us  # noqa: E402
+from ion_gym.physics.symmetry import (mirror_unfold,  # noqa: E402
+                                      mirror_unfold_coords)
 
 
 class Field2D:
@@ -32,8 +35,8 @@ class Field2D:
             # mirror-extend phi to negative r: phi even in r -> E_r exactly odd,
             # E_r(axis) exactly 0, and central differences everywhere near axis.
             assert abs(U[0]) < 1e-12, "cylindrical grid must start at the axis"
-            Ue = np.concatenate([-U[:0:-1], U])
-            pe = np.concatenate([phi[:, :0:-1], phi], axis=1)
+            Ue = mirror_unfold_coords(U)
+            pe = mirror_unfold(phi, 1)
         else:
             Ue, pe = U, phi
         self.U = Ue
@@ -64,7 +67,7 @@ def fly(field, mz_Da, K_eV, z0_mm, u0_mm, ang0_mrad=0.0,
     adjacent docstrings. Only the first binds, so `help(fly)` showed the
     metal note and hid the function's actual contract. Merged.)"""
     m = mz_Da * AMU
-    v0 = np.sqrt(2.0 * K_eV * E_CHG / m)
+    v0 = speed_mm_us(mz_Da, K_eV) * 1e3          # mm/us -> m/s (SI tracer)
     a0 = ang0_mrad * 1e-3
     vz, vu = v0 * np.cos(a0), v0 * np.sin(a0)
     z, u = z0_mm * 1e-3, u0_mm * 1e-3
@@ -140,7 +143,8 @@ def fly(field, mz_Da, K_eV, z0_mm, u0_mm, ang0_mrad=0.0,
         vu = vu_prev + f * (vu - vu_prev)
         z = Lz
         zs[-1] = Lz * 1e3; us[-1] = u * 1e3
-    KE = 0.5 * m * (vz*vz + vu*vu) / E_CHG
+    # final velocity is SI (m/s): *1e-6 gives (mm/us)^2
+    KE = ke_ev(float(mz_Da), (vz*vz + vu*vu) * 1e-6)
     return dict(z=np.array(zs), u=np.array(us), t_ns=t * 1e9,
                 KE_eV=KE, ang_mrad=1e3 * np.arctan2(vu, vz),
                 u_exit_mm=u * 1e3, impact=impact,

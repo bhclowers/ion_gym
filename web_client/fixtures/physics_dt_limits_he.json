@@ -1,0 +1,158 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "physics.dt_limits"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "physics.dt_limits",
+  "history_length": 4,
+  "ok": true,
+  "result": {
+   "columns": {
+    "clock": "Clock and what sets it",
+    "flag_above_ns": "Flagged above",
+    "governs": "sets \u0394t",
+    "recommended_ns": "Recommended"
+   },
+   "dt_ns": 1.0,
+   "governs": "hs",
+   "limits": [
+    {
+     "flag_above_ns": 5.0,
+     "governs": false,
+     "id": "rf",
+     "label": "RF period",
+     "over": false,
+     "period_ns": 500.0,
+     "recommended_ns": 2.0,
+     "sentence": "fastest RF period 500 ns; 250 steps per period (auto \u0394t), flagged under 100"
+    },
+    {
+     "charge": 1,
+     "flag_above_ns": 0.37444959037455333,
+     "governs": true,
+     "id": "hs",
+     "label": "Collision time (hard sphere)",
+     "mass_da": 100.0,
+     "mfp_mm": 0.010403249193663902,
+     "over": true,
+     "recommended_ns": 0.37444959037455333,
+     "sentence": "100 Da, 1+: mean free path 0.0104 mm at 1.389 mm/us (its birth speed: the 1 eV beam (ke_hi)), collision time 7.489 ns; \u0394t \u2264 1/20 of it",
+     "species": "100 Da, 1+",
+     "speed_from": "birth",
+     "speed_note": "its birth speed: the 1 eV beam (ke_hi)",
+     "tau_ns": 7.488991807491066,
+     "v_mm_us": 1.3891388134859184
+    }
+   ],
+   "not_in_play": [
+    {
+     "id": "sds",
+     "label": "Damping time (SDS)",
+     "why": "the collision model is hs"
+    }
+   ],
+   "not_in_play_text": "Not in play: Damping time (SDS) (the collision model is hs).",
+   "recommended_ns": 0.37444959037455333,
+   "recommended_text": "Recommended: time step \u2264 0.3744 ns, set by the hard-sphere collision time.",
+   "setter": {
+    "argument": "dt_ns",
+    "command": "integration.set"
+   },
+   "suggest_note": "the recommended step rounded down to two significant digits, so a step taken from it clears every limit",
+   "suggest_ns": 0.37,
+   "title": "\u0394t guidance",
+   "units": {
+    "damping_time_ns": "ns",
+    "dt_ns": "ns",
+    "flag_above_ns": "ns",
+    "mass_da": "Da",
+    "mfp_mm": "mm",
+    "period_ns": "ns",
+    "recommended_ns": "ns",
+    "suggest_ns": "ns",
+    "tau_ns": "ns",
+    "v_mm_us": "mm/us"
+   },
+   "verdict": "over_flag",
+   "verdict_text": "Time step 1 ns is over the hard-sphere limit, 0.3744 ns: at most one collision is applied per step, so the collision rate is undercounted and ions come out too mobile."
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 2,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 1,
+   "history_length": 4,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "b1e0ebf72034865c6d47536e6bf773f62c5d68362405bb0e8d9248410a539dbf",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "0c0aabb3a5214170b08e384f31b6358d032697c1277980378a8f8495efbe42a9"
+   }
+  }
+ }
+}

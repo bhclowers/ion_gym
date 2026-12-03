@@ -1,0 +1,828 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "radial": "r"
+   },
+   "name": "view.field"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.field",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "cells_note": "field: the node values at 0.5 mm, one cell per node, not resampled",
+   "csv_refused": null,
+   "cut_frames": [
+    {
+     "at_mm": 1.0,
+     "axis": "x",
+     "node": 2,
+     "points": [
+      [
+       1.0,
+       5.25,
+       0.0
+      ],
+      [
+       1.0,
+       5.230021953582764,
+       0.45756766200065613
+      ],
+      [
+       1.0,
+       5.170240879058838,
+       0.9116529226303101
+      ],
+      [
+       1.0,
+       5.071110725402832,
+       1.358799934387207
+      ],
+      [
+       1.0,
+       4.933386325836182,
+       1.7956057786941528
+      ],
+      [
+       1.0,
+       4.758115768432617,
+       2.2187459468841553
+      ],
+      [
+       1.0,
+       4.546633243560791,
+       2.625
+      ],
+      [
+       1.0,
+       4.300548076629639,
+       3.0112762451171875
+      ],
+      [
+       1.0,
+       4.021733283996582,
+       3.3746349811553955
+      ],
+      [
+       1.0,
+       3.712310552597046,
+       3.712310552597046
+      ],
+      [
+       1.0,
+       3.3746349811553955,
+       4.021733283996582
+      ],
+      [
+       1.0,
+       3.0112762451171875,
+       4.300548076629639
+      ],
+      [
+       1.0,
+       2.625,
+       4.546633243560791
+      ],
+      [
+       1.0,
+       2.2187459468841553,
+       4.758115768432617
+      ],
+      [
+       1.0,
+       1.7956057786941528,
+       4.933386325836182
+      ],
+      [
+       1.0,
+       1.358799934387207,
+       5.071110725402832
+      ],
+      [
+       1.0,
+       0.9116529226303101,
+       5.170240879058838
+      ],
+      [
+       1.0,
+       0.45756766200065613,
+       5.230021953582764
+      ],
+      [
+       1.0,
+       3.214697822599943e-16,
+       5.25
+      ],
+      [
+       1.0,
+       -0.45756766200065613,
+       5.230021953582764
+      ],
+      [
+       1.0,
+       -0.9116529226303101,
+       5.170240879058838
+      ],
+      [
+       1.0,
+       -1.358799934387207,
+       5.071110725402832
+      ],
+      [
+       1.0,
+       -1.7956057786941528,
+       4.933386325836182
+      ],
+      [
+       1.0,
+       -2.2187459468841553,
+       4.758115768432617
+      ],
+      [
+       1.0,
+       -2.625,
+       4.546633243560791
+      ],
+      [
+       1.0,
+       -3.0112762451171875,
+       4.300548076629639
+      ],
+      [
+       1.0,
+       -3.3746349811553955,
+       4.021733283996582
+      ],
+      [
+       1.0,
+       -3.712310552597046,
+       3.712310552597046
+      ],
+      [
+       1.0,
+       -4.021733283996582,
+       3.3746349811553955
+      ],
+      [
+       1.0,
+       -4.300548076629639,
+       3.0112762451171875
+      ],
+      [
+       1.0,
+       -4.546633243560791,
+       2.625
+      ],
+      [
+       1.0,
+       -4.758115768432617,
+       2.2187459468841553
+      ],
+      [
+       1.0,
+       -4.933386325836182,
+       1.7956057786941528
+      ],
+      [
+       1.0,
+       -5.071110725402832,
+       1.358799934387207
+      ],
+      [
+       1.0,
+       -5.170240879058838,
+       0.9116529226303101
+      ],
+      [
+       1.0,
+       -5.230021953582764,
+       0.45756766200065613
+      ],
+      [
+       1.0,
+       -5.25,
+       6.429395645199886e-16
+      ],
+      [
+       1.0,
+       -5.230021953582764,
+       -0.45756766200065613
+      ],
+      [
+       1.0,
+       -5.170240879058838,
+       -0.9116529226303101
+      ],
+      [
+       1.0,
+       -5.071110725402832,
+       -1.358799934387207
+      ],
+      [
+       1.0,
+       -4.933386325836182,
+       -1.7956057786941528
+      ],
+      [
+       1.0,
+       -4.758115768432617,
+       -2.2187459468841553
+      ],
+      [
+       1.0,
+       -4.546633243560791,
+       -2.625
+      ],
+      [
+       1.0,
+       -4.300548076629639,
+       -3.0112762451171875
+      ],
+      [
+       1.0,
+       -4.021733283996582,
+       -3.3746349811553955
+      ],
+      [
+       1.0,
+       -3.712310552597046,
+       -3.712310552597046
+      ],
+      [
+       1.0,
+       -3.3746349811553955,
+       -4.021733283996582
+      ],
+      [
+       1.0,
+       -3.0112762451171875,
+       -4.300548076629639
+      ],
+      [
+       1.0,
+       -2.625,
+       -4.546633243560791
+      ],
+      [
+       1.0,
+       -2.2187459468841553,
+       -4.758115768432617
+      ],
+      [
+       1.0,
+       -1.7956057786941528,
+       -4.933386325836182
+      ],
+      [
+       1.0,
+       -1.358799934387207,
+       -5.071110725402832
+      ],
+      [
+       1.0,
+       -0.9116529226303101,
+       -5.170240879058838
+      ],
+      [
+       1.0,
+       -0.45756766200065613,
+       -5.230021953582764
+      ],
+      [
+       1.0,
+       -9.644093732497625e-16,
+       -5.25
+      ],
+      [
+       1.0,
+       0.45756766200065613,
+       -5.230021953582764
+      ],
+      [
+       1.0,
+       0.9116529226303101,
+       -5.170240879058838
+      ],
+      [
+       1.0,
+       1.358799934387207,
+       -5.071110725402832
+      ],
+      [
+       1.0,
+       1.7956057786941528,
+       -4.933386325836182
+      ],
+      [
+       1.0,
+       2.2187459468841553,
+       -4.758115768432617
+      ],
+      [
+       1.0,
+       2.625,
+       -4.546633243560791
+      ],
+      [
+       1.0,
+       3.0112762451171875,
+       -4.300548076629639
+      ],
+      [
+       1.0,
+       3.3746349811553955,
+       -4.021733283996582
+      ],
+      [
+       1.0,
+       3.712310552597046,
+       -3.712310552597046
+      ],
+      [
+       1.0,
+       4.021733283996582,
+       -3.3746349811553955
+      ],
+      [
+       1.0,
+       4.300548076629639,
+       -3.0112762451171875
+      ],
+      [
+       1.0,
+       4.546633243560791,
+       -2.625
+      ],
+      [
+       1.0,
+       4.758115768432617,
+       -2.2187459468841553
+      ],
+      [
+       1.0,
+       4.933386325836182,
+       -1.7956057786941528
+      ],
+      [
+       1.0,
+       5.071110725402832,
+       -1.358799934387207
+      ],
+      [
+       1.0,
+       5.170240879058838,
+       -0.9116529226303101
+      ],
+      [
+       1.0,
+       5.230021953582764,
+       -0.45756766200065613
+      ],
+      [
+       1.0,
+       5.25,
+       0.0
+      ]
+     ],
+     "text": "z = 1 mm (node 2)"
+    }
+   ],
+   "drive": {
+    "groups": [],
+    "help": "Every drive group at the reference peak instant \u03c9 t = \u03c0/2 on its own clock (a sine group at its amplitude times cos(phase)), on the DC: the one convention for every view",
+    "id": "rf_peak",
+    "label": "RF peak",
+    "phrase": "at RF peak",
+    "text": "RF peak: no drive group, the DC alone"
+   },
+   "field_key": "3c1b0902a225673a",
+   "legend": {
+    "hi_text": "4.41",
+    "lines_text": "9 lines, every 1 V",
+    "lo_text": "-4.41",
+    "name": "Potential \u03c6 at RF peak (V)",
+    "neutral": "neutral at 0"
+   },
+   "lines": {
+    "asked": 8,
+    "drawn": 9,
+    "levels": [
+     -4.0,
+     -3.0,
+     -2.0,
+     -1.0,
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0
+    ],
+    "step": 1.0
+   },
+   "notes": [
+    "3 vacuum nodes beyond the range draw at the end colors (largest 4.66 V)",
+    "8 lines asked; 9 drawn at round steps"
+   ],
+   "pitch_mm": 0.5,
+   "quantity": {
+    "id": "potential",
+    "label": "Potential",
+    "legend": "Potential \u03c6",
+    "signed": true,
+    "symbol": "\u03c6",
+    "unit": "V"
+   },
+   "range": {
+    "id": "auto",
+    "label": "Auto",
+    "rule": "Auto: the 99th percentile of |value| over 376 vacuum nodes",
+    "text": "\u00b1 4.41 V (99th percentile)"
+   },
+   "scale": {
+    "choices_token": "scales.choices.signed",
+    "clipped": 3,
+    "default_choice": "blue_red",
+    "hi": 4.4066017523121355,
+    "interpolation": "linear between equally spaced stops; a value beyond lo or hi takes the end color",
+    "kind": "signed",
+    "lim": 4.4066017523121355,
+    "lo": -4.4066017523121355,
+    "n_nodes": 376,
+    "over": "every vacuum node of the solved field",
+    "signed": true,
+    "top": 4.664304161767179
+   },
+   "staleness": {
+    "action": null,
+    "banner": null,
+    "deck_weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c",
+    "field_weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c",
+    "reason": null,
+    "stale": false
+   },
+   "stamp": "SOLVER-DERIVED",
+   "status": "view.field: Potential \u03c6 at RF peak, 722 nodes in 2 cuts; 3 vacuum nodes beyond the range draw at the end colors (largest 4.66 V); 8 lines asked; 9 drawn at round steps",
+   "units": {
+    "at_mm": "mm",
+    "cell_mm": "mm",
+    "dash_px": "px",
+    "dc_v": "V",
+    "edges": "mm",
+    "extent_mm": "mm",
+    "first_mm": "mm",
+    "ghost_runs": "mm",
+    "hi": "V",
+    "last_mm": "mm",
+    "levels": "V",
+    "lim": "V",
+    "lo": "V",
+    "pitch_mm": "mm",
+    "points": "mm",
+    "pooled_pitch_mm": "mm",
+    "pos_mm": "mm",
+    "positions": "mm",
+    "runs": "mm",
+    "segments": "mm",
+    "solve_pitch_mm": "mm",
+    "split_px": "px",
+    "step": "V",
+    "step_mm": "mm",
+    "top": "V",
+    "values": "V",
+    "volts": "V"
+   },
+   "views": {
+    "3d": {
+     "kind": "none",
+     "reason": "the 3-D view shades no field (a 3-D field is never one projection); it marks the cuts the sections show"
+    },
+    "xy": {
+     "cut": {
+      "advisory": "x\u2013y end-on \u00b7 z = 1 mm (through the ion source): this slice crosses no metal",
+      "at_mm": 1.0,
+      "axis": "x",
+      "crosses_metal": false,
+      "first_mm": 0.0,
+      "last_mm": 20.0,
+      "moved": null,
+      "n_nodes": 41,
+      "name": "z",
+      "node": 2,
+      "step_mm": 0.5,
+      "text": "z = 1 mm (node 2)",
+      "why": "through the source position"
+     },
+     "extent_mm": [
+      -5.25,
+      5.25,
+      -5.25,
+      5.25
+     ],
+     "index": {
+      "$array": "a208",
+      "dtype": "i4",
+      "shape": [
+       1584,
+       3
+      ],
+      "unit": null
+     },
+     "kind": "rings",
+     "metal": {
+      "extent_mm": [
+       -5.25,
+       5.25,
+       -5.25,
+       5.25
+      ],
+      "hover": {
+       "axial_order": [],
+       "note": null,
+       "radius": "r"
+      },
+      "index": [],
+      "kind": "mesh",
+      "positions": [],
+      "run_label": [],
+      "run_offsets": [
+       0
+      ],
+      "runs": [],
+      "tri_label": []
+     },
+     "note": "metal and field at z = 1 mm (node 2), revolved for display \u00b7 paths projected",
+     "positions": {
+      "$array": "a207",
+      "dtype": "f4",
+      "shape": [
+       1606,
+       2
+      ],
+      "unit": "mm"
+     },
+     "segment_level": [],
+     "segments": [],
+     "values": [
+      0.045627471059560776,
+      0.04502066597342491,
+      0.043275874108076096,
+      0.04063887521624565,
+      0.03747257590293884,
+      0.034194812178611755,
+      0.031197499483823776,
+      0.028767002746462822,
+      0.02704230695962906,
+      0.026045028120279312,
+      0.025732923299074173
+     ],
+     "vertex_node": {
+      "$array": "a209",
+      "dtype": "i2",
+      "shape": [
+       1606
+      ],
+      "unit": null
+     }
+    },
+    "zr": {
+     "cell_mm": [
+      0.5,
+      0.5
+     ],
+     "cut": null,
+     "extent_mm": [
+      -0.25,
+      20.25,
+      -5.25,
+      5.25
+     ],
+     "kind": "cells",
+     "note": "Potential \u03c6 at RF peak, the solved plane \u00b7 mirrored about the axis \u00b7 paths at r = sqrt(y\u00b2 + z\u00b2), the distance from the axis",
+     "segment_level": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+     ],
+     "segments": {
+      "$array": "a206",
+      "dtype": "f4",
+      "shape": [
+       120,
+       2,
+       2
+      ],
+      "unit": "mm"
+     },
+     "values": {
+      "$array": "a205",
+      "dtype": "f4",
+      "shape": [
+       21,
+       41
+      ],
+      "unit": "V"
+     }
+    }
+   },
+   "weights_signature": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c",
+   "zero": false,
+   "zero_reason": null
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

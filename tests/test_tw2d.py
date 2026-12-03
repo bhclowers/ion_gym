@@ -227,6 +227,24 @@ def _mk_duct_spec(q, gas=False, dt_ns=1.0, t_max_us=5.0, rec=5):
                                     record_channels=[]))
 
 
+def _periodic_pairs(ta, tb, dt_us):
+    """Index pairs (ia, ib) of the PERIODIC rows two records share: rows
+    paired by their recorded time (in steps of dt_us), each record's last
+    row left out. A record's last row is its terminating row (a metal hit
+    or box exit lands between cadence steps), so pairing it by index with
+    the other record's periodic row compares two different times."""
+    sa = np.round((ta[:-1] - ta[0]) / dt_us).astype(np.int64)
+    sb = np.round((tb[:-1] - tb[0]) / dt_us).astype(np.int64)
+    _, ia, ib = np.intersect1d(sa, sb, return_indices=True)
+    assert np.abs((ta[ia] - ta[0]) - (tb[ib] - tb[0])).max() < 1e-9, (
+        "paired rows are not at equal times")
+    return ia, ib
+
+
+def _dev(ax, ay, bx, by, ia, ib):
+    return max(np.abs(ax[ia] - bx[ib]).max(), np.abs(ay[ia] - by[ib]).max())
+
+
 def test_three_way_kernel_equivalence_and_charge():
     """Gate D (steps 1+2 of the kernel
     comparison): three-way VACUUM equivalence — planar spec route vs
@@ -254,6 +272,7 @@ def test_three_way_kernel_equivalence_and_charge():
         traj, summ = fly(0)
         ix, iy = cols.index("x"), cols.index("y")
         px, py = traj[:, ix], traj[:, iy]
+        pt = traj[:, cols.index("t")]
         # half-dt planar flight for the cross-integrator convergence
         # check (planar is velocity-Verlet; tw2d/3-D are RK4 — see the
         # assertion block below for why bit-agreement is NOT asserted
@@ -265,6 +284,7 @@ def test_three_way_kernel_equivalence_and_charge():
         traj_h, _ = fly_h(0)
         pxh = traj_h[:, cols_h.index("x")]
         pyh = traj_h[:, cols_h.index("y")]
+        pth = traj_h[:, cols_h.index("t")]
 
         bx, by, bz, bvx, bvy, bvz, btob = (float(v) for v in births[0])
         assign = {}
@@ -320,33 +340,37 @@ def test_three_way_kernel_equivalence_and_charge():
                    dt_ns=DT_NS, t_max_us=TMAX_US, record_every=REC,
                    charge=q)
 
-        n = min(len(px), len(o2["x"]), len(o3["x"]))
+        # Every comparison below pairs the PERIODIC rows of two records at
+        # equal recorded times and leaves out each record's terminating
+        # row (_periodic_pairs): pairing rows by index compared a metal
+        # hit's row with the other kernel's periodic row at another time.
+        dt_us = DT_NS * 1e-3
+        i23a, i23b = _periodic_pairs(o2["t_us"], o3["t_us"], dt_us)
+        ip2a, ip2b = _periodic_pairs(pt, o2["t_us"], dt_us)
+        n = min(len(i23a), len(ip2a))
         assert n > 100, (
             f"gate D q={q}: too few samples to compare (n={n}; "
             f"planar={len(px)}, tw2d={len(o2['x'])}, 3d={len(o3['x'])}; "
             f"tw2d kind={o2.get('kind')}, 3d kind={o3.get('kind')})")
         # SAME-FAMILY pair (tw2d is the 2-D port of the 3-D RK4 kernel):
         # bit-level agreement is the contract — hard bound, no widening.
-        d_23 = max(np.abs(o2["x"][:n] - o3["x"][:n]).max(),
-                   np.abs(o2["y"][:n] - o3["y"][:n]).max())
+        d_23 = _dev(o2["x"], o2["y"], o3["x"], o3["y"], i23a, i23b)
         assert d_23 < 1e-6, (
             f"gate D q={q}: tw2d vs 3-D diverge (max dev {d_23:.3e} mm)")
         # CROSS-FAMILY pair (planar Verlet vs tw2d RK4): trajectories
-        # differ by integrator truncation (measured 1.1e-2 mm at
-        # dt=1 ns on this drive — the finding this
-        # gate surfaced). The honest contract is CONVERGENCE. NOTE the
-        # order: the SQUARE channel's sign flips land between step
-        # boundaries, degrading BOTH integrators' formal order at each
-        # crossing, so the deviation shrinks between linearly and
-        # quadratically per dt-halving (measured 2.53x on this drive,
-        # not the smooth-field ~4x). The gate asserts genuine
-        # convergence (>2x per halving) — a frame/unit/charge bug
-        # yields ~1x and goes red — plus an absolute bound.
-        d_p2 = max(np.abs(px[:n] - o2["x"][:n]).max(),
-                   np.abs(py[:n] - o2["y"][:n]).max())
-        nh = min(len(pxh), len(o2h["x"]))
-        d_p2h = max(np.abs(pxh[:nh] - o2h["x"][:nh]).max(),
-                    np.abs(pyh[:nh] - o2h["y"][:nh]).max())
+        # differ by integrator truncation (measured 1.0e-2 mm at q=1 and
+        # 9.4e-3 mm at q=2, dt=1 ns, on this drive — the finding this
+        # gate surfaced). The honest contract is CONVERGENCE. The
+        # SQUARE channel's sign flips land between step boundaries,
+        # degrading both integrators' formal order at each crossing, so
+        # the shrink per dt-halving is not the smooth-field ~4x: measured
+        # 7.4x at q=1 and 3.0x at q=2 on this drive (time-matched
+        # periodic rows). The gate asserts genuine convergence (>2x per
+        # halving) — a frame/unit/charge bug yields ~1x and goes red —
+        # plus an absolute bound.
+        d_p2 = _dev(px, py, o2["x"], o2["y"], ip2a, ip2b)
+        iha, ihb = _periodic_pairs(pth, o2h["t_us"], dt_us / 2.0)
+        d_p2h = _dev(pxh, pyh, o2h["x"], o2h["y"], iha, ihb)
         assert d_p2h < d_p2 / 2.0, (
             f"gate D q={q}: planar|tw2d deviation did not shrink "
             f">2x with dt/2 ({d_p2:.3e} -> {d_p2h:.3e} mm): "
@@ -356,14 +380,14 @@ def test_three_way_kernel_equivalence_and_charge():
             f"absolute bound ({d_p2h:.3e} mm >= 5e-3)")
         print(f"  Gate D q={q}: tw2d|3-D {d_23:.2e} mm (RK4 family); "
               f"planar|tw2d {d_p2:.2e} -> {d_p2h:.2e} mm at dt/2 "
-              f"(Verlet-vs-RK4 truncation, converging)  OK")
-        trajs[q] = (px[:n], py[:n])
+              f"({d_p2 / d_p2h:.2f}x; Verlet-vs-RK4 truncation, "
+              f"converging)  OK")
+        trajs[q] = (pt, px, py)
 
-    n = min(len(trajs[1][0]), len(trajs[2][0]))
     # compare BOTH channels — the duct's field is along y, so x alone
     # would test charge against a near-zero field (weak by construction)
-    dq = max(np.abs(trajs[1][0][:n] - trajs[2][0][:n]).max(),
-             np.abs(trajs[1][1][:n] - trajs[2][1][:n]).max())
+    iqa, iqb = _periodic_pairs(trajs[1][0], trajs[2][0], DT_NS * 1e-3)
+    dq = _dev(trajs[1][1], trajs[1][2], trajs[2][1], trajs[2][2], iqa, iqb)
     assert dq > 1e-2, (
         f"gate D: charge=2 trajectory indistinguishable from charge=1 "
         f"(max dev {dq:.3e} mm) — charge is not reaching the planar kernel")

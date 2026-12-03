@@ -54,12 +54,12 @@ from ion_gym.physics.ccs import ion_sigma_m2   # per-ion HS cross section
 # exist in the tree (stats, sim_build, and the oa_mrt study); a fourth
 # would be a fourth place for it to drift, and a resolution computed with
 # a stale conversion is wrong in a way no test would name.
-from ion_gym.physics.stats import FWHM_PER_SIGMA
+from ion_gym.physics.stats import FWHM_PER_SIGMA, ONE_INSTANT
 # An ion born inside metal SPLATS AT BIRTH, with a warning, and the rest
 # of the packet flies on; every other refusal aborts the
 # packet. Worded like a region's metal impact ("hit metal (kind 0)").
 from ion_gym.physics.raster2d import BirthInMetal
-from ion_gym.physics.stations import FATE_IMPACT_PLANE
+from ion_gym.physics.stations import PLATE_FATES
 from ion_gym.physics.numba_rng import call_rng_preserved
 _BORN_IN_METAL = "splat at birth: born inside metal (kind 0)"
 # a BirthInMetal subclass (physics.birth_domain): reported apart
@@ -193,6 +193,13 @@ class Region:
     #   rather than fly on through plates that do not exist there. None /
     #   0 = undeclared, and then nothing is imposed: the planar model's
     #   z-invariance is the honest default when no claim was made.
+    deck_shift_mm: tuple = (0.0, 0.0, 0.0)   # the stage's DECK frame
+    #   minus this region's local frame (stage_frame_shift_mm): a 3-D
+    #   stage's declared origin (x, y, 0), zero on r-z and planar. The
+    #   stage's stations, declared bounds and births are authored in the
+    #   deck frame, so they convert by the mirror offset PLUS this; they
+    #   were converted by the mirror offset alone, which put them
+    #   origin_mm off on a signed-origin 3-D stage.
     bounds: Optional[object] = None   # the stage's OWN declared
     #   BoundsSpec. The single-stage path has always honoured these
     #   (`make_planar_fly_fn` feeds `spec.bounds.as_tuple()` straight to
@@ -236,13 +243,29 @@ def _seam_index(region, axis, offset_mm, h, n):
     return k
 
 
+# The worst-case |E| (V/mm) above which a seam is LIVE: stated loudly,
+# never refused (fly_staged's advisory). One value for the flight's
+# preflight and every front end's seam table.
+SEAM_TOL_V_PER_MM = 1.0
+
+
 def check_seam(region_a: Region, region_b: Region, mz_Da,
-               samples=64, tol_v_per_mm=1.0):
+               samples=64, tol_v_per_mm=SEAM_TOL_V_PER_MM):
+    """(ok, |E|worst_max, report) of measure_seam: the flight's preflight
+    form of the one seam measurement."""
+    m = measure_seam(region_a, region_b, mz_Da, samples=samples,
+                     tol_v_per_mm=tol_v_per_mm)
+    return m["ok"], m["e_max_v_per_mm"], m["report"]
+
+
+def measure_seam(region_a: Region, region_b: Region, mz_Da,
+                 samples=64, tol_v_per_mm=SEAM_TOL_V_PER_MM):
     """Measure the WORST-CASE |E| at region_a.exit from a's ACTUAL solved
     field — DC plus EVERY drive channel at its amplitude bound, worst
     phase — and report a live seam as a QUANTIFIED DEFECT. Returns
-    (ok, |E|worst_max, report); the report states DC and worst-case
-    separately. Does NOT blend anything — it only measures.
+    {ok, e_max_v_per_mm, e_dc_v_per_mm, tol_v_per_mm, report}; the report
+    states DC and worst-case separately. Does NOT blend anything — it only
+    measures.
 
     This measurement supersedes two prior defects in one move: the
     r-z branch refused ANY RF-on region categorically (over-conservative
@@ -286,9 +309,9 @@ def check_seam(region_a: Region, region_b: Region, mz_Da,
         # tol is V/mm. Scale once at the end.
         bx, by = np.abs(ExA[sl]), np.abs(EyA[sl])
         dc_mag = np.sqrt(ExA[sl] ** 2 + EyA[sl] ** 2) * 1e-3
-        # planar channels: UNIT waveforms (build_planar._wave_eval:
-        # |base| <= 1 for sin/cos/square; tables carry volts) over
-        # amplitude-baked ExK/EyK bases.
+        # planar channels: UNIT waveforms (physics.waveform.wave_unit:
+        # |base| <= 1 for sin/cos/square; a table up to its max |value|)
+        # over amplitude-baked ExK/EyK bases.
         ExK = np.asarray(f.get("ExK", np.zeros((0,) + ExA.shape)))
         EyK = np.asarray(f.get("EyK", np.zeros((0,) + EyA.shape)))
         kinds = np.asarray(f.get("ch_kind", np.zeros(0, np.int64)))
@@ -317,18 +340,23 @@ def check_seam(region_a: Region, region_b: Region, mz_Da,
         EzA, EuA = np.asarray(f["EzA"]), np.asarray(f["EuA"])
         k_plane = _seam_index(region_a, "x", 0.0, h, EzA.shape[0])
         dc_mag = np.sqrt(EzA[k_plane] ** 2 + EuA[k_plane] ** 2) * 1e-3
-        # drive channels: E = EA + sum_k w_k(t) E_k with |w_k| <= 1 (the
-        # amplitude is baked into each channel basis, tracer_rz), plus
-        # the gate channel at g in {0,1} — included at full whenever the
-        # gate can arm (tau_gate >= 0).
+        # drive channels: E = EA + sum_k w_k(t) E_k (the amplitude is
+        # baked into each channel basis, tracer_rz) with |w_k| <= 1 for
+        # sin/square and max|table| for a table channel, as the planar
+        # branch above
         bz = np.abs(EzA[k_plane])
         bu = np.abs(EuA[k_plane])
+        kinds = np.asarray(f["ch_kind"])
+        tab_v = np.asarray(f["tab_v"])
+        tab_off = np.asarray(f["tab_off"])
         for _k in range(np.asarray(f["EzK"]).shape[0]):
-            bz = bz + np.abs(f["EzK"][_k][k_plane])
-            bu = bu + np.abs(f["EuK"][_k][k_plane])
-        if float(f.get("tau_gate", -1.0)) >= 0.0:
-            bz = bz + np.abs(f["EzG"][k_plane])
-            bu = bu + np.abs(f["EuG"][k_plane])
+            if int(kinds[_k]) in (3, 4):
+                o0, o1 = int(tab_off[_k]), int(tab_off[_k + 1])
+                W = float(np.max(np.abs(tab_v[o0:o1]))) if o1 > o0 else 0.0
+            else:
+                W = 1.0
+            bz = bz + W * np.abs(f["EzK"][_k][k_plane])
+            bu = bu + W * np.abs(f["EuK"][_k][k_plane])
         mag = np.sqrt(bz ** 2 + bu ** 2) * 1e-3
     elif route == "3d":
         # UNITS: the 3-D pack stores V/mm natively (tracer3d.fly_one) —
@@ -387,7 +415,8 @@ def check_seam(region_a: Region, region_b: Region, mz_Da,
               f"{region_a.exit.axis}={region_a.exit.value_mm:g}mm: "
               f"worst-case |E|max={emax:.3g} V/mm (DC {dcmax:.3g}) "
               f"({'DEAD, ok' if ok else f'LIVE > {tol_v_per_mm} tol'})")
-    return ok, emax, report
+    return dict(ok=ok, e_max_v_per_mm=emax, e_dc_v_per_mm=dcmax,
+                tol_v_per_mm=float(tol_v_per_mm), report=report)
 
 
 def _region_charge(reg):
@@ -866,8 +895,7 @@ def _fly_region_rz(reg, mz_Da, *, r0_mm, v0_mm_us, tob_us, seed, planes,
         f["EzA"], f["EuA"], f["EzK"], f["EuK"],
         f["ch_kind"], f["ch_om"], f["ch_ph"], f["ch_duty"],
         f["tab_t"], f["tab_v"], f["tab_off"],
-        f["EzG"], f["EuG"],
-        f["tau_gate"], f["ele"], f["u0"], f["h_mm"], acc,
+        f["ele"], f["u0"], f["h_mm"], acc,
         dt, float(reg.t_max_us),
         g["T_k"], g["P_pa"],
         ion_sigma_m2(resolve_collisions(reg.gas), mz_Da, q_e),
@@ -1003,7 +1031,8 @@ def _detect_hit(reg, res, moff=(0.0, 0.0, 0.0)):
     return None
 
 def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
-               tob_us=0.0, seed=1, check_seams=True, seam_tol_v_per_mm=1.0):
+               tob_us=0.0, seed=1, check_seams=True,
+               seam_tol_v_per_mm=SEAM_TOL_V_PER_MM):
     """Fly ONE ion through the regions in order, handing its state across
     each seam. Positions/velocities in WORLD mm / mm-per-us. Returns a
     dict: per-region traces (world coords), the handoff states, cumulative
@@ -1013,9 +1042,11 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
     Contract: regions arrive SOLVED. The ion enters region i in that
     region's local frame (world->local via its pose), flies to its exit
     plane (or terminates), and its exit state maps back to world for the
-    next region. Between regions the ion is on the seam (field-dead), so
-    no drift model is imposed here — adjacent poses place the next entry
-    face at the same world point as the exit.
+    next region. Each region's trace carries the positions (world), the
+    times and the speed |v| per record (mm/us; frame-invariant, so no
+    velocity components). Between regions the ion is on the seam
+    (field-dead), so no drift model is imposed here — adjacent poses place
+    the next entry face at the same world point as the exit.
     """
     if not regions:
         raise ValueError("fly_staged: no regions")
@@ -1072,21 +1103,37 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
             planes = [(reg.exit.axis,
                        reg.exit.value_mm - _moff[_axi[reg.exit.axis]],
                        reg.exit.sign)]
+        # the stage's DECK frame (stations, declared bounds) minus the
+        # kernel frame: the mirror offset plus the deck shift (a 3-D
+        # stage's declared origin; Region.deck_shift_mm)
+        _shift = np.asarray(reg.deck_shift_mm, float)
+        _soff = _moff + _shift
         res = _fly_region(reg, mz_Da,
                           r0_mm=tuple(np.asarray(p_loc, float) - _moff),
                           v0_mm_us=tuple(v_loc),
                           tob_us=tof, seed=seed, planes=planes,
-                          st_off=tuple(_moff))
+                          st_off=tuple(_soff))
         if reg.exit is None:
             # the final region: honour declarations beyond its domain
-            res = _extend_final_region(reg, res, _moff)
+            res = _extend_final_region(reg, res, _soff)
         # map the whole trace back to world for a coherent path
         R = reg.pose.R()
         t = np.asarray(reg.pose.offset_mm, float)
         P = np.stack([res["x"], res["y"], res["z"]], axis=1) + _moff
         Pw = (R @ P.T).T + t                  # canonical local -> world
+        # SPEED per record (mm/us): the kernel's own velocity record, |v|
+        # taken in the kernel frame. The kernel frame, the stage's deck
+        # frame and the world differ by a rotation (the pose) and
+        # translations (the mirror offset, the deck shift), and |v| is
+        # unchanged by both, so this is the speed in every one of them;
+        # the components are not, so they are not kept. Same expression as
+        # every kernel's speed channel (tracer_rz._write_row,
+        # build_stl3d's record fill), so it is the number a single-deck
+        # run of this stage records.
+        vx, vy, vz = (np.asarray(res[c], float) for c in ("vx", "vy", "vz"))
         out["regions"].append(dict(name=reg.name, x=Pw[:, 0], y=Pw[:, 1],
                                    z=Pw[:, 2], t_us=res["t_us"],
+                                   speed=np.sqrt(vx * vx + vy * vy + vz * vz),
                                    kind=res["kind"]))
         # ARRIVAL. A region that declares a detector defines the ion's
         # arrival by the FIRST in-window crossing of it, not by where the
@@ -1094,15 +1141,17 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
         # t_max and the run reports a timeout with a plausible partial
         # trajectory -- which reads as a transmission failure rather than
         # as a detector that was never consulted.
-        _hit = _detect_hit(reg, res, _moff)
+        _hit = _detect_hit(reg, res, _soff)
         if _hit is not None:
             # WORLD coordinates, like every other position this function
-            # returns (the traces, the handoffs): the hit is in the stage
-            # frame, and it used to be published as-is, so /flight and
+            # returns (the traces, the handoffs): the hit is in the stage's
+            # deck frame, and it used to be published as-is, so /flight and
             # the impact tab drew a posed stage's arrivals in the wrong
-            # place. Identity-posed stages are unchanged.
+            # place. The pose places the region's local frame, so the deck
+            # shift comes off first. Identity-posed, unshifted stages are
+            # unchanged.
             _pw, _vw = reg.pose.local_to_world(
-                np.array([_hit["x"], _hit["y"], _hit["z"]], float),
+                np.array([_hit["x"], _hit["y"], _hit["z"]], float) - _shift,
                 np.array([_hit["vx"], _hit["vy"], _hit["vz"]], float))
             out["detection"] = dict(region=reg.name, t_us=float(_hit["t_us"]),
                                     k=int(_hit["k"]),
@@ -1166,10 +1215,10 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
                     f"with no terminating face -- the kernel's "
                     f"face-reporting contract is broken.")
         if reg.exit is None or not _crossed_exit:
-            # a station impact plane is a TERMINATION even in the final
-            # region: "completed" there would count a splatted ion as an
-            # arrival (measured)
-            if reg.exit is None and int(res["kind"]) != FATE_IMPACT_PLANE:
+            # a station plate (aperture plate, impact plane) is a
+            # TERMINATION even in the final region: "completed" there
+            # would count a splatted ion as an arrival (measured)
+            if reg.exit is None and int(res["kind"]) not in PLATE_FATES:
                 fate = "completed"
             elif res["kind"] == 3:
                 _face = int(res["bnd_face"])
@@ -1197,11 +1246,13 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
                                    f"in the instrument JSON), not "
                                    f"another stage's"),
                                3: "crossed a bound",
-                               # a stage-frame impact_plane outside its
+                               # a stage-frame aperture_plate outside its
+                               # opening, an impact_plane inside its
                                # window; kind 6 (detect splat) is
                                # an arrival and never reaches this branch
-                               5: "splat on a station impact plane "
-                                  "(outside its window)"}
+                               5: "splat on a station aperture plate "
+                                  "(outside its opening)",
+                               7: "stopped on a station impact plane"}
                 fate = (f"terminated in {reg.name}: "
                         f"{_kind_words.get(int(res['kind']), 'unknown')}"
                         f" (kind {res['kind']})")
@@ -1276,7 +1327,6 @@ def fly_staged(regions: List[Region], mz_Da, p0_world, v0_world_mm_us,
 # """
 # =====================================================================
 import json
-import math
 from pathlib import Path
 from typing import Optional
 
@@ -1284,80 +1334,6 @@ from ion_gym.io.spec_io import load_any_spec
 from ion_gym.physics.sim_build import build_run
 
 SCHEMA = "ion_gym.assembly/1"
-
-# TRACE VIEW POLICY. How many ions' paths a
-# multi-FA view DRAWS. Named here with documented defaults rather than
-# buried as literals, and declarable per instrument (see `trace_policy`).
-#
-# THIS IS A VIEW QUANTITY AND NOTHING ELSE. Every reported statistic --
-# arrivals, losses, T, FWHM, R -- is computed from the WHOLE packet
-# regardless of what is drawn. A resolution that quietly depended on how
-# many paths were on screen would be the worst kind of defect, so the
-# subset is applied only when collecting traces.
-#
-# Why draw a subset at all, measured rather than assumed on a
-# reference MRT packet: 1,137 trace points per ion. Retaining
-# all 200 costs 6.9 MB, which is nothing -- MEMORY IS NOT THE REASON.
-# The reason is rendering: 200 ions is 227,400 polyline points handed to
-# plotly in a browser, on top of the geometry's own traces. At the floor
-# it is 28,425.
-TRACE_FLOOR = 25          # draw every ion up to this many: a small packet
-                          # is fully drawn, because sampling 25% of 10
-                          # ions would hide most of a packet the user can
-                          # already see in full.
-TRACE_FRACTION = 0.25     # above the floor, draw this share of the packet.
-
-
-def trace_keep_count(n_ions, fraction=TRACE_FRACTION, floor=TRACE_FLOOR):
-    """How many ion paths to DRAW for a packet of n_ions.
-
-    All of them up to `floor`; above it, `fraction` of the packet but
-    never fewer than `floor`. So 10 -> 10, 25 -> 25, 200 -> 50,
-    1000 -> 250: a small packet is shown whole and a large one stays
-    legible without the count collapsing as the packet grows.
-
-    REFUSES a fraction outside (0, 1] or a floor below 1 rather than
-    clamping: a silently corrected view parameter would draw a different
-    number of ions than the instrument declares, and the whole point of
-    declaring it is that the picture is checkable against the document.
-    """
-    n = int(n_ions)
-    if n < 0:
-        raise ValueError(f"n_ions must be >= 0, got {n}")
-    if not (0.0 < float(fraction) <= 1.0):
-        raise ValueError(
-            f"trace fraction must be in (0, 1], got {fraction!r}. It is a "
-            f"share of the packet, not a percentage or a count.")
-    if int(floor) < 1:
-        raise ValueError(f"trace floor must be >= 1, got {floor!r}")
-    floor = int(floor)
-    if n <= floor:
-        return n
-    return max(floor, int(math.ceil(float(fraction) * n)))
-
-
-def trace_policy(doc):
-    """(fraction, floor) for an instrument document, defaults if undeclared.
-
-    Read from an optional top-level `view` block:
-
-        "view": {"trace_fraction": 0.25, "trace_floor": 25}
-
-    Kept OUT of `beam` deliberately: beam is what is flown and is physics,
-    this is what is drawn and is not. Mixing them would make a display
-    preference look like part of the packet definition.
-    """
-    v = (doc or {}).get("view") or {}
-    unknown = [k for k in v if k not in ("trace_fraction", "trace_floor")]
-    if unknown:
-        raise ValueError(
-            f"assembly 'view' declares unknown key(s) {unknown}; it takes "
-            f"'trace_fraction' and 'trace_floor'. A view key read under a "
-            f"name nothing consumes is a setting the user believes is "
-            f"applied and is not.")
-    return (float(v.get("trace_fraction", TRACE_FRACTION)),
-            int(v.get("trace_floor", TRACE_FLOOR)))
-
 
 _POSE_KEYS = ("offset_mm", "rot_deg")
 
@@ -1449,11 +1425,48 @@ def exit_world_to_local(ex: ExitPlane, pose: Pose) -> ExitPlane:
             f"(rot_deg={pose.rot_deg}) to local normal {np.round(n, 6)}, "
             f"which is not a coordinate axis. The region tracers arm "
             f"axis-aligned bounds only, so a non-axis-aligned seam cannot "
-            f"be honoured — use 90-degree pose rotations, or re-author "
+            f"be honored — use 90-degree pose rotations, or re-author "
             f"the seam on an axis this pose preserves.")
     s = 1.0 if n[k] > 0 else -1.0
     return ExitPlane(axis="xyz"[k], value_mm=rhs * s,
                      sign=int(ex.sign * s))
+
+
+def stage_frame_shift_mm(spec):
+    """A stage's deck frame minus the region frame its pose places, (x, y,
+    z) mm, so region = deck - shift. The 3-D routes fly a staged region in
+    the stored frame plus the mirror offset (fly_staged adds _mirror_off),
+    while their deck frame also carries the declared origin
+    (build_stl3d.deck_origin_mm); the r-z and planar regions fly in the
+    deck frame itself (the planar flyer adds its anchor back). Any other
+    route is refused by name."""
+    from ion_gym.physics.sim_build import SOLID_3D_BUILDERS, build_route
+    route = build_route(spec)
+    if route.builder in SOLID_3D_BUILDERS:
+        from ion_gym.physics.build_stl3d import deck_origin_mm
+        return deck_origin_mm(spec)
+    if route.builder in ("rz", "planar", "stl2d"):
+        return (0.0, 0.0, 0.0)
+    raise ValueError(f"route {route.builder!r} has no staged region frame: "
+                     f"no builder flies it as a stage")
+
+
+def stage_deck_to_world(spec, pose_block):
+    """The 4 x 4 matrix that places a stage's deck-frame points in the
+    assembly's world frame exactly as the staged flight places the stage:
+    world = R @ (deck - shift) + t, with R and t the declared pose
+    (Pose.R(), offset_mm; _pose_from) and shift stage_frame_shift_mm. The
+    flight's world paths come through the same R and t (fly_staged), so a
+    stage's metal mapped by this matrix and the flight's paths share one
+    frame."""
+    pose = _pose_from(pose_block)
+    R = pose.R()
+    t = np.asarray(pose.offset_mm, float)
+    s = np.asarray(stage_frame_shift_mm(spec), float)
+    M = np.eye(4)
+    M[:3, :3] = R
+    M[:3, 3] = t - R @ s
+    return M
 
 
 def _metal_z_half(spec):
@@ -1679,6 +1692,337 @@ def stage_spec_dicts(doc):
     return out
 
 
+def _stage_gas(st, spec):
+    """The collision spec a stage flies in: its spec's gas ('spec', the
+    default) or vacuum; any other value refuses by name."""
+    gas_mode = st.get("gas", "spec")
+    if gas_mode == "vacuum":
+        return None
+    if gas_mode == "spec":
+        return spec.collisions if getattr(spec.collisions, "enabled",
+                                          False) else None
+    raise ValueError(f"stage {st['name']!r}: gas must be 'spec' or "
+                     f"'vacuum', got {gas_mode!r}")
+
+
+# The assembly document's top-level `view` block once set how many ion
+# paths a multi-stage view drew; nothing reads it any more (the viewer
+# thins paths itself), so a declared value would be a setting the author
+# believes is applied and is not.
+_DEAD_VIEW_KEYS = ("trace_fraction", "trace_floor")
+
+
+def _refuse_dead_view(doc, where):
+    """Refuse the document's top-level `view` block by name: its keys
+    (trace_fraction, trace_floor) are no longer read."""
+    if "view" not in doc:
+        return
+    v = doc["view"]
+    keys = list(v) if isinstance(v, dict) else []
+    dead = [k for k in keys if k in _DEAD_VIEW_KEYS]
+    other = [k for k in keys if k not in _DEAD_VIEW_KEYS]
+    named = (f" declares {dead}, which are no longer read: they set how "
+             f"many ion paths a multi-stage view drew, and the viewer now "
+             f"chooses that itself" if dead else " is no longer read")
+    if other:
+        named += f"; it also declares unknown key(s) {other}"
+    raise ValueError(
+        f"assembly {where}: the top-level 'view' block{named}. Remove the "
+        f"'view' block; a setting nothing reads is one the author believes "
+        f"is applied and is not.")
+
+
+def check_assembly(doc, where="assembly"):
+    """Every refusal load_assembly makes that needs no solve, in one place,
+    so a front end can open an assembly without solving any stage: the
+    schema, a top-level 'view' block (no longer read: _refuse_dead_view),
+    the stages and their inline specs (read, never built), each
+    stage's gas, exit and pose, its stations, one charge across the stages,
+    the declared metal's clearance, and the beam's declaration
+    (check_beam). `where` names the document in a refusal. Returns
+    stage_spec_dicts(doc): [(stage entry, inline spec dict)] in flight
+    order, a missing source filled in."""
+    schema = doc.get("schema", "")
+    if schema != SCHEMA:
+        raise ValueError(f"assembly schema {schema!r} != {SCHEMA!r} "
+                         f"(file {where})")
+    _refuse_dead_view(doc, where)
+    stages = doc.get("stages") or []
+    if not stages:
+        raise ValueError(f"assembly {where} has no stages")
+    for st in stages:
+        if "name" not in st or "spec" not in st:
+            raise ValueError(f"stage needs 'name' and 'spec': {st}")
+    # a non-birth stage without a source inherits the beam's (announced)
+    pairs = stage_spec_dicts(doc)
+    specs = []
+    from ion_gym.physics.stations import station_planes
+    for st, raw in pairs:
+        if isinstance(raw, str):
+            raise TypeError(
+                f"stage {st['name']!r}: 'spec' is a path ({raw!r}), but "
+                f"stage geometry must be INLINE. A single file is the "
+                f"instrument; a manifest of paths can drift from what it "
+                f"names and cannot be zipped as one artifact. Inline the "
+                f"spec dict, e.g. with "
+                f"`json.loads(Path(x).read_text())`.")
+        if not isinstance(raw, dict):
+            raise TypeError(
+                f"stage {st['name']!r}: 'spec' must be an inline spec "
+                f"object, got {type(raw).__name__}.")
+        spec = load_any_spec(json.dumps(raw))
+        _stage_gas(st, spec)
+        # the exit and the pose parse, and the exit maps into the stage's
+        # frame, as stage_region builds them
+        _ex = _exit_from(st.get("exit"))
+        _po = _pose_from(st.get("pose"))
+        if _ex is not None:
+            exit_world_to_local(_ex, _po)
+        # STATIONS ARE HONOURED on this route: each region hands
+        # its stage-frame stations to its kernel (_region_station_planes).
+        # Built once here so a malformed station (a window on its own axis,
+        # an inverted pair, a detect without on_hit) refuses at LOAD, by
+        # name, rather than aborting the packet at its first ion.
+        station_planes(spec)
+        specs.append(spec)
+    # ONE ION crosses every stage, so its charge cannot differ by stage:
+    # refused by name rather than letting each region fly its own value.
+    _charges = {st["name"]: int(sp.source.charge)
+                for (st, _raw), sp in zip(pairs, specs)}
+    if len(set(_charges.values())) > 1:
+        raise ValueError(
+            f"staged assembly: the stages declare different source.charge "
+            f"values {_charges}, but one ion crosses every stage. Give every "
+            f"stage the same charge state.")
+    # Refuse interpenetrating DECLARED metal at load, so an
+    # unphysical assembly never reaches a solver. Skips undeclared-z
+    # stages by design — see check_stage_clearance.
+    check_stage_clearance([
+        (st["name"], stage_shape_boxes_world(sp, _pose_from(st.get("pose"))))
+        for (st, _raw), sp in zip(pairs, specs)])
+    check_beam(doc)
+    return pairs
+
+
+def stage_fields(name, spec, model):
+    """The solved fields pack a built stage flies in (model.fly_fields);
+    refuses a build that publishes none."""
+    fields = getattr(model, "fly_fields", None)
+    if fields is None:
+        raise ValueError(
+            f"stage {name!r}: built model exposes no fly_fields "
+            f"pack (builder {spec.builder!r} is not staged-flight "
+            f"ready). Every current route publishes one — planar and "
+            f"r-z included (route-tagged packs) — so a "
+            f"missing pack means this builder predates the contract "
+            f"or its solve did not complete; it does NOT mean the "
+            f"stage's geometry class is unsupported.")
+    return fields
+
+
+def stage_region(st, spec, fields):
+    """The flight Region of one stage entry, from its (built) spec and its
+    solved fields pack: the one construction load_assembly and every front
+    end fly through."""
+    # Integration defaults come from the STAGE'S OWN SPEC, which
+    # already declares them, and a stage entry may override. The
+    # previous fixed defaults (1 ns / 50 us) silently truncated any
+    # instrument whose flight is longer than 50 us -- and a truncated
+    # flight reports a timeout fate with a perfectly plausible partial
+    # trajectory, which reads as a transmission failure rather than as
+    # a setting that was never consulted.
+    # Read DIRECTLY: every SimSpec carries integration, and
+    # build_run has already resolved an unset dt_ns, so the old
+    # getattr fallbacks (1 ns / 50 us / rec_every 1 / 100000 records)
+    # could only hide a missing value.
+    _integ = spec.integration
+    _dt = float(st.get("dt_ns", _integ.dt_ns))
+    _tmax = float(st.get("t_max_us", _integ.t_max_us))
+    # EXITS ARE AUTHORED IN WORLD COORDINATES; the Region holds them
+    # LOCAL. The pose is how a stage lands in the world, and its exit
+    # plane is an assembly-level fact (a seam at "x = 12.562" is at
+    # x = 12.562 regardless of any stage's internal frame), so the document
+    # states it in world and the conversion happens HERE, once —
+    # through the FULL pose (exit_world_to_local), rotation included,
+    # because mixed-geometry assemblies pose stages with 90-degree
+    # rotations to align their differing axial conventions (r-z axial
+    # = local x; 3-D axial = local z). Zero-rotation decks are
+    # bit-identical to the previous offset-only subtraction.
+    _ex = _exit_from(st.get("exit"))
+    _po = _pose_from(st.get("pose"))
+    if _ex is not None:
+        _ex = exit_world_to_local(_ex, _po)
+    return Region(
+        name=st["name"], fields=fields, pose=_po,
+        exit=_ex, gas=_stage_gas(st, spec),
+        field_extent_mm=st.get("field_extent_mm"),
+        dt_ns=_dt, t_max_us=_tmax,
+        stations=list(getattr(spec, "stations", []) or []),
+        rec_every=int(st.get("rec_every", _integ.rec_every)),
+        max_records=int(st.get("max_records", _integ.max_records)),
+        bounds=getattr(spec, "bounds", None),
+        charge=int(spec.source.charge),
+        metal_z_half_mm=_metal_z_half(spec),
+        deck_shift_mm=tuple(float(v) for v in stage_frame_shift_mm(spec)))
+
+
+def check_beam(doc):
+    """The beam's declaration rules, before anything is generated or
+    flown. Returns the beam's kind: 'from_stage' (born by flying a stage's
+    own source), 'packet' (literal rows) or 'single' (one ion)."""
+    stages = doc.get("stages") or []
+    beam = doc.get("beam") or {}
+    if "mz" not in beam:
+        raise ValueError(f"assembly 'beam' needs 'mz': {beam}")
+    # A beam is EITHER one ion (p0_mm/v0_mm_us) or a packet (ions table).
+    # Both present is ambiguous about what was actually flown, so it
+    # refuses rather than picking one -- a resolution reported for the
+    # wrong ensemble is indistinguishable from a real one.
+    has_single = "p0_mm" in beam or "v0_mm_us" in beam
+    has_packet = "ions" in beam
+    if "from_stage" in beam:
+        if has_single or has_packet:
+            raise ValueError(
+                "assembly 'beam' declares 'from_stage' AND a literal beam "
+                "(ions or p0_mm). Declare one: 'from_stage' means the packet "
+                "is PRODUCED by flying that stage from its own source, and a "
+                "literal beam beside it makes it undecidable which was "
+                "flown.")
+        _nm = beam["from_stage"]
+        if not [st for st in stages if st.get("name") == _nm]:
+            raise ValueError(
+                f"beam.from_stage = {_nm!r}, but the assembly's stages "
+                f"are {[st.get('name') for st in stages]}")
+        return "from_stage"
+    if has_single and has_packet:
+        raise ValueError(
+            "assembly 'beam' declares BOTH a single ion (p0_mm/v0_mm_us) "
+            "and a packet ('ions'). Declare one. Which was flown decides "
+            "every ensemble number the run reports.")
+    if not has_single and not has_packet:
+        raise ValueError(
+            f"assembly 'beam' declares neither a single ion (p0_mm and "
+            f"v0_mm_us) nor a packet ('ions': a table of "
+            f"[x,y,z,vx,vy,vz,tob] rows): {beam}")
+    if has_packet:
+        check_beam_rows(beam["ions"])
+        return "packet"
+    for k in ("p0_mm", "v0_mm_us"):
+        if k not in beam:
+            raise ValueError(f"assembly 'beam' needs {k!r}: {beam}")
+    return "single"
+
+
+def check_beam_rows(rows):
+    """A packet's rows: inline, not empty, each [x,y,z,vx,vy,vz,tob]."""
+    if isinstance(rows, str):
+        raise TypeError(
+            f"assembly 'beam.ions' is a path ({rows!r}). The packet is "
+            f"part of the instrument and must be INLINE, for the same "
+            f"reason stage geometry is: one file is the artifact. A "
+            f"births CSV can be inlined as a list of "
+            f"[x,y,z,vx,vy,vz,tob] rows.")
+    if not rows:
+        raise ValueError("assembly 'beam.ions' is empty.")
+    widths = {len(r) for r in rows}
+    if widths != {7}:
+        raise ValueError(
+            f"assembly 'beam.ions' rows must each be 7 values "
+            f"[x,y,z,vx,vy,vz,tob]; found row widths {sorted(widths)}. "
+            f"A short row would silently default a velocity or a birth "
+            f"time, and the packet's internal time structure is the "
+            f"quantity this instrument exists to preserve.")
+
+
+def stage_births(doc, loaded_from=None):
+    """The beam of a from_stage assembly with its packet generated: a copy
+    of doc['beam'] carrying 'ions' (world-frame rows), 'mz_per_ion' and
+    'ions_provenance'. The birth stage is built (build_run) with beam.n
+    ions when the beam states one. loaded_from: the assembly's file, which
+    the inline stage's relative files (a births file, STL meshes) resolve
+    against, as load_assembly and the engine's assembly.load resolve
+    them; None for an assembly given as text (they resolve against the
+    working folder)."""
+    beam = doc.get("beam") or {}
+    stages = doc.get("stages") or []
+    # BIRTHS COME FROM A STAGE'S OWN DECLARED SOURCE. This exists
+    # because the alternative -- a
+    # literal packet frozen at a seam -- silently DECOUPLES the
+    # stages: the upstream stage's optics act on nothing, its knobs
+    # move nothing, and every downstream number is conditional on one
+    # fossilised realisation. A staged assembly once ran exactly that
+    # way ("assembly flown" over a 2-record upstream leg); the
+    # contract is that beam parameters from one field region are
+    # transmitted faithfully into the next -- ALL of them,
+    # produced by flight, not asserted.
+    #
+    # Generated through the stage's own build (same births
+    # path as flying that stage alone), then mapped through the
+    # stage's pose into the world frame -- one transform, the same
+    # one the flight uses (one authority).
+    _nm = beam["from_stage"]
+    _cand = [st for st in stages if st.get("name") == _nm]
+    if not _cand:
+        raise ValueError(
+            f"beam.from_stage = {_nm!r}, but the assembly's stages "
+            f"are {[st.get('name') for st in stages]}")
+    _spec = load_any_spec(json.dumps(_cand[0]["spec"]))
+    if loaded_from is not None:
+        _spec._loaded_from = str(loaded_from)
+    if int(beam.get("n") or 0) > 0:
+        _spec.source.n_ions = int(beam["n"])
+    _model, _fly_fn, _cols, _births = build_run(_spec)
+    # BIRTHS ARE POSITIONAL [x,y,z,vx,vy,vz,tob] ROWS. `_cols` names
+    # the TRAJECTORY record columns (t first), not the births --
+    # mapping births by those names shifted every quantity by one
+    # column, and the packet came out centred at the y-box instead of
+    # the storage gap. Caught by the smoke run's birth extents, not
+    # by reading.
+    import numpy as _np
+    _ba = _np.asarray(_births, dtype=float)
+    if _ba.ndim != 2 or _ba.shape[1] < 6:
+        raise ValueError(
+            f"stage {_nm!r} births have shape {_ba.shape}; expected "
+            f"rows of [x,y,z,vx,vy,vz,(tob)]")
+    _pose = _pose_from(_cand[0].get("pose"))
+    _ox, _oy, _oz = (list(_pose.offset_mm) + [0.0, 0.0, 0.0])[:3]
+    # ROTATION IMPLEMENTED (mixed-geometry assemblies; supersedes
+    # the earlier refusal). Births are generated in the stage's
+    # LOCAL frame, and a posed stage's local frame lands in the world
+    # as world = R @ local + t — positions AND velocities, the exact
+    # transform the flight applies at every handoff (Pose.
+    # local_to_world), so the packet is born where the stage is.
+    # Time-of-birth is frame-invariant. Zero-rotation stages take
+    # R = I and reproduce the previous offset-only arithmetic
+    # bit-for-bit.
+    _R = _pose.R()
+    # build_run's births are in the stage's DECK frame; the pose places
+    # its region frame, so the deck shift (a 3-D stage's declared origin,
+    # stage_frame_shift_mm) comes off first. Taking the deck frame as the
+    # region frame bore a signed-origin 3-D birth stage's packet
+    # origin_mm away, mostly outside its solved domain.
+    _shift = np.asarray(stage_frame_shift_mm(_spec), float)
+    beam = dict(beam)
+    _rows = []
+    for b in _ba:
+        _p = _R @ (np.array([float(b[0]), float(b[1]), float(b[2])])
+                   - _shift)
+        _v = _R @ np.array([float(b[3]), float(b[4]), float(b[5])])
+        _rows.append([_p[0] + _ox, _p[1] + _oy, _p[2] + _oz,
+                      _v[0], _v[1], _v[2],
+                      float(b[6]) if _ba.shape[1] > 6 else 0.0])
+    beam["ions"] = _rows
+    from ion_gym.physics.sim_build import mz_of
+    beam["mz_per_ion"] = [float(mz_of(_spec, _i))
+                          for _i in range(len(_rows))]
+    beam["ions_provenance"] = {
+        "from_stage": _nm, "n": len(beam["ions"]),
+        "note": "generated at load from the stage's declared source; "
+                "posed through the stage's full pose (rotation "
+                "included); not a literal packet"}
+    return beam
+
+
 def load_assembly(path):
     """Load an instrument.json, SOLVE each stage's INLINE spec, and return
     (regions, beam). regions is the list for fly_staged; beam is the
@@ -1693,242 +2037,22 @@ def load_assembly(path):
     """
     apath = Path(path)
     doc = json.loads(apath.read_text(encoding="utf-8"))
-    schema = doc.get("schema", "")
-    if schema != SCHEMA:
-        raise ValueError(f"assembly schema {schema!r} != {SCHEMA!r} "
-                         f"(file {apath})")
-    stages = doc.get("stages") or []
-    if not stages:
-        raise ValueError(f"assembly {apath} has no stages")
-
+    # every refusal that needs no solve comes first, before any stage is
+    # solved (check_assembly)
     regions = []
-    for st in stages:
-        if "name" not in st or "spec" not in st:
-            raise ValueError(f"stage needs 'name' and 'spec': {st}")
-    # a non-birth stage without a source inherits the beam's (announced)
-    _spec_dicts = [d for _st, d in stage_spec_dicts(doc)]
-    for st, raw in zip(stages, _spec_dicts):
-        if isinstance(raw, str):
-            raise TypeError(
-                f"stage {st['name']!r}: 'spec' is a path ({raw!r}), but "
-                f"stage geometry must be INLINE. A single file is the "
-                f"instrument; a manifest of paths can drift from what it "
-                f"names and cannot be zipped as one artifact. Inline the "
-                f"spec dict, e.g. with "
-                f"`json.loads(Path(x).read_text())`.")
-        if not isinstance(raw, dict):
-            raise TypeError(
-                f"stage {st['name']!r}: 'spec' must be an inline spec "
-                f"object, got {type(raw).__name__}.")
+    for st, raw in check_assembly(doc, apath):
         spec = load_any_spec(json.dumps(raw))
         # An inline spec has no file of its own, so anything it resolves
         # relative to one (STL meshes) has to resolve against the assembly
         # instead. Stated rather than left to fail deep in the builder.
         spec._loaded_from = str(apath)
         model, _fly, _cols, _births = build_run(spec)
-        fields = getattr(model, "fly_fields", None)
-        if fields is None:
-            raise ValueError(
-                f"stage {st['name']!r}: built model exposes no fly_fields "
-                f"pack (builder {spec.builder!r} is not staged-flight "
-                f"ready). Every current route publishes one — planar and "
-                f"r-z included (route-tagged packs) — so a "
-                f"missing pack means this builder predates the contract "
-                f"or its solve did not complete; it does NOT mean the "
-                f"stage's geometry class is unsupported.")
-        gas_mode = st.get("gas", "spec")
-        if gas_mode == "vacuum":
-            gas = None
-        elif gas_mode == "spec":
-            gas = spec.collisions if getattr(spec.collisions, "enabled",
-                                             False) else None
-        else:
-            raise ValueError(f"stage {st['name']!r}: gas must be 'spec' or "
-                             f"'vacuum', got {gas_mode!r}")
-        # Integration defaults come from the STAGE'S OWN SPEC, which
-        # already declares them, and a stage entry may override. The
-        # previous fixed defaults (1 ns / 50 us) silently truncated any
-        # instrument whose flight is longer than 50 us -- and a truncated
-        # flight reports a timeout fate with a perfectly plausible partial
-        # trajectory, which reads as a transmission failure rather than as
-        # a setting that was never consulted.
-        # Read DIRECTLY: every SimSpec carries integration, and
-        # build_run above has already resolved an unset dt_ns, so the old
-        # getattr fallbacks (1 ns / 50 us / rec_every 1 / 100000 records)
-        # could only hide a missing value.
-        _integ = spec.integration
-        _dt = float(st.get("dt_ns", _integ.dt_ns))
-        _tmax = float(st.get("t_max_us", _integ.t_max_us))
-        # EXITS ARE AUTHORED IN WORLD COORDINATES; the Region holds them
-        # LOCAL. The pose is how a stage lands in the world, and its exit
-        # plane is an assembly-level fact (a seam at "x = 12.562" is at
-        # x = 12.562 regardless of any stage's internal frame), so the document
-        # states it in world and the conversion happens HERE, once —
-        # through the FULL pose (exit_world_to_local), rotation included,
-        # because mixed-geometry assemblies pose stages with 90-degree
-        # rotations to align their differing axial conventions (r-z axial
-        # = local x; 3-D axial = local z). Zero-rotation decks are
-        # bit-identical to the previous offset-only subtraction.
-        _ex = _exit_from(st.get("exit"))
-        _po = _pose_from(st.get("pose"))
-        if _ex is not None:
-            _ex = exit_world_to_local(_ex, _po)
-        # STATIONS ARE HONOURED on this route: each region hands
-        # its stage-frame stations to its kernel (_region_station_planes),
-        # so the load-time "not honoured" notice is retired. Built once
-        # here so a malformed station (a window on its own axis, an
-        # inverted pair, a detect without on_hit) refuses at LOAD, by
-        # name, rather than aborting the packet at its first ion.
-        from ion_gym.physics.stations import station_planes
-        station_planes(spec)
-        regions.append(Region(
-            name=st["name"], fields=fields, pose=_po,
-            exit=_ex, gas=gas,
-            field_extent_mm=st.get("field_extent_mm"),
-            dt_ns=_dt, t_max_us=_tmax,
-            stations=list(getattr(spec, "stations", []) or []),
-            rec_every=int(st.get("rec_every", _integ.rec_every)),
-            max_records=int(st.get("max_records", _integ.max_records)),
-            bounds=getattr(spec, "bounds", None),
-            charge=int(spec.source.charge),
-            metal_z_half_mm=_metal_z_half(spec)))
-
-    # ONE ION crosses every stage, so its charge cannot differ by stage:
-    # refused by name rather than letting each region fly its own value.
-    _charges = {r.name: r.charge for r in regions}
-    if len(set(_charges.values())) > 1:
-        raise ValueError(
-            f"staged assembly: the stages declare different source.charge "
-            f"values {_charges}, but one ion crosses every stage. Give every "
-            f"stage the same charge state.")
-
-    # Refuse interpenetrating DECLARED metal at load, so an
-    # unphysical assembly never reaches a solver. Skips undeclared-z
-    # stages by design — see check_stage_clearance.
-    _boxes = []
-    for _st, _raw in zip(stages, _spec_dicts):
-        _sp = load_any_spec(json.dumps(_raw))
-        _boxes.append((_st["name"], stage_shape_boxes_world(
-            _sp, _pose_from(_st.get("pose")))))
-    check_stage_clearance(_boxes)
-
+        regions.append(stage_region(st, spec,
+                                    stage_fields(st["name"], spec, model)))
     beam = doc.get("beam") or {}
-    if "mz" not in beam:
-        raise ValueError(f"assembly 'beam' needs 'mz': {beam}")
-    # A beam is EITHER one ion (p0_mm/v0_mm_us) or a packet (ions table).
-    # Both present is ambiguous about what was actually flown, so it
-    # refuses rather than picking one -- a resolution reported for the
-    # wrong ensemble is indistinguishable from a real one.
-    has_single = "p0_mm" in beam or "v0_mm_us" in beam
-    has_packet = "ions" in beam
-    has_stage_src = "from_stage" in beam
-    if has_stage_src and (has_single or has_packet):
-        raise ValueError(
-            "assembly 'beam' declares 'from_stage' AND a literal beam "
-            "(ions or p0_mm). Declare one: 'from_stage' means the packet "
-            "is PRODUCED by flying that stage from its own source, and a "
-            "literal beam beside it makes it undecidable which was flown.")
-    if has_stage_src:
-        # BIRTHS COME FROM A STAGE'S OWN DECLARED SOURCE. This exists
-        # because the alternative -- a
-        # literal packet frozen at a seam -- silently DECOUPLES the
-        # stages: the upstream stage's optics act on nothing, its knobs
-        # move nothing, and every downstream number is conditional on one
-        # fossilised realisation. A staged assembly once ran exactly that
-        # way ("assembly flown" over a 2-record upstream leg); the
-        # contract is that beam parameters from one field region are
-        # transmitted faithfully into the next -- ALL of them,
-        # produced by flight, not asserted.
-        #
-        # Generated at LOAD, through the stage's own build (same births
-        # path as flying that stage alone), then mapped through the
-        # stage's pose into the world frame -- one transform, the same
-        # one the flight uses (one authority).
-        _nm = beam["from_stage"]
-        _cand = [st for st in stages if st.get("name") == _nm]
-        if not _cand:
-            raise ValueError(
-                f"beam.from_stage = {_nm!r}, but the assembly's stages "
-                f"are {[st.get('name') for st in stages]}")
-        _spec = load_any_spec(json.dumps(_cand[0]["spec"]))
-        if int(beam.get("n") or 0) > 0:
-            _spec.source.n_ions = int(beam["n"])
-        _model, _fly_fn, _cols, _births = build_run(_spec)
-        # BIRTHS ARE POSITIONAL [x,y,z,vx,vy,vz,tob] ROWS. `_cols` names
-        # the TRAJECTORY record columns (t first), not the births --
-        # mapping births by those names shifted every quantity by one
-        # column, and the packet came out centred at the y-box instead of
-        # the storage gap. Caught by the smoke run's birth extents, not
-        # by reading.
-        import numpy as _np
-        _ba = _np.asarray(_births, dtype=float)
-        if _ba.ndim != 2 or _ba.shape[1] < 6:
-            raise ValueError(
-                f"stage {_nm!r} births have shape {_ba.shape}; expected "
-                f"rows of [x,y,z,vx,vy,vz,(tob)]")
-        _pose = _pose_from(_cand[0].get("pose"))
-        _ox, _oy, _oz = (list(_pose.offset_mm) + [0.0, 0.0, 0.0])[:3]
-        # ROTATION IMPLEMENTED (mixed-geometry assemblies; supersedes
-        # the earlier refusal). Births are generated in the stage's
-        # LOCAL frame, and a posed stage's local frame lands in the world
-        # as world = R @ local + t — positions AND velocities, the exact
-        # transform the flight applies at every handoff (Pose.
-        # local_to_world), so the packet is born where the stage is.
-        # Time-of-birth is frame-invariant. Zero-rotation stages take
-        # R = I and reproduce the previous offset-only arithmetic
-        # bit-for-bit.
-        _R = _pose.R()
-        beam = dict(beam)
-        _rows = []
-        for b in _ba:
-            _p = _R @ np.array([float(b[0]), float(b[1]), float(b[2])])
-            _v = _R @ np.array([float(b[3]), float(b[4]), float(b[5])])
-            _rows.append([_p[0] + _ox, _p[1] + _oy, _p[2] + _oz,
-                          _v[0], _v[1], _v[2],
-                          float(b[6]) if _ba.shape[1] > 6 else 0.0])
-        beam["ions"] = _rows
-        from ion_gym.physics.sim_build import mz_of
-        beam["mz_per_ion"] = [float(mz_of(_spec, _i))
-                              for _i in range(len(_rows))]
-        beam["ions_provenance"] = {
-            "from_stage": _nm, "n": len(beam["ions"]),
-            "note": "generated at load from the stage's declared source; "
-                    "posed through the stage's full pose (rotation "
-                    "included); not a literal packet"}
-        has_packet = True
-    if has_single and has_packet:
-        raise ValueError(
-            "assembly 'beam' declares BOTH a single ion (p0_mm/v0_mm_us) "
-            "and a packet ('ions'). Declare one. Which was flown decides "
-            "every ensemble number the run reports.")
-    if not has_single and not has_packet:
-        raise ValueError(
-            f"assembly 'beam' declares neither a single ion (p0_mm and "
-            f"v0_mm_us) nor a packet ('ions': a table of "
-            f"[x,y,z,vx,vy,vz,tob] rows): {beam}")
-    if has_packet:
-        rows = beam["ions"]
-        if isinstance(rows, str):
-            raise TypeError(
-                f"assembly 'beam.ions' is a path ({rows!r}). The packet is "
-                f"part of the instrument and must be INLINE, for the same "
-                f"reason stage geometry is: one file is the artifact. A "
-                f"births CSV can be inlined as a list of "
-                f"[x,y,z,vx,vy,vz,tob] rows.")
-        if not rows:
-            raise ValueError("assembly 'beam.ions' is empty.")
-        widths = {len(r) for r in rows}
-        if widths != {7}:
-            raise ValueError(
-                f"assembly 'beam.ions' rows must each be 7 values "
-                f"[x,y,z,vx,vy,vz,tob]; found row widths {sorted(widths)}. "
-                f"A short row would silently default a velocity or a birth "
-                f"time, and the packet's internal time structure is the "
-                f"quantity this instrument exists to preserve.")
-    else:
-        for k in ("p0_mm", "v0_mm_us"):
-            if k not in beam:
-                raise ValueError(f"assembly 'beam' needs {k!r}: {beam}")
+    if "from_stage" in beam:
+        beam = stage_births(doc, loaded_from=apath)
+        check_beam_rows(beam["ions"])
     return regions, beam
 
 
@@ -1942,6 +2066,65 @@ def fly_assembly(path, check_seams=True):
     return fly_staged(regions, beam["mz"], beam["p0_mm"], beam["v0_mm_us"],
                       tob_us=float(beam.get("tob_us", 0.0)),
                       check_seams=check_seams)
+
+
+# How a stage ended for an ion that did not go on, by the region's kind,
+# in the words the packet's loss reasons use (fly_packet).
+END_KIND_WORDS = {0: "hit metal", 1: "left the solve box", 2: "timed out",
+                  3: "crossed a bound",
+                  5: "splat on a station aperture plate",
+                  7: "stopped on a station impact plane"}
+
+
+def stage_counts(per_ion, stage_names):
+    """Per stage, over the WHOLE packet (fly_packet's per_ion records):
+    the ions that entered it, were handed on across its seam, were
+    detected in it, and ended in it by kind (END_KIND_WORDS keys); and the
+    ions lost at birth (born in metal or outside the domain), which
+    entered no stage. Every ion is counted once: n = lost_at_birth + the
+    detected and ended counts of every stage. Refuses a record whose stage
+    is not one of stage_names, or whose stage count does not match its
+    place (stages are entered in flight order)."""
+    rows = [dict(stage=nm, entered=0, handed_on=0, detected=0, ended={})
+            for nm in stage_names]
+    index = {nm: k for k, nm in enumerate(stage_names)}
+    lost_at_birth = 0
+    for r in per_ion:
+        if not r["stages_entered"]:
+            lost_at_birth += 1
+            continue
+        k_last = index.get(r["stage"])
+        if k_last is None or r["stages_entered"] != k_last + 1:
+            raise ValueError(
+                f"ion {r.get('i')}: ended in stage {r['stage']!r} after "
+                f"entering {r['stages_entered']} stage(s); the stages in "
+                f"flight order are {list(stage_names)}")
+        for k in range(k_last + 1):
+            rows[k]["entered"] += 1
+        for k in range(k_last):
+            rows[k]["handed_on"] += 1
+        if r["arrived"]:
+            rows[k_last]["detected"] += 1
+        else:
+            kind = int(r["end_kind"])
+            ended = rows[k_last]["ended"]
+            ended[kind] = ended.get(kind, 0) + 1
+    return dict(stages=rows, lost_at_birth=lost_at_birth)
+
+
+def _ion_stages(res):
+    """Where one flown ion ended, from its fly_staged result: the stage it
+    was last in, how many stages it entered, and how that stage ended for
+    it (the region's kind: 0 hit metal, 1 left the solve box, 2 timed out,
+    3 crossed a bound or the seam, 5 a station aperture plate, 7 a
+    station impact plane; a detected
+    ion's record says so itself, and its kind is the kernel's own end),
+    so a per-stage count needs no second reading of the fate text."""
+    rg = res["regions"]
+    if not rg:
+        return dict(stage=None, stages_entered=0, end_kind=None)
+    return dict(stage=rg[-1]["name"], stages_entered=len(rg),
+                end_kind=int(rg[-1]["kind"]))
 
 
 def fly_packet(regions, beam, *, check_seams=True, tracker=None,
@@ -1999,7 +2182,7 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
         getattr(s, "kind", None) == "detect"
         for rg in regions for s in (rg.stations or []))
     arrivals, losses, per_ion = [], {}, []
-    # WHICH ions get their path kept, for DRAWING only (see trace_policy).
+    # WHICH ions get their path kept, for DRAWING only (keep_traces).
     # Evenly spaced across the packet, not the first N: the births table
     # is ordered, so the head of it is one corner of the distribution and
     # drawing only that would show a systematically unrepresentative
@@ -2035,7 +2218,9 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
             losses[why] = losses.get(why, 0) + 1
             per_ion.append(dict(i=i, arrived=False, why=why,
                                 detail=str(e), mz=_mz_i(i),
-                                x=float(x), y=float(y), z=float(z)))
+                                x=float(x), y=float(y), z=float(z),
+                                stage=None, stages_entered=0,
+                                end_kind=None))
             continue
         except ValueError as e:
             # EVERY OTHER refusal is about the configuration, not the ion:
@@ -2068,10 +2253,15 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
                 _t = np.asarray(rg["t_us"], float)
                 _cut = rg.get("detected_t_us")
                 _m = (_t <= float(_cut)) if _cut is not None else slice(None)
+                # the speed is cut by the same mask as the positions (a
+                # drawing channel: view.paths colors by it and derives the
+                # kinetic energy from it with the ion's mass)
                 _rg_out.append(dict(
                     name=rg["name"], x=np.asarray(rg["x"], float)[_m],
                     y=np.asarray(rg["y"], float)[_m],
-                    z=np.asarray(rg["z"], float)[_m], t_us=_t[_m]))
+                    z=np.asarray(rg["z"], float)[_m], t_us=_t[_m],
+                    speed=np.asarray(rg["speed"], float)[_m],
+                    kind=int(rg["kind"])))
             traces.append(dict(i=i, fate=fate, mz=_mz_i(i),
                                regions=_rg_out))
         # DETECTED IS THE ONLY TRANSMISSION: all you can say is how many
@@ -2090,16 +2280,14 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
                 # "completed" hides HOW the final stage ended; name it
                 _k = int(res["regions"][-1]["kind"]) if res["regions"] \
                     else -1
-                _end = {0: "hit metal", 1: "left the solve box",
-                        2: "timed out", 3: "crossed a bound"}.get(
-                            _k, f"kind {_k}")
+                _end = END_KIND_WORDS.get(_k, f"kind {_k}")
                 why = (f"declared detector never crossed (final stage "
                        f"{_end})" if _has_detector
                        else f"no detector declared (final stage {_end}; "
                             f"nothing measured it)")
             losses[why] = losses.get(why, 0) + 1
             per_ion.append(dict(i=i, arrived=False, why=why,
-                                mz=_mz_i(i)))
+                                mz=_mz_i(i), **_ion_stages(res)))
             continue
         tof = float(res["tof_us"])
         arrivals.append(tof)
@@ -2133,7 +2321,7 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
                             vy=(det.get("vy") if det else None),
                             vz=(det.get("vz") if det else None),
                             mz=_mz_i(i),
-                            t_us=tof))
+                            t_us=tof, **_ion_stages(res)))
 
     n = len(rows)
     # n_arrived = DETECTED, n_lost = NOT detected, losses = the reasons
@@ -2172,10 +2360,15 @@ def fly_packet(regions, beam, *, check_seams=True, tracker=None,
                          f"per-mass statistics on the Stats card; a pooled "
                          f"R across masses is undefined."))
         return out
+    if min(arrivals) == max(arrivals):
+        # every arrival at one instant: the time is the arrival time; a
+        # width needs times that differ (it read FWHM 0 and R infinite;
+        # W4 ruling 10, extended to the packet headline)
+        out.update(T_us=float(arrivals[0]), fwhm_ns=float("nan"),
+                   R=float("nan"), note=f"{n} ions flown: {ONE_INSTANT}.")
+        return out
     a = _np.asarray(arrivals)
     fwhm_ns = float(FWHM_PER_SIGMA * a.std() * 1e3)
     T_us = float(a.mean())
-    out.update(T_us=T_us, fwhm_ns=fwhm_ns,
-               R=(T_us * 1e3 / (2.0 * fwhm_ns)) if fwhm_ns > 0
-                 else float("inf"))
+    out.update(T_us=T_us, fwhm_ns=fwhm_ns, R=T_us * 1e3 / (2.0 * fwhm_ns))
     return out

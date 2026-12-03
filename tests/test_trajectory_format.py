@@ -1,11 +1,11 @@
 """
-One trajectory file format, for the dashboard and the notebooks alike.
+One trajectory file format, for the engine and the notebooks alike.
 
 Save trajectories wrote one file (float64, members t<i>, a _meta frame)
 and Download NPZ built another (float32, members ion_<i>, no frame, the
 mass from the run's summary). Load as run read only the first; notebook
-05 carried its own reader for both. Now every writer (Save trajectories,
-Download NPZ, notebooks) goes through field_io.save_trajectories /
+05 carried its own reader for both. Now every writer (run.save,
+run.export npz, notebooks) goes through field_io.save_trajectories /
 trajectories_npz, which write the same members, and every reader
 through field_io.load_trajectories. A precision option chooses float64
 (default, exactly what was flown) or float32 (about half the size); a
@@ -137,68 +137,25 @@ def test_an_older_download_is_refused_with_the_remedy():
         field_io.load_trajectories(io.BytesIO(buf.getvalue()))
 
 
-@pytest.fixture
-def flown_app(tmp_path, monkeypatch):
-    """The dashboard with one real (tiny) run displayed."""
-    monkeypatch.setenv("ION_GYM_CACHE", str(tmp_path / "cache"))
-    monkeypatch.setenv("ION_GYM_TRAJECTORIES", str(tmp_path / "traj"))
-    from ion_gym.physics.ensemble_driver import (EnsembleProgress, IonResult,
-                                                 fly_all)
-    from ion_gym.physics.sim_build import build_run
-    from ion_gym.ui.sim_app import SimApp
-    app = SimApp(_spec())
-    app._sync_spec()
-    model, fly, cols, births = build_run(app.spec)
-    results = [IonResult(index=i, traj=tr, summary=s) for i, (tr, s)
-               in enumerate(fly_all(len(births), fly, n_workers=1))]
-    app._model, app._cols = model, cols      # as the app's own build sets
-    app._runs["r"] = EnsembleProgress(done=len(results), total=len(results),
-                                      elapsed_s=0.0, n_terminated=0,
-                                      results=results)
-    app._active = "r"
-    return app, tmp_path
-
-
 @pytest.mark.parametrize("dtype", ["float64", "float32"])
-def test_the_app_saves_and_downloads_the_same_file(flown_app, dtype):
-    app, tmp = flown_app
-    app.w_traj_dtype.value = dtype
-    app._on_prepare_download("npz")          # headless: built and joined
-    raw = app._dl["npz"]["data"]
-    assert raw is not None, app.w_runs_msg.object
-    app._on_save_traj()
-    saved = list((tmp / "traj").glob("*.traj.npz"))
-    assert len(saved) == 1, app.w_runs_msg.object
-    a, ma, _ = field_io.load_trajectories(str(saved[0]))
+def test_the_engine_saves_and_exports_the_same_file(tmp_path, monkeypatch,
+                                                    dtype):
+    """One real (tiny) flight: run.save's file and run.export's npz bytes
+    hold the same ions at the precision asked for."""
+    monkeypatch.setenv("ION_GYM_CACHE", str(tmp_path / "cache"))
+    from ion_gym.engine import Session
+    s = Session()
+    s.execute("deck.load_json", {"text": _spec().to_json()})
+    s.execute("fly.run", {"workers": 1})
+    path = s.execute("run.save", {"path": str(tmp_path / "r.traj.npz"),
+                                  "dtype": dtype})["path"]
+    raw = s.call("run.export", {"kind": "npz", "dtype": dtype})["data"]
+    a, ma, _ = field_io.load_trajectories(path)
     b, mb, _ = _load(raw)
     assert ma["precision"] == mb["precision"] == dtype
-    assert sorted(a) == sorted(b)
+    assert sorted(a) == sorted(b) and a
     for i in a:
         assert np.array_equal(a[i], b[i])
-
-
-def test_load_as_run_opens_a_downloaded_file(flown_app):
-    app, tmp = flown_app
-    app._on_prepare_download("npz")
-    dl = tmp / "traj" / "downloaded.traj.npz"
-    dl.parent.mkdir(parents=True, exist_ok=True)
-    dl.write_bytes(app._dl["npz"]["data"])
-    app._refresh_field_picker()
-    app.w_trajpick.value = str(dl)
-    n_runs = len(app._runs)
-    app._on_load_traj()
-    assert len(app._runs) == n_runs + 1, app.status.object
-
-
-def test_changing_the_precision_drops_a_prepared_npz(flown_app):
-    app, _ = flown_app
-    app._on_prepare_download("npz")
-    assert app._dl["npz"]["data"] is not None
-    app.w_traj_dtype.value = "float32"
-    assert app._dl["npz"]["data"] is None
-    app._on_prepare_download("npz")
-    _, meta, _ = _load(app._dl["npz"]["data"])
-    assert meta["precision"] == "float32"
 
 
 def test_an_earlier_save_still_loads(tmp_path):

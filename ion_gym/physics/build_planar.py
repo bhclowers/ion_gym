@@ -43,54 +43,31 @@ from ion_gym.physics.sim_build import generate_births
 from ion_gym.physics.symmetry import (verify_symmetry, verify_symmetry_shapes, reduction_summary)
 from ion_gym.physics.collision3d import (E_CHG, KG_AMU, hs_collision_step)
 from ion_gym.physics import sds as _sds_mod
-from ion_gym.physics.sds import (icdf_jump_steps, isotropic_vector,
-                                 N_DIST_COLLISIONS as _SDS_NDC)
+from ion_gym.physics.sds import sds_coefficients, sds_midpoint, sds_step
 from ion_gym.physics.numba_rng import call_rng_preserved
+from ion_gym.physics.kinematics import ke_ev
+
+# The kernel's KE channels are the package's one conversion, compiled from
+# the same Python source (kinematics stays free of numba for io and viz).
+_ke_ev = njit(cache=True, inline="always")(ke_ev)
 
 
 
 
 # ------------------------------------------------------- drive waveforms
-# Channel kinds shared by the kernel and the python-side evaluator:
-#   0 sin(om t + ph)   1 cos(om t + ph)   2 sign(sin(om t + ph))
-#   3 table, zero-order hold              4 table, linear interp
-# Tables clamp to their end values outside the breakpoint range. ALL
-# waveforms run on the LAB clock (tob + flight time) — fields are
-# lab-frame objects; a birth stagger changes the phase an ion is born
-# into, which is the physics.
-K_SIN, K_COS, K_SQUARE, K_TAB_HOLD, K_TAB_LIN = 0, 1, 2, 3, 4
-
-
-def _wave_py(g, t_us):
-    """Python-side unit waveform of an RFGroupSpec at lab time t_us —
-    the exact mirror of the kernel's _wave_eval, for PE/plot use."""
-    om = g.frequency_hz * 1e-6 * 2 * math.pi
-    ph = math.radians(g.phase_deg)
-    if g.waveform == "sin":
-        return math.sin(om * t_us + ph)
-    if g.waveform == "square":
-        d = float(getattr(g, "duty", 0.5))
-        if d == 0.5:
-            return 1.0 if math.sin(om * t_us + ph) >= 0.0 else -1.0
-        return 1.0 if ((om * t_us + ph) / (2.0 * math.pi)) % 1.0 < d else -1.0
-    tt = np.asarray(g.table_t_us, float)
-    vv = np.asarray(g.table_v, float)
-    if t_us <= tt[0]:
-        return float(vv[0])
-    if t_us >= tt[-1]:
-        return float(vv[-1])
-    i = int(np.searchsorted(tt, t_us, side="right") - 1)
-    if g.interp == "hold":
-        return float(vv[i])
-    f = (t_us - tt[i]) / (tt[i + 1] - tt[i])
-    return float(vv[i] + f * (vv[i + 1] - vv[i]))
-
+# THE waveform (kinds, the unit evaluator, a deck group's value) lives in
+# physics.waveform; the kernel below and every display evaluate through
+# it. The names are kept here for this module's callers.
+from ion_gym.physics.waveform import (  # noqa: E402,F401
+    K_COS, K_SIN, K_SQUARE, K_TAB_HOLD, K_TAB_LIN)
+from ion_gym.physics.waveform import group_wave as _wave_py  # noqa: E402
+from ion_gym.physics.waveform import wave_unit as _wave_eval  # noqa: E402
 
 
 def drive_voltage(g, t_us):
     """Applied voltage of one drive group at lab times t_us (array, us):
     V(t) = amplitude_v * w(t) + offset_v, the sim_spec contract, with w(t)
-    from _wave_py, the Python mirror of the kernel's waveform evaluation.
+    from physics.waveform, the evaluator the kernels fly.
     For plots of the voltages the integrator applies; returns an array
     shaped like t_us."""
     t = np.asarray(t_us, float)
@@ -128,7 +105,7 @@ class PlanarModel:
     # A planar solve has NO z: xz/yz would be a fabricated third dimension.
     PLANES = ('xy',)
     # What potential_image() returns with NO argument. Declared, never
-    # sniffed (viz_core.peak_potential_image reads it). This model's image
+    # sniffed. This model's image
     # is ALREADY the static field plus every drive at its peak, so the
     # peak is the no-argument call and a phase is refused. NOTE: this model
     # DOES carry chan_phi (its drive-channel list) -- sniffing chan_phi as
@@ -137,7 +114,11 @@ class PlanarModel:
     POTENTIAL_IMAGE_DEFAULT = "peak"
 
     def __init__(self, A, Bk, ele, Ex, Ey, mm_per_gu, spec, el_bands=None,
-                 drives=None, bases=None, anchor_mm=(0.0, 0.0)):
+                 drives=None, bases=None, anchor_mm=(0.0, 0.0), fixed=None):
+        # `fixed`: the nodes the solve held fixed (every electrode, grids
+        # and a grounded frame included), the mask _grad2d reads at the
+        # grid edges; the drive channels below use it as Ex/Ey did
+        self.fixed = fixed
         # Sub-cell grid anchor: node i sits at i*h + anchor. (0,0)
         # for every undeclaring spec. THE frame authority — extent(),
         # bands, and the fly boundary all map through it, so displayed
@@ -227,7 +208,8 @@ class PlanarModel:
         if Kn:
             ExK, EyK = [], []
             for P in chan_phi:
-                ex, ey = _grad2d(np.ascontiguousarray(P), mm_per_gu)
+                ex, ey = _grad2d(np.ascontiguousarray(P), mm_per_gu,
+                                 fixed=fixed)
                 ExK.append(ex)
                 EyK.append(ey)
             self.ExK = np.ascontiguousarray(np.stack(ExK))
@@ -297,75 +279,59 @@ class PlanarModel:
                     travelling wave — the adiabatic average does not
                     exist for it.
         Defaults: sin -> pseudo, square/table -> instant (overridable per
-        group via RFGroupSpec.pe_mode). Returns (x, y, PE_eV, ele)."""
+        group via RFGroupSpec.pe_mode). Returns (x, y, PE_eV, ele).
+
+        The surface is dc_surface (the mass-independent part) plus the
+        pseudopotential of mass `mz`; with mz=None it IS dc_surface, on
+        every route."""
+        x, y, pe, ele = self.dc_surface(charge=charge, t_us=t_us,
+                                        plane=plane)
+        if mz is None:
+            return x, y, pe, ele
+        from ion_gym.physics.pseudopotential import (PseudoChannel,
+                                                     compose_pseudo_ev)
+        h = self.mm_per_gu
+        # the planar fields are potentials (amplitude baked into B0): the
+        # composition sums them with their phases, then E0^2 is the
+        # squared gradient of each composed part (the gradient is linear)
+        channels = [PseudoChannel(
+            name=g.name, waveform=g.waveform,
+            omega=round(g.frequency_hz, 6) * 2 * math.pi,
+            phase=math.radians(g.phase_deg), weight=1.0, fields=(B0,),
+            duty=float(g.duty))
+            for B0, g in self.drives if g.resolved_pe_mode() == "pseudo"]
+
+        def e0_sq(parts):
+            out = None
+            for (P,) in parts:
+                ex, ey = _grad2d(np.ascontiguousarray(P), h,
+                                 fixed=self.fixed)
+                out = ex ** 2 + ey ** 2 if out is None \
+                    else out + ex ** 2 + ey ** 2
+            return out                                    # (V/m)^2
+
+        u = compose_pseudo_ev(channels, e0_sq, mz, charge)
+        return x, y, (pe if u is None else pe + u), ele
+
+    def dc_surface(self, charge=1, t_us=0.0, plane="xy"):
+        """The mass-independent potential energy in eV: charge * phi_DC
+        (channel offsets folded in) plus every 'instant' drive's real
+        potential at lab time t_us. No pseudopotential: that term needs
+        the ion's mass and is pe_surface's. Returns (x, y, PE_eV, ele)."""
         if plane not in self.PLANES:
             raise ValueError(
                 f"{type(self).__name__} has no {plane!r} plane; it has "
                 f"{self.PLANES}. (Declared capability -- not a signature sniff.)")
         x, y = self.extent()
-        if mz is None:
-            mz = self.spec.source.mz_list[0]
-        m_kg = mz * KG_AMU
-        q_c = charge * E_CHG
         pe = charge * self.A.copy()               # DC part: z*phi in eV
-        h = self.mm_per_gu
-
-        pseudo_sin = {}          # freq -> [Bs, Bc]
-        pseudo_sq = {}           # freq -> {phase folding}
         for B0, g in self.drives:
-            mode = g.resolved_pe_mode()
-            if mode == "instant":
+            if g.resolved_pe_mode() == "instant":
                 pe = pe + charge * _wave_py(g, t_us) * B0
-                continue
-            if g.waveform == "sin":
-                ent = pseudo_sin.setdefault(
-                    round(g.frequency_hz, 6),
-                    [np.zeros_like(self.A), np.zeros_like(self.A)])
-                ent[0] += math.cos(math.radians(g.phase_deg)) * B0
-                ent[1] += math.sin(math.radians(g.phase_deg)) * B0
-            elif g.waveform == "square":
-                # square groups only fold when mutually in/anti-phase
-                # (0/180 deg apart) — the digital-trap / RF-rung case.
-                fk = round(g.frequency_hz, 6)
-                ent = pseudo_sq.setdefault(fk, {})
-                ph = g.phase_deg % 360.0
-                base = min(ent.keys(), default=ph)
-                d = (ph - base) % 360.0
-                if min(d, 360.0 - d) > 1e-6 and abs(d - 180.0) > 1e-6:
-                    raise ValueError(
-                        "pe_surface: square-wave pseudo groups at "
-                        f"{fk:g} Hz have phases neither in- nor anti-"
-                        "phase; the envelope is ill-defined — set "
-                        "pe_mode='instant' on those groups.")
-                sign = 1.0 if min(d, 360.0 - d) <= 1e-6 else -1.0
-                ent.setdefault(base, np.zeros_like(self.A))
-                ent[base] += sign * B0
-            else:
-                raise ValueError(
-                    f"pe_surface: table group {g.name!r} has no adiabatic "
-                    "envelope — use pe_mode='instant'.")
-
-        def _dehmelt(Bs, Bc, f_hz, factor=1.0):
-            exs, eys = _grad2d(np.ascontiguousarray(Bs), h)
-            e0sq = exs ** 2 + eys ** 2
-            if Bc is not None:
-                exc, eyc = _grad2d(np.ascontiguousarray(Bc), h)
-                e0sq = e0sq + exc ** 2 + eyc ** 2
-            om = f_hz * 2 * math.pi                      # rad/s
-            return factor * q_c * e0sq / (4.0 * m_kg * om ** 2)   # volts
-
-        for f0, (Bs, Bc) in pseudo_sin.items():
-            pe = pe + charge * _dehmelt(Bs, Bc, f0)
-        for f0, ent in pseudo_sq.items():
-            for _base, Beff in ent.items():
-                pe = pe + charge * _dehmelt(Beff, None, f0,
-                                            factor=math.pi ** 2 / 6.0)
         return x, y, pe, self.ele
 
     def has_drive(self):
         """True if this model carries any time-dependent drive. Declared
-        by the model from its OWN data, read by pe_view.model_has_rf --
-        never sniffed from outside. `drives` is always set:
+        by the model from its OWN data, never sniffed from outside. `drives` is always set:
         __init__ synthesizes it from Bk when only Bk is passed, so it is
         the complete answer (a separate Bk check would be redundant)."""
         return bool(self.drives)
@@ -401,10 +367,16 @@ class PlanarModel:
         # and changing their picture is not this defect.
         # For a DC device (no drives) this is just A, unchanged.
         # For the time-resolved picture use phi_at(t_us).
+        # A 0 Hz sin or square drive is the constant it states (sin(phase),
+        # or the square's level): drawn at that value, as it is flown.
+        from ion_gym.physics.waveform import group_wave
         P = self.A
         for B0, g in self.drives:
-            w = (math.cos(math.radians(g.phase_deg))
-                 if g.waveform == "sin" else 1.0)
+            if g.waveform != "table" and float(g.frequency_hz) == 0.0:
+                w = group_wave(g, 0.0)
+            else:
+                w = (math.cos(math.radians(g.phase_deg))
+                     if g.waveform == "sin" else 1.0)
             P = P + w * B0
         return x, y, P, self.ele
 
@@ -417,13 +389,64 @@ class PlanarModel:
         # channels at +1 added the Bc quadrature term into a snapshot
         # it is zero in, and composed anti-phase sin pairs as a common
         # mode (the same quadrupole measurement as potential_image).
+        # A 0 Hz channel is the constant it states (waveform.zero_hz_static,
+        # snapshot_weight's rule): drawn at that value, as it is flown.
+        from ion_gym.physics.waveform import zero_hz_static
         ex = self.ExA.copy()
         ey = self.EyA.copy()
         for k in range(self.ExK.shape[0]):
-            w = (1.0 if self.ch_kind[k] != K_COS else 0.0)
+            w = zero_hz_static(self.ch_kind[k], self.ch_om[k],
+                               self.ch_ph[k], self.ch_duty[k])
+            if w is None:
+                w = (1.0 if self.ch_kind[k] != K_COS else 0.0)
             ex = ex + w * self.ExK[k]
             ey = ey + w * self.EyK[k]
         return np.hypot(ex, ey)
+
+    # ---- the field at a drive snapshot, on the stored grid (the field
+    # layer of the views; physics.waveform.snapshot_weight)
+    # The deck axis that is axial. A planar solve has no z: its field has
+    # no axial component (efield_at_drive leaves 'z' out).
+    AXIAL_AXIS = "z"
+
+    def _snapshot_weights(self, snapshot):
+        from ion_gym.physics.waveform import snapshot_weight
+        # a channel's drive group: the sin groups of one frequency fold
+        # into a quadrature pair (named by the first), the others in order
+        by_f = {}
+        for _B, g in self.drives:
+            if g.waveform == "sin":
+                by_f.setdefault(round(g.frequency_hz, 6), g.name)
+        names = [n for n in by_f.values() for _ in (0, 1)]
+        names += [g.name for _B, g in self.drives if g.waveform != "sin"]
+        return [snapshot_weight(self.ch_kind[k], self.ch_om[k],
+                                self.ch_ph[k], self.ch_duty[k], snapshot,
+                                names[k])
+                for k in range(len(self.chan_phi))]
+
+    def potential_at_drive(self, snapshot):
+        """The potential (V) on the stored grid (nx, ny) at a drive
+        snapshot: A (DC and every group's offset) plus each channel's
+        potential (amplitude baked in) at its snapshot weight; at 'rf_peak'
+        this is potential_image's picture for sin drives."""
+        phi = np.asarray(self.A, float).copy()
+        for w, P in zip(self._snapshot_weights(snapshot), self.chan_phi):
+            if w:
+                phi = phi + w * P
+        return phi
+
+    def efield_at_drive(self, snapshot):
+        """{deck axis: E component} in V/mm on the stored grid at a drive
+        snapshot: the fields the kernel flies (ExA, EyA and each channel's
+        ExK, EyK, V/m), weighted as potential_at_drive weights the
+        potentials. 'x' and 'y' only: the 2-D solve has no z component."""
+        ex = np.asarray(self.ExA, float).copy()
+        ey = np.asarray(self.EyA, float).copy()
+        for k, w in enumerate(self._snapshot_weights(snapshot)):
+            if w:
+                ex = ex + w * self.ExK[k]
+                ey = ey + w * self.EyK[k]
+        return {"x": ex * 1e-3, "y": ey * 1e-3}
 
 
 def assemble_drive_groups(spec, bases, v_basis=V_BASIS):
@@ -481,15 +504,54 @@ def assemble_drive_groups(spec, bases, v_basis=V_BASIS):
 
 
 @njit(cache=True, nogil=True)
-def _grad2d(phi, h):
+def _grad2d_kernel(phi, h, fixed):
     nx, ny = phi.shape
     Ex = np.zeros((nx, ny))
     Ey = np.zeros((nx, ny))
-    for i in range(1, nx - 1):
-        for j in range(1, ny - 1):
-            Ex[i, j] = -(phi[i + 1, j] - phi[i - 1, j]) / (2 * h) * 1e3
-            Ey[i, j] = -(phi[i, j + 1] - phi[i, j - 1]) / (2 * h) * 1e3
+    for i in range(nx):
+        for j in range(ny):
+            if 0 < i < nx - 1:
+                Ex[i, j] = -(phi[i + 1, j] - phi[i - 1, j]) / (2 * h) * 1e3
+            elif fixed[i, j]:
+                if i == 0:
+                    Ex[i, j] = -(phi[1, j] - phi[0, j]) / h * 1e3
+                else:
+                    Ex[i, j] = -(phi[i, j] - phi[i - 1, j]) / h * 1e3
+            if 0 < j < ny - 1:
+                Ey[i, j] = -(phi[i, j + 1] - phi[i, j - 1]) / (2 * h) * 1e3
+            elif fixed[i, j]:
+                if j == 0:
+                    Ey[i, j] = -(phi[i, 1] - phi[i, 0]) / h * 1e3
+                else:
+                    Ey[i, j] = -(phi[i, j] - phi[i, j - 1]) / h * 1e3
     return Ex, Ey       # V/m (h in mm -> 1e3)
+
+
+def _grad2d(phi, h, fixed=None):
+    """E = -grad(phi) in V/m on the node grid (h in mm).
+
+    Interior nodes: central differences. On the four edge rows the
+    component ALONG the edge is the same central difference. The component
+    NORMAL to the edge follows the boundary the solver applied there: at a
+    free node the open edge is an even reflection (ghost = the first
+    interior node, solver2d 'mirror' and multigrid3d), so the normal field
+    is exactly 0; at a fixed (Dirichlet) node it is the one-sided
+    difference into the grid. `fixed` is the bool mask of the nodes the
+    solve held fixed; None means no edge node was held (every edge open).
+    A corner is on two edges, so both of its components are normal ones.
+    """
+    phi = np.ascontiguousarray(phi, dtype=np.float64)
+    if phi.ndim != 2 or min(phi.shape) < 2:
+        raise ValueError(f"_grad2d needs a 2-D grid at least 2 nodes on "
+                         f"each axis, got shape {phi.shape}")
+    if fixed is None:
+        fixed = np.zeros(phi.shape, np.bool_)
+    else:
+        fixed = np.ascontiguousarray(fixed, dtype=np.bool_)
+        if fixed.shape != phi.shape:
+            raise ValueError(f"_grad2d: fixed mask shape {fixed.shape} does "
+                             f"not match the potential {phi.shape}")
+    return _grad2d_kernel(phi, float(h), fixed)
 
 
 _PLANAR_BASIS_CACHE = {}
@@ -1007,10 +1069,18 @@ def build_planar_model(spec: SimSpec, tol=1e-4, verbose=False,
     Bk = [(B, gg.frequency_hz, gg.phase_deg) for B, gg in drives
           if gg.waveform == "sin"]
 
-    Ex, Ey = _grad2d(np.ascontiguousarray(A), h)
+    # the solve's fixed nodes (every electrode, is_grid included), read
+    # from the bases on both paths: a node is fixed in exactly the basis
+    # that holds it at V_BASIS. At a fixed edge node the normal field is
+    # the one-sided difference; at a free one the open edge makes it 0.
+    fixed = np.zeros(A.shape, bool)
+    for _m in nodes_from_bases(bases, V_BASIS).values():
+        fixed |= _m
+    Ex, Ey = _grad2d(np.ascontiguousarray(A), h, fixed=fixed)
     bands = _electrode_bands(bases, len(g.electrodes), h, anchor=anchor)
     return PlanarModel(A, Bk, ele, Ex, Ey, h, spec, el_bands=bands,
-                       drives=drives, bases=bases, anchor_mm=anchor)
+                       drives=drives, bases=bases, anchor_mm=anchor,
+                       fixed=fixed)
 
 
 def _electrode_bands(bases, n_el, h, anchor=(0.0, 0.0)):
@@ -1056,46 +1126,6 @@ def _bilin(F, gx, gy, nx, ny):
             + F[i, j + 1] * (1 - fx) * fy + F[i + 1, j + 1] * fx * fy)
 
 
-@njit(cache=True, fastmath=False, inline="always", nogil=True)
-def _wave_eval(kind, om, ph, duty, tab_t, tab_v, o0, o1, t):
-    """Unit waveform w(t) of one drive channel at LAB time t (us).
-    kinds: 0 sin, 1 cos, 2 square(duty), 3 table-hold, 4 table-linear.
-    `duty` (squares only): fraction of the period HIGH from phase 0.
-    duty == 0.5 evaluates as sign(sin) EXACTLY (the frozen historical
-    formula, same anchoring as tracer3d._wave_eval); any other duty is
-    the phase-fraction test. Tables clamp to end values; interior lookup
-    is binary search on the channel's [o0, o1) slice of the shared
-    breakpoint arrays."""
-    if kind == 0:
-        return math.sin(om * t + ph)
-    if kind == 1:
-        return math.cos(om * t + ph)
-    if kind == 2:
-        if duty == 0.5:
-            return 1.0 if math.sin(om * t + ph) >= 0.0 else -1.0
-        frac = ((om * t + ph) / (2.0 * math.pi)) % 1.0
-        return 1.0 if frac < duty else -1.0
-    n = o1 - o0
-    if n == 0:
-        return 0.0
-    if t <= tab_t[o0]:
-        return tab_v[o0]
-    if t >= tab_t[o1 - 1]:
-        return tab_v[o1 - 1]
-    lo = o0
-    hi = o1 - 1
-    while hi - lo > 1:
-        mid = (lo + hi) // 2
-        if tab_t[mid] <= t:
-            lo = mid
-        else:
-            hi = mid
-    if kind == 3:
-        return tab_v[lo]
-    f = (t - tab_t[lo]) / (tab_t[hi] - tab_t[lo])
-    return tab_v[lo] + f * (tab_v[hi] - tab_v[lo])
-
-
 def planar_gas_flow(collisions, where):
     """The declared gas flow for a PLANAR flight: (fx, fy, fz) mm/us from
     collision3d.gas_flow. The planar route's gas is three-dimensional (HS
@@ -1116,7 +1146,8 @@ def _fly_planar(x, y, vx, vy, tob, m_ion, ExA, EyA, ExK, EyK,
                 nch_flags, bnd_on, bnd_val, seed, z0, vz,
                 sds_on, sds_damping, sds_mfp, sds_V, sds_logmr, sds_stats,
                 pl_col, pl_val, pl_sgn, pl_w, pl_kind, gfx, gfy, gfz):
-    """Planar Verlet + optional HS + N DRIVE CHANNELS, with no FIELD along
+    """Planar velocity Verlet + optional HS, or the shared SDS step
+    (sds.sds_step) under SDS, + N DRIVE CHANNELS, with no FIELD along
     z. The transverse field is
         E(x,y,t) = E_A + sum_k w_k(t) E_k
     with w_k evaluated by _wave_eval on the LAB clock (tob + t) — sin/cos
@@ -1130,7 +1161,11 @@ def _fly_planar(x, y, vx, vy, tob, m_ion, ExA, EyA, ExK, EyK,
     The GAS is three-dimensional, as on r-z and 3-D: HS collides the full
     (vx, vy, vz), SDS relaxes all three components and jumps in 3-D, so
     with gas on vz thermalises and z diffuses. (gfx, gfy, gfz): the bulk
-    gas velocity (mm/us); velocities are taken RELATIVE to it."""
+    gas velocity (mm/us); velocities are taken RELATIVE to it.
+
+    Under SDS each step reads the field once, at the predicted midpoint
+    (sds.sds_midpoint) and t + dt/2, and the recorded field channels are
+    read at the recorded position and time."""
     np.random.seed(seed)
     nx, ny = ExA.shape
     t = 0.0
@@ -1171,22 +1206,22 @@ def _fly_planar(x, y, vx, vy, tob, m_ion, ExA, EyA, ExK, EyK,
             rec[k, c] = sp
             c += 1
         if cke:
-            rec[k, c] = 0.5 * m_ion * KG_AMU * (sp * 1e3) ** 2 \
-                / E_CHG; c += 1
+            rec[k, c] = _ke_ev(m_ion, vxx * vxx + vyy * vyy + vz * vz)
+            c += 1
         # per-axis KE (eV). Same 1/2 m v_i^2 / e as the total, projected
         # onto each component: vxx,vyy are the current velocities, vz is the
         # (ballistic, field-free) z-velocity in this 2-D solve. By
         # construction ke_x+ke_y+ke_z == ke_ev, which the channel test
         # asserts.
         if cke_x:
-            rec[k, c] = 0.5 * m_ion * KG_AMU * (vxx * 1e3) ** 2 \
-                / E_CHG; c += 1
+            rec[k, c] = _ke_ev(m_ion, vxx * vxx)
+            c += 1
         if cke_y:
-            rec[k, c] = 0.5 * m_ion * KG_AMU * (vyy * 1e3) ** 2 \
-                / E_CHG; c += 1
+            rec[k, c] = _ke_ev(m_ion, vyy * vyy)
+            c += 1
         if cke_z:
-            rec[k, c] = 0.5 * m_ion * KG_AMU * (vz * 1e3) ** 2 \
-                / E_CHG; c += 1
+            rec[k, c] = _ke_ev(m_ion, vz * vz)
+            c += 1
         if cef:
             rec[k, c] = math.sqrt(exv * exv + eyv * eyv)
             c += 1
@@ -1215,82 +1250,85 @@ def _fly_planar(x, y, vx, vy, tob, m_ion, ExA, EyA, ExK, EyK,
     ex, ey = _efield(x, y, tob)
     # record V/mm per the channel contract; _efield returns the V/m
     # basis (see _grad2d's 1e3), hence the 1e-3 at every record site.
-    # fxr/fyr hold the FIELD at the current position for the record: under
-    # SDS ex/ey are overwritten with the damped acceleration, which the
-    # field channels once recorded instead of the field.
+    # fxr/fyr hold the FIELD at the recorded position for the record: the
+    # Verlet step's end field, or under SDS the field read at the row's
+    # position and time when the row is written.
     fxr = ex
     fyr = ey
     _row(0, tob, x, y, z, vx, vy, fxr * 1e-3, fyr * 1e-3, ncol)
     nrec = 1
     kind = 2
     face = -1                     # terminating bound face, -1 = none
+    # the shared SDS step's coefficients: damping and dt are fixed for the
+    # flight (sds_coefficients refuses a negative or non-finite damping)
+    if sds_on:
+        sE, sw, ss = sds_coefficients(sds_damping, dt)
+    else:
+        # unread: only the SDS branch below uses them
+        sE = 0.0
+        sw = 0.0
+        ss = 0.0
+    # True while the last row written holds the current state (row 0, the
+    # birth): the final row is written only when it does not, so a flight
+    # that ends on a recorded step does not record its last state twice
+    last_written = True
+    # integer step counter for the record cadence: int(t / dt) drifts (t
+    # is a running float sum), which recorded the wrong steps
+    step = 0
     while t < t_max_us:
-        # old state for the impact backtrack (bisection to the boundary)
+        last_written = False
+        # old state for the termination backtrack: every coordinate and
+        # velocity component the step integrates (z drifts; under SDS the
+        # gas also moves z and changes vz)
         xo = x
         yo = y
-        zo = z                    # station planes interpolate on z too
+        zo = z
         vxo = vx
         vyo = vy
+        vzo = vz
         to = t
-        ex, ey = _efield(x, y, tob + t)
-        ex *= 1e-9 * acc
-        ey *= 1e-9 * acc
-        # z carries no FIELD, but the gas acts on vz as on vx, vy
-        az = 0.0
         if sds_on:
-            # mobility drag relative to the moving gas
-            tterm = sds_damping * dt
-            factor = (1.0 - math.exp(-tterm)) / tterm
-            ex = factor * (ex - (vx - gfx) * sds_damping)
-            ey = factor * (ey - (vy - gfy) * sds_damping)
-            az = -factor * (vz - gfz) * sds_damping
-        vx += 0.5 * ex * dt
-        vy += 0.5 * ey * dt
-        vz += 0.5 * az * dt
-        x += vx * dt
-        y += vy * dt
-        z += vz * dt
-        ex, ey = _efield(x, y, tob + t + dt)
-        fxr = ex
-        fyr = ey
-        ex *= 1e-9 * acc
-        ey *= 1e-9 * acc
-        if sds_on:
-            tterm = sds_damping * dt
-            factor = (1.0 - math.exp(-tterm)) / tterm
-            ex = factor * (ex - (vx - gfx) * sds_damping)
-            ey = factor * (ey - (vy - gfy) * sds_damping)
-            az = -factor * (vz - gfz) * sds_damping
-        vx += 0.5 * ex * dt
-        vy += 0.5 * ey * dt
-        vz += 0.5 * az * dt
-        t += dt
-        if sds_on:
-            # SDS random-walk diffusion: the isotropic 3-D jump, as on r-z
-            # and 3-D (its in-plane part gives 4 D dt, its z part 2 D dt)
-            dist_steps = icdf_jump_steps(sds_stats, sds_logmr)
-            ncoll = sds_V / sds_mfp * dt
-            r = math.sqrt(ncoll / _SDS_NDC) * dist_steps * sds_mfp
-            jx, jy, jz = isotropic_vector(r)
-            x += jx
-            y += jy
-            z += jz
+            # THE shared SDS step (sds.sds_step), as on r-z and 3-D: the
+            # field read once, at the predicted midpoint and t + dt/2; z
+            # carries no FIELD, but the gas relaxes vz toward gfz and the
+            # isotropic 3-D jump moves z (its in-plane part gives 4 D dt,
+            # its z part 2 D dt). The jump is part of the step, so metal,
+            # stations and bounds below are tested over the whole step.
+            xm, ym, _zm = sds_midpoint(x, y, z, vx, vy, vz, dt)
+            ex, ey = _efield(xm, ym, tob + t + 0.5 * dt)
+            x, y, z, vx, vy, vz = sds_step(
+                x, y, z, vx, vy, vz, ex * 1e-9 * acc, ey * 1e-9 * acc, 0.0,
+                gfx, gfy, gfz, sds_damping, sE, sw, ss, True, sds_stats,
+                sds_logmr, sds_V, sds_mfp, dt)
             # NO ncol += 1: a diffusion jump is not a collision (it counted
             # one per step, so n_col equalled the step count); under SDS
             # the builder reports the count as absent
             # (sds.SDS_NO_COLLISION_COUNT).
-        elif collide_on:
-            # the shared gas-frame HS step (collision3d) with the FULL
-            # velocity: a 3-D gas, as on r-z and 3-D. It once passed vz = 0
-            # and dropped the z result (a "2-D gas"), so collisions shared
-            # energy over two axes only -- light ions ran cold and drifted
-            # fast (m <vy^2>/kT 0.87 for 28 u in N2, 0.50 for 4 u in Ar) --
-            # and vz was never slowed by the gas.
-            vx, vy, vz, _hit = hs_collision_step(
-                vx, vy, vz, gfx, gfy, gfz, dt, 1.0, T_k, P_pa, sigma,
-                c_star, c_bar, m_ion, m_gas, sig1d)
-            if _hit:
-                ncol += 1
+        else:
+            # velocity Verlet (vacuum or HS); z carries no FIELD
+            ex, ey = _efield(x, y, tob + t)
+            ex *= 1e-9 * acc
+            ey *= 1e-9 * acc
+            vx += 0.5 * ex * dt
+            vy += 0.5 * ey * dt
+            x += vx * dt
+            y += vy * dt
+            z += vz * dt
+            ex, ey = _efield(x, y, tob + t + dt)
+            fxr = ex
+            fyr = ey
+            ex *= 1e-9 * acc
+            ey *= 1e-9 * acc
+            vx += 0.5 * ex * dt
+            vy += 0.5 * ey * dt
+        t += dt
+        step += 1
+        # TERMINATION, in the order every flight kernel shares: (a) metal,
+        # (b) planes (stations and bounds; the earliest crossing wins),
+        # (c) the grid box last, so a station or bound at or within one
+        # step of the grid edge wins over the box exit. A step cut short
+        # by any of them carries no gas collision (the HS step below runs
+        # only on steps that continue).
         if _metal_nn(ele, x / mm, y / mm, nx, ny):
             # bisect back to the impact surface (same 40-step refinement
             # as tracer3d) so the recorded end state sits ON the shell,
@@ -1306,126 +1344,173 @@ def _fly_planar(x, y, vx, vy, tob, m_ion, ExA, EyA, ExK, EyK,
                     f0 = fm
             x = xo + f1 * (x - xo)
             y = yo + f1 * (y - yo)
+            z = zo + f1 * (z - zo)
             vx = vxo + f1 * (vx - vxo)
             vy = vyo + f1 * (vy - vyo)
+            vz = vzo + f1 * (vz - vzo)
             t = to + f1 * dt
             kind = 0
             break
+        # PLANES: station planes (fate 5 aperture_plate / 6 detect / 7
+        # impact_plane; physics.stations.WINDOW_STOPS) and the
+        # declared bounds (fate 3), tested over the whole step. Among every
+        # plane crossed in this step the SMALLEST chord fraction f wins
+        # (ties keep list order: stations in their list order, then the
+        # bound faces x_min, x_max, y_min, y_max, z_min, z_max), and the
+        # state is interpolated to that crossing. The station list comes
+        # from the ONE shared builder (physics.stations.station_planes),
+        # already converted into this kernel's anchored frame by the
+        # caller. sgn is 0 for a station: it terminates on a crossing in
+        # either direction.
+        best_f = 2.0                  # > 1: no plane crossed yet
+        best_kind = -1
+        best_face = -1
+        for ip in range(pl_col.shape[0]):
+            pcol = pl_col[ip]
+            if pcol == 0:
+                cn = x
+                co = xo
+            elif pcol == 1:
+                cn = y
+                co = yo
+            else:
+                cn = z
+                co = zo
+            sgn = pl_sgn[ip]
+            val = pl_val[ip]
+            if sgn == 0.0:
+                crossed = (cn - val) * (co - val) <= 0.0 and cn != co
+            else:
+                crossed = ((cn - val) * sgn >= 0.0
+                           and (co - val) * sgn < 0.0)
+            if not crossed:
+                continue
+            den = cn - co
+            if den == 0.0:
+                f = 0.0
+            else:
+                f = (val - co) / den
+            if f < 0.0:
+                f = 0.0
+            if f > 1.0:
+                f = 1.0
+            if f >= best_f:
+                continue              # an earlier crossing already holds
+            # the window is judged at the candidate crossing point
+            xc = xo + f * (x - xo)
+            yc = yo + f * (y - yo)
+            zc = zo + f * (z - zo)
+            if pcol == 0:
+                w1 = yc
+                w2 = zc
+            elif pcol == 1:
+                w1 = xc
+                w2 = zc
+            else:
+                w1 = xc
+                w2 = yc
+            _ins = (pl_w[ip, 0] <= w1 <= pl_w[ip, 1]
+                    and pl_w[ip, 2] <= w2 <= pl_w[ip, 3])
+            if pl_kind[ip] == 6 or pl_kind[ip] == 7:
+                if not _ins:
+                    continue          # detector, impact plane: outside
+            elif _ins:                #   passes
+                continue              # plate: inside the opening passes
+            best_f = f
+            best_kind = pl_kind[ip]
+            best_face = -1
+        # BOUNDS (fate 3). bnd_on: 6 flags [x_min,x_max,y_min,y_max,
+        # z_min,z_max]; bnd_val: 6 values. z carries the real axial drift,
+        # so z bounds are meaningful (e.g. the transport-axis exit plane
+        # at the end of a quad). The kernel REPORTS WHICH face terminated
+        # the flight: a bare kind = 3 cannot distinguish "reached the
+        # declared seam" from "left through a declared bound", and
+        # fly_staged hand-off correctness depends on exactly that
+        # distinction. A face is crossed when the step ends past it
+        # (strictly); the end state is interpolated to the plane when the
+        # step started inside. A step that STARTED past it (an ion born
+        # beyond the bound) ends where the step began, f = 0: the birth
+        # state, as on the r-z route.
+        for kf in range(6):
+            if not bnd_on[kf]:
+                continue
+            if kf < 2:
+                cn = x
+                co = xo
+            elif kf < 4:
+                cn = y
+                co = yo
+            else:
+                cn = z
+                co = zo
+            val = bnd_val[kf]
+            if kf % 2 == 0:
+                past = cn < val
+                past_o = co < val
+            else:
+                past = cn > val
+                past_o = co > val
+            if not past:
+                continue
+            if past_o:
+                f = 0.0
+            else:
+                f = (val - co) / (cn - co)    # cn != co: one side each
+                if f < 0.0:
+                    f = 0.0
+                if f > 1.0:
+                    f = 1.0
+            if f < best_f:
+                best_f = f
+                best_kind = 3
+                best_face = kf
+        if best_kind >= 0:
+            f = best_f
+            x = xo + f * (x - xo)
+            y = yo + f * (y - yo)
+            z = zo + f * (z - zo)
+            vx = vxo + f * (vx - vxo)
+            vy = vyo + f * (vy - vyo)
+            vz = vzo + f * (vz - vzo)
+            t = to + f * dt
+            kind = best_kind
+            face = best_face
+            break
+        # the grid box LAST
         if x < 0 or y < 0 or x / mm > nx - 1 or y / mm > ny - 1:
             kind = 1
             break
-        # STATION PLANES (fate 5 impact_plane / 6 detect). Same crossing
-        # math, window sense and step ordering as tracer3d's block —
-        # metal impact first, then box exit, then stations, then the
-        # declared bounds — so the two routes cannot diverge on the
-        # contract. The plane list itself comes from the ONE shared
-        # builder (physics.stations.station_planes), already converted
-        # into this kernel's anchored frame by the caller. sgn is 0 for
-        # a station: it terminates on a crossing in either direction.
-        if pl_col.shape[0] > 0:
-            hit_pl = False
-            for ip in range(pl_col.shape[0]):
-                pcol = pl_col[ip]
-                if pcol == 0:
-                    cn = x
-                    co = xo
-                elif pcol == 1:
-                    cn = y
-                    co = yo
-                else:
-                    cn = z
-                    co = zo
-                sgn = pl_sgn[ip]
-                val = pl_val[ip]
-                if sgn == 0.0:
-                    crossed = (cn - val) * (co - val) <= 0.0 and cn != co
-                else:
-                    crossed = ((cn - val) * sgn >= 0.0
-                               and (co - val) * sgn < 0.0)
-                if crossed:
-                    den = cn - co
-                    if den == 0.0:
-                        f = 0.0
-                    else:
-                        f = (val - co) / den
-                    if f < 0.0:
-                        f = 0.0
-                    if f > 1.0:
-                        f = 1.0
-                    # candidate crossing point FIRST: a pass-window hit
-                    # must leave the step untouched
-                    xc = xo + f * (x - xo)
-                    yc = yo + f * (y - yo)
-                    zc = zo + f * (z - zo)
-                    if pcol == 0:
-                        w1 = yc
-                        w2 = zc
-                    elif pcol == 1:
-                        w1 = xc
-                        w2 = zc
-                    else:
-                        w1 = xc
-                        w2 = yc
-                    _ins = (pl_w[ip, 0] <= w1 <= pl_w[ip, 1]
-                            and pl_w[ip, 2] <= w2 <= pl_w[ip, 3])
-                    if pl_kind[ip] == 6:
-                        if not _ins:
-                            continue    # detector patch: outside passes
-                    elif _ins:
-                        continue        # plate: inside the aperture passes
-                    x = xc
-                    y = yc
-                    z = zc
-                    vx = vxo + f * (vx - vxo)
-                    vy = vyo + f * (vy - vyo)
-                    t = to + f * dt
-                    kind = pl_kind[ip]
-                    hit_pl = True
-                    break
-            if hit_pl:
-                break
-        # optional bounding/impact planes (fate 3). bnd_on: 6 flags
-        # [x_min,x_max,y_min,y_max,z_min,z_max]; bnd_val: 6 values. z now
-        # carries the real axial drift, so z bounds are meaningful (e.g.
-        # the transport-axis exit plane at the end of a quad).
-        # The check is decomposed so the kernel can REPORT WHICH
-        # face terminated the flight. A bare kind = 3 cannot distinguish
-        # "reached the declared seam" from "left through a declared
-        # bound", and fly_staged hand-off correctness depends on exactly
-        # that distinction. face is the first armed face found crossed,
-        # in the same test order the compound form evaluated.
-        if bnd_on[0] and x < bnd_val[0]:
-            kind = 3
-            face = 0
-            break
-        if bnd_on[1] and x > bnd_val[1]:
-            kind = 3
-            face = 1
-            break
-        if bnd_on[2] and y < bnd_val[2]:
-            kind = 3
-            face = 2
-            break
-        if bnd_on[3] and y > bnd_val[3]:
-            kind = 3
-            face = 3
-            break
-        if bnd_on[4] and z < bnd_val[4]:
-            kind = 3
-            face = 4
-            break
-        if bnd_on[5] and z > bnd_val[5]:
-            kind = 3
-            face = 5
-            break
-        step_rec = int(t / dt) % rec_every == 0
-        if step_rec and nrec < rec.shape[0] - 1:
+        if collide_on and not sds_on:
+            # the shared gas-frame HS step (collision3d) with the FULL
+            # velocity: a 3-D gas, as on r-z and 3-D. It once passed
+            # vz = 0 and dropped the z result (a "2-D gas"), so
+            # collisions shared energy over two axes only -- light
+            # ions ran cold and drifted fast (m <vy^2>/kT 0.87 for
+            # 28 u in N2, 0.50 for 4 u in Ar) -- and vz was never
+            # slowed by the gas. It runs after the termination checks
+            # (above), so the velocity, KE and collision count of a
+            # terminated step are those of the push alone; a continuing
+            # flight takes the same draws in the same order.
+            vx, vy, vz, _hit = hs_collision_step(
+                vx, vy, vz, gfx, gfy, gfz, dt, 1.0, T_k, P_pa, sigma,
+                c_star, c_bar, m_ion, m_gas, sig1d)
+            if _hit:
+                ncol += 1
+        # periodic record, after every termination check
+        if step % rec_every == 0 and nrec < rec.shape[0] - 1:
+            if sds_on:
+                # the field at the recorded position and time
+                fxr, fyr = _efield(x, y, tob + t)
             _row(nrec, tob + t, x, y, z, vx, vy, fxr * 1e-3,
                  fyr * 1e-3, ncol)
             nrec += 1
-    _row(nrec, tob + t, x, y, z, vx, vy, fxr * 1e-3,
-         fyr * 1e-3, ncol)
-    nrec += 1
+            last_written = True
+    if not last_written:
+        if sds_on:
+            fxr, fyr = _efield(x, y, tob + t)
+        _row(nrec, tob + t, x, y, z, vx, vy, fxr * 1e-3,
+             fyr * 1e-3, ncol)
+        nrec += 1
     return nrec, kind, ncol, face
 
 
@@ -1568,13 +1653,13 @@ def make_planar_fly_fn(model: PlanarModel, births, spec: SimSpec,
                                   for i2 in range(model.EyK.shape[0])]
     # planar basis arrays are V/m (_grad2d); extend_ballistic's contract
     # is V/mm — convert here (see the
-    # matching note in build_rz). _grad2d leaves the boundary row zero,
-    # so each face is read ONE ROW IN (inset=1): read at the boundary it
-    # measured 0 on every deck and the hot-edge refusal never fired.
-    _edge_e = {"x_lo": 1e-3 * edge_field_max([_ex_c, _ey_c], 0, "lo", 1),
-               "x_hi": 1e-3 * edge_field_max([_ex_c, _ey_c], 0, "hi", 1),
-               "y_lo": 1e-3 * edge_field_max([_ex_c, _ey_c], 1, "lo", 1),
-               "y_hi": 1e-3 * edge_field_max([_ex_c, _ey_c], 1, "hi", 1)}
+    # matching note in build_rz). Each face is read on its own boundary
+    # row, where _grad2d carries the field along the edge (the normal
+    # component is 0 there at an open edge, as the solve has it).
+    _edge_e = {"x_lo": 1e-3 * edge_field_max([_ex_c, _ey_c], 0, "lo"),
+               "x_hi": 1e-3 * edge_field_max([_ex_c, _ey_c], 0, "hi"),
+               "y_lo": 1e-3 * edge_field_max([_ex_c, _ey_c], 1, "lo"),
+               "y_hi": 1e-3 * edge_field_max([_ex_c, _ey_c], 1, "hi")}
     _AXX = 0.5 * (model.ele.shape[0] - 1) * model.mm_per_gu
     _AXY = 0.5 * (model.ele.shape[1] - 1) * model.mm_per_gu
     # seed policy resolved ONCE per run, as the 3-D route does: the births

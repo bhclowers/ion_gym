@@ -16,11 +16,19 @@ Gates:
       tracer) flies the two masses distinctly.
   P-5 RETIRED with its subject (a device-named make_fly_fn,
       deleted with the retired build half).
+  P-6 FLOWN q/m: on every route (planar, r-z, 3-D native, 3-D STL, and a
+      staged assembly whose beam is born from its stage), each ion FLIES
+      at its own mass, independent of births. Every ion is born at rest at
+      one off-axis point at t = 0 in vacuum, so its first step is (q/m)
+      times the same field integral: v(record 1) x m (a staged trace
+      records positions, so there the displacement x m) is the same vector
+      for every ion, and each ion's recorded mass is its species, by the
+      contiguous-block rule (ion i -> mz_list[i // n_ions]). P-2 to P-4
+      compare ions whose births already differ by mass, so a flight at the
+      wrong mass, or masses dealt out in the wrong order, passed them.
 """
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 
-import pathlib
-from ion_gym.io.paths import repo_root
 from ion_gym.io.sim_spec import SimSpec
 import sys
 import math
@@ -31,6 +39,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from ion_gym.physics.sim_build import generate_births, build_run
 from ion_gym.physics.ensemble_driver import run
+from tests.support import toy_decks
 
 
 def _einzel_spec(lens_v=-100.0, mm_per_gu=0.2, n_ions=15):
@@ -73,14 +82,151 @@ def _mean_tof(results, idxs):
     return float(np.mean([results[i].summary["tof"] for i in idxs]))
 
 
+# ---- P-6 flown q/m ---------------------------------------------------------
+# Two species three times apart in mass, two ions each, so the block rule
+# (ion i -> species i // n_ions) and an interleave (i % n_mz) disagree.
+P6_MASSES = [100.0, 300.0]
+P6_N_IONS = 2
+# records kept past the birth row (rec_every 1); only record 1 is read
+P6_STEPS = 4
+# From rest the first step is (q/m) x the field integral over the step,
+# evaluated where the ion sits; the ions part by about a x dt^2 / 2, so the
+# field each samples differs by that much times its gradient, about 1e-6
+# of itself on these toys. 1e-3 is far above that and far below the factor
+# 3 a wrong mass gives.
+P6_RTOL = 1e-3
+# one off-axis birth point per toy (mm), in the field and clear of metal:
+# beside the quadrupoles' axis, and on the r-z lens's gap between its
+# entrance and centre tubes, 1 mm off the axis
+P6_BIRTH_MM = {"planar_rf": (5.6, 5.3, 1.0), "rz": (8.0, 1.0, 0.0),
+               "xyz_rf": (5.6, 5.3, 3.0), "xyz_stl_rf": (5.6, 5.3, 3.0)}
+
+
+def _p6_at_rest(spec, birth):
+    """The toy spec set up for P-6: vacuum, P6_N_IONS ions of each of
+    P6_MASSES born at rest at one point at t = 0, every step recorded,
+    P6_STEPS steps long."""
+    s = spec.source
+    s.distribution = "point"
+    s.x0_mm, s.y0_mm, s.z0_mm = birth
+    s.ke_lo = s.ke_hi = 0.0
+    s.temperature_k = 0.0
+    s.tob_span_us = 0.0
+    s.mz_list = list(P6_MASSES)
+    s.n_ions = P6_N_IONS
+    s.seed = 0
+    spec.collisions.enabled = False
+    spec.integration.rec_every = 1
+    spec.integration.t_max_us = P6_STEPS * spec.integration.dt_ns * 1e-3
+    return spec
+
+
+def _p6_same_vector(label, per_mass):
+    """per_mass: one vector per ion (a first-step change times the ion's
+    species mass). They must agree within P6_RTOL of their size, which
+    must not be zero (a fieldless birth point would pass any mass)."""
+    ref = per_mass[0]
+    size = float(np.linalg.norm(ref))
+    worst = max(float(np.linalg.norm(p - ref)) for p in per_mass)
+    ok = size > 0.0 and worst <= P6_RTOL * size
+    print(f"    {label}: |change x m| = {size:.4g}, worst spread "
+          f"{worst / size if size else float('inf'):.2e} (tol {P6_RTOL:g})"
+          f"  ->  {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
+def _p6_route(name, spec):
+    """Fly the P-6 spec on its route; True when every ion flew at its own
+    species' mass and recorded it."""
+    from ion_gym.physics.sim_build import build_route
+    route = build_route(spec).builder
+    _m, fly, cols, births = build_run(spec)
+    n = P6_N_IONS * len(P6_MASSES)
+    if len(births) != n or np.any(np.asarray(births)[:, 3:6] != 0.0):
+        print(f"  P-6 {name} ({route}): births are not {n} ions at rest")
+        return False
+    res = run(n, fly, check_every=5, decimate=1)
+    iv = [cols.index(c) for c in ("vx", "vy", "vz")]
+    ok, per_mass = True, []
+    for i, r in enumerate(res.results):
+        species = P6_MASSES[i // P6_N_IONS]
+        if r.traj.shape[0] < 2 or np.any(r.traj[0, iv] != 0.0):
+            print(f"  P-6 {name} ({route}): ion {i} has no first step from "
+                  f"rest ({r.traj.shape[0]} records)")
+            return False
+        per_mass.append(r.traj[1, iv] * species)
+        if float(r.summary["mz"]) != species:
+            print(f"  P-6 {name} ({route}): ion {i} recorded m/z "
+                  f"{r.summary['mz']}, its species is {species}")
+            ok = False
+    print(f"  P-6 {name} ({route}):")
+    return _p6_same_vector("v(record 1) x m", per_mass) and ok
+
+
+def _p6_assembly(folder):
+    """The toy staged assembly in vacuum, its beam born from its stage
+    (from_stage): the per-ion masses come from the stage's source, and
+    each ion's first recorded displacement times its mass is one vector."""
+    import json
+    from ion_gym.physics.staged_flight import fly_packet, load_assembly
+    asm = toy_decks.gas_assembly()
+    stage = SimSpec.from_dict(asm["stages"][0]["spec"])
+    asm["stages"][0]["spec"] = _p6_at_rest(stage, P6_BIRTH_MM["rz"]).to_dict()
+    path = Path(folder) / "assembly.json"
+    path.write_text(json.dumps(asm, indent=1), encoding="utf-8")
+    regions, beam = load_assembly(str(path))
+    n = P6_N_IONS * len(P6_MASSES)
+    species = [P6_MASSES[i // P6_N_IONS] for i in range(n)]
+    ok = [float(m) for m in beam["mz_per_ion"]] == species
+    if not ok:
+        print(f"  P-6 assembly: beam masses {beam['mz_per_ion']}, the "
+              f"stage's species by block are {species}")
+    out = fly_packet(regions, beam, check_seams=False, keep_traces=n)
+    flown = [float(p["mz"]) for p in sorted(out["per_ion"],
+                                            key=lambda p: p["i"])]
+    if flown != species:
+        print(f"  P-6 assembly: ions flew at {flown}, their species are "
+              f"{species}")
+        ok = False
+    per_mass = []
+    for tr in sorted(out["traces"], key=lambda t: t["i"]):
+        rg = tr["regions"][0]
+        pos = np.column_stack([rg["x"], rg["y"], rg["z"]])
+        if len(pos) < 2 or float(rg["t_us"][0]) != 0.0:
+            print(f"  P-6 assembly: ion {tr['i']} has no first step from "
+                  f"its birth ({len(pos)} records)")
+            return False
+        per_mass.append((pos[1] - pos[0]) * species[tr["i"]])
+    if len(per_mass) != n:
+        print(f"  P-6 assembly: {len(per_mass)} traces kept of {n} ions")
+        return False
+    print("  P-6 assembly (from_stage):")
+    return _p6_same_vector("displacement(record 1) x m", per_mass) and ok
+
+
+def p6_flown_qm():
+    """Gate P-6 on every route; True when all pass."""
+    import tempfile
+    ok = True
+    for name in ("planar_rf", "rz", "xyz_rf"):
+        spec = SimSpec.from_dict(toy_decks.deck(name))
+        ok &= _p6_route(name, _p6_at_rest(spec, P6_BIRTH_MM[name]))
+    with tempfile.TemporaryDirectory() as td:
+        spec = SimSpec.from_json(str(toy_decks.write("xyz_stl_rf", td)))
+        ok &= _p6_route("xyz_stl_rf",
+                        _p6_at_rest(spec, P6_BIRTH_MM["xyz_stl_rf"]))
+        ok &= _p6_assembly(td)
+    print(f"P-6 flown q/m: every route  ->  {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def main():
     ok = True
 
     # P-1 birth speeds scale as sqrt(m)
-    # Load the SHIPPED deck; P-1 tests birth-speed scaling,
-    # which is geometry-independent.
-    spec = SimSpec.from_json(str(pathlib.Path(repo_root()) / "examples"
-                                 / "einzel_round_r-z.json"))
+    # The toy r-z lens (tests/support/toy_decks.py); P-1 tests birth-speed
+    # scaling, which is geometry-independent, and P-3 flies the same deck.
+    spec = SimSpec.from_dict(toy_decks.deck("rz"))
     spec.source.mz_list = [100.0, 200.0]
     spec.source.n_ions = 8
     b = generate_births(spec)
@@ -137,8 +283,22 @@ def main():
     # that indexes the menu by filename slug breaks whenever the gallery is
     # curated. Load the deck the gate actually means, by its repo-relative
     # path -- stable under any menu presentation.
-    fsp = SimSpec.from_json(str(pathlib.Path(repo_root()) / "examples"
-                                / "ion_funnel_rz.json"))
+    # The toy r-z RF ring stack in N2 (tests/support/toy_decks.py) drives
+    # the same gas r-z tracer as the shipped funnel it replaces. As built,
+    # its 1 eV ions start in front of ring 1 (10 V) and its 3 us flight
+    # ends every ion at the time limit, which would give both masses the
+    # same TOF. So the ions start past ring 1 (x = 4.75 mm, between rings
+    # 1 and 2), in N2 at 0.05 Torr, and fly until they leave the stack
+    # down its DC ladder. DECLARED seed: unseeded, a light ion held by the
+    # rings' RF can stay to the time limit and pull its block's mean TOF
+    # anywhere; at seed 1 (measured) m100 ions leave in 15 to 20 us (one
+    # strikes a ring at 10 us) and m2000 ions in 33 to 42 us, all through
+    # x = 20 mm, so every ion has ended inside the 50 us limit.
+    fsp = SimSpec.from_dict(toy_decks.deck("rz_rf"))
+    fsp.source.x0_mm = 4.75
+    fsp.source.seed = 1
+    fsp.collisions.P_torr = 0.05
+    fsp.integration.t_max_us = 50.0
     # MASS PAIR WIDENED: with the desync
     # fixed, [300,600] separates by only ~0.5 us here — HS mobility at
     # fixed sigma goes as 1/sqrt(reduced mass), nearly saturated against
@@ -164,6 +324,9 @@ def main():
     # the retired build half. The
     # scalar/mz_list contract on the LIVE route is exercised by P-3/P-4
     # (build_rz's fly chooses per-ion mass the same way).
+
+    # P-6 flown q/m, independent of births
+    ok &= p6_flown_qm()
 
     print("\nPER-ION MASS GATES:", "ALL PASS" if ok else "FAIL")
     return ok

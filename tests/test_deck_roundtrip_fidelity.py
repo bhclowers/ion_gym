@@ -9,6 +9,7 @@ save may ADD keys (defaults written out in full), but may drop or change
 an authored value only through a listed normalisation.
 """
 import json
+import math
 import re
 import warnings
 
@@ -30,6 +31,15 @@ NORMALISED = {
     ("dropped", ".collisions.ccs_fit_class"): lambda v: v == "all",
     # the legacy model alias
     ("changed", ".collisions.model"): lambda v: v == ("hs1", "hs"),
+    # a DC ladder rung's dc is derived from its group at load
+    # (resolve_dc_groups; only a member's dc is written there): a file may
+    # carry it a last bit off the derived value, never more
+    ("changed", ".geometry.electrodes[].dc"):
+        lambda v: math.isclose(v[0], v[1], rel_tol=1e-12, abs_tol=0.0),
+    # a schema_version 1 deck saves as version 2, which reads it the same
+    # (the one key whose meaning changed, a windowed impact_plane, is
+    # refused on load rather than carried across)
+    ("changed", ".schema_version"): lambda v: v == (1, 2),
 }
 _MISSING = object()
 

@@ -1,0 +1,58 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/api/script"
+ },
+ "response": {
+  "script": [
+   {
+    "args": {
+     "path": "<toy_decks>/rz.json"
+    },
+    "cmd": "deck.load",
+    "shown": {
+     "path": "toy_decks/rz.json"
+    }
+   },
+   {
+    "args": {
+     "n_ions": 3
+    },
+    "cmd": "source.set"
+   },
+   {
+    "args": {
+     "seed": 7
+    },
+    "cmd": "source.set_seed"
+   },
+   {
+    "args": {
+     "electrode": "centre",
+     "volts": 60.0
+    },
+    "cmd": "drive.set_dc"
+   },
+   {
+    "args": {},
+    "cmd": "session.undo"
+   },
+   {
+    "args": {
+     "seed": 7
+    },
+    "cmd": "field.solve"
+   },
+   {
+    "args": {
+     "check_every": 0,
+     "keep_traj": true,
+     "name": "toy r-z lens [00:00:00]",
+     "seed": 7,
+     "workers": 0
+    },
+    "cmd": "fly.run"
+   }
+  ]
+ }
+}

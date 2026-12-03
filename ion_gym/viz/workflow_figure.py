@@ -29,6 +29,7 @@ import numpy as np
 from ion_gym.viz.viz_core import (FATE_NAMES, OKABE_ITO, STYLE, VizError,
                                   _mpl_headless_if_needed, _mpl_release,
                                   body_electrode_name, draw_view,
+                                  group_outline_colors,
                                   project, scene_from_simspec)
 
 # Named layout defaults (inches and points).
@@ -90,10 +91,18 @@ def _deck_lines(spec):
 def _integrator_lines(spec):
     """Panel E text, composed from the deck's integration and collision
     settings."""
+    from ion_gym.physics.sim_build import integrator_scheme
     it = spec.integration
     c = spec.collisions
-    lines = ["Integrator", "Runge-Kutta,", "fourth order",
-             f"fixed step, dt = {it.dt_ns:g} ns",
+    # the scheme of the kernel build_run dispatches this spec to (it was a
+    # fixed "Runge-Kutta, fourth order" label, wrong on every 2-D and r-z
+    # route, which fly velocity Verlet)
+    scheme = integrator_scheme(spec)
+    head, _, tail = scheme.partition(", ")
+    lines = ["Integrator", head + ("," if tail else "")]
+    if tail:
+        lines.append(tail)
+    lines += [f"fixed step, dt = {it.dt_ns:g} ns",
              f"t_max = {it.t_max_us:g} µs"]
     lines.append(f"collisions: {c.model.upper()}" if c.enabled
                  else "collisions: off")
@@ -180,7 +189,7 @@ def workflow_figure(spec, *, basis_electrodes, phases_deg, flights,
                          "so at least one is required")
     if len(flights) > len(FLIGHT_COLORS):
         raise ValueError(f"{len(flights)} flights, but FLIGHT_COLORS names "
-                         f"{len(FLIGHT_COLORS)} distinct colours")
+                         f"{len(FLIGHT_COLORS)} distinct colors")
     known = [e.name for e in spec.geometry.electrodes]
     bad = [n for n in basis_electrodes if n not in known]
     if bad:
@@ -315,10 +324,10 @@ def workflow_figure(spec, *, basis_electrodes, phases_deg, flights,
     t_us = np.linspace(0.0, N_PERIODS / f0 * 1e6, N_WAVE_PTS)
     wave_h = 0.85
     axc = axes_in(xc, top_mid - wave_h / 2 - 0.05, WAVE_W_IN, wave_h)
-    pal = STYLE["groups"]
-    for k, grp in enumerate(spec.geometry.rf_groups):
+    pal = group_outline_colors(len(spec.geometry.rf_groups))
+    for grp, color in zip(spec.geometry.rf_groups, pal):
         axc.plot(t_us, drive_voltage(grp, t_us), lw=1.0,
-                 color=pal[k % len(pal)], label=grp.name)
+                 color=color, label=grp.name)
     t_mark = phases_deg[0] / 360.0 / f0 * 1e6
     axc.axvline(t_mark, color="0.40", lw=0.7, ls=":")
     axc.set_xlabel("t (µs)", fontsize=TEXT_PT, labelpad=1.5)

@@ -31,10 +31,14 @@ from numba import njit
 from ion_gym.physics.collision3d import hs_collision_step
 from ion_gym.physics.interp import _bilin
 from ion_gym.physics.raster2d import (_metal_nn)
-from ion_gym.physics.build_planar import _wave_eval   # THE 2-D waveform
-from ion_gym.physics.constants import E_CHG, KG_AMU
-from ion_gym.physics.sds import (icdf_jump_steps, isotropic_vector,
-                                 N_DIST_COLLISIONS as _SDS_NDC)
+from ion_gym.physics.waveform import wave_unit   # THE waveform, every kernel
+from ion_gym.physics.kinematics import ke_ev
+
+# The kernel's KE channels and KE integral are the package's one
+# conversion, compiled from the same Python source (kinematics stays free
+# of numba for io and viz).
+_ke_ev = njit(cache=True, inline="always")(ke_ev)
+from ion_gym.physics.sds import sds_coefficients, sds_midpoint, sds_step
 
 
 @njit(cache=True, nogil=True)
@@ -63,26 +67,22 @@ def _write_row(rec, k, t, x, y, z, vx, vy, vz, ez, er, ncol, m_ion, path,
         rec[k, c] = sp
         c += 1
     if cke:
-        # KE in eV: 0.5 m v^2, v in mm/us = 1e3 m/s; m in kg = m_ion*AMU
-        # Constants from the authority (CODATA across every builder). The
-        # ported 1.6605402e-27 moved KE channels by +6.8e-7 relative.
-        rec[k, c] = 0.5 * m_ion * KG_AMU * (sp * 1e3) ** 2 \
-            / E_CHG
+        # KE in eV from the package's one conversion (kinematics.ke_ev)
+        rec[k, c] = _ke_ev(m_ion, vx * vx + vy * vy + vz * vz)
         c += 1
     # Cartesian component KEs: the r-z SOLVE is a half-plane
     # but the kernel state is full 3-D Cartesian (vx, vy, vz are BASE
     # channels), so per-axis KE is exactly defined and matches the
     # planar/3-D routes' definition; ke_x + ke_y + ke_z == ke_ev by
     # construction. x is the solver axial coordinate on this route.
-    _kes = 0.5 * m_ion * KG_AMU * 1e6 / E_CHG
     if cke_x:
-        rec[k, c] = _kes * vx * vx
+        rec[k, c] = _ke_ev(m_ion, vx * vx)
         c += 1
     if cke_y:
-        rec[k, c] = _kes * vy * vy
+        rec[k, c] = _ke_ev(m_ion, vy * vy)
         c += 1
     if cke_z:
-        rec[k, c] = _kes * vz * vz
+        rec[k, c] = _ke_ev(m_ion, vz * vz)
         c += 1
     if cef:
         rec[k, c] = math.sqrt(ez * ez + er * er)
@@ -113,7 +113,6 @@ def _write_row(rec, k, t, x, y, z, vx, vy, vz, ez, er, ncol, m_ion, path,
 @njit(cache=True, nogil=True)
 def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
                   ch_kind, ch_om, ch_ph, ch_duty, tab_t, tab_v, tab_off,
-                  EzG, EuG, tau_gate,
                   ele, u0, mm, acc, dt, t_max_us,
                   T_k, P_pa, sigma, c_star, c_bar, sig1d, m_gas,
                   sds_on, sds_damping, sds_mfp, sds_V, sds_logmr, sds_stats,
@@ -125,25 +124,29 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
     rec_every steps. E-field stored is in V/mm per the channel contract
     (basis arrays are V/m; the write scale converts). Returns (nrec, kind, ncol).
 
-    SDS (sds_on): the same model fly3d_sds and the planar kernel
-    fly. Each half-kick's acceleration is Stokes-damped toward the
-    mobility drift relative to the gas flow (vgx, vgy, vgz; mm/us, x
-    axial) on ALL THREE velocity components -- this kernel carries full
-    3-D state -- and each step ends with the isotropic 3-D ICDF diffusion
-    jump, so metal, box, stations and bounds are tested over the whole
-    step including the jump. The hard-sphere collision test does not run
-    under SDS (SDS has no discrete collisions; the builder reports n_col
-    as absent). The HS step runs in the same gas-flow frame
-    (collision3d.hs_collision_step; it once collided against still
-    gas whatever flow was declared); zero flow is bit-identical.
+    SDS (sds_on): THE shared SDS step (sds.sds_step) the planar and 3-D
+    kernels fly. The field is read once per step, at the predicted
+    midpoint (sds.sds_midpoint; r = hypot(y, z) there, the radial field
+    split along y and z) and t + dt/2; the velocity relaxes exactly toward
+    the mobility drift relative to the gas flow (vgx, vgy, vgz; mm/us, x
+    axial) on ALL THREE components -- this kernel carries full 3-D state
+    -- and the step ends with the isotropic 3-D diffusion jump, so metal,
+    box, stations and bounds are tested over the whole step including the
+    jump. Recorded field channels are read at the recorded position and
+    time. The hard-sphere collision test does not run under SDS (SDS has
+    no discrete collisions; the builder reports n_col as absent). The HS
+    step runs in the same gas-flow frame (collision3d.hs_collision_step;
+    it once collided against still gas whatever flow was declared); zero
+    flow is bit-identical.
 
     DRIVE CHANNELS: the field is
-        E(x, r, t) = E_A + sum_k w_k(t) * E_k + step(t - tau_gate) * E_G
+        E(x, r, t) = E_A + sum_k w_k(t) * E_k
     with per-group basis fields EzK/EuK (amplitude baked in) and w_k the
-    UNIT waveform build_planar._wave_eval evaluates — sin, cos,
-    square(duty), tables — on the LAB clock. This supersedes the single
-    rf_V * sin(om t) * B fold that flew every sin group at one frequency
-    and the largest amplitude, and squares as sines."""
+    UNIT waveform physics.waveform.wave_unit evaluates — sin, cos,
+    square(duty), hold and linear tables — on the LAB clock, the
+    evaluator every kernel uses. A step table is a gate. (This kernel
+    once added a separate single-step gate channel, and before that
+    flew every sin group as one rf_V * sin(om t) * B fold.)"""
     np.random.seed(seed)
     nx, nu = EzA.shape
     K = ch_kind.shape[0]
@@ -154,13 +157,10 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
         ez = _bilin(EzA, gx, gu, nx, nu)
         er = _bilin(EuA, gx, gu, nx, nu)
         for k in range(K):
-            w = _wave_eval(ch_kind[k], ch_om[k], ch_ph[k], ch_duty[k],
-                           tab_t, tab_v, tab_off[k], tab_off[k + 1], tt)
+            w = wave_unit(ch_kind[k], ch_om[k], ch_ph[k], ch_duty[k],
+                          tab_t, tab_v, tab_off[k], tab_off[k + 1], tt)
             ez = ez + w * _bilin(EzK[k], gx, gu, nx, nu)
             er = er + w * _bilin(EuK[k], gx, gu, nx, nu)
-        if tau_gate >= 0.0 and tt >= tau_gate:
-            ez = ez + _bilin(EzG, gx, gu, nx, nu)
-            er = er + _bilin(EuG, gx, gu, nx, nu)
         return ez * 1e-9 * acc, er * 1e-9 * acc
     t = 0.0
     ncol = 0
@@ -174,13 +174,15 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
     # the post-step velocity; exact per-step, no dependence on rec_every.
     eat = 0.0
     ket = 0.0
-    ke_scale = 0.5 * m_ion * KG_AMU * 1e6 / E_CHG
-    # SDS Stokes factor: damping and dt are constant over the flight, so
-    # the factor is too (the planar kernel recomputes the same number)
-    sds_fac = 1.0
-    if sds_on and sds_damping > 0.0:
-        _tterm = sds_damping * dt
-        sds_fac = (1.0 - math.exp(-_tterm)) / _tterm
+    # the shared SDS step's coefficients: damping and dt are fixed for the
+    # flight (sds_coefficients refuses a negative or non-finite damping)
+    if sds_on:
+        sE, sw, ss = sds_coefficients(sds_damping, dt)
+    else:
+        # unread: only the SDS branch below uses them
+        sE = 0.0
+        sw = 0.0
+        ss = 0.0
     # field at the birth point for row 0 (lab clock = tob)
     r0 = math.sqrt(y * y + z * z)
     ez0, er0 = _efield(x, r0, tob)
@@ -202,9 +204,19 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
     nrec = 1
     kind = 2
     face = -1                     # terminating bound face, -1 = none
+    # ez, er: the step's field (the Verlet step's end field, or the SDS
+    # step's midpoint field), which the axial-field integral takes;
+    # rez, rer: the field at the recorded position, which a row records
     ez = ez0
     er = er0
+    rez = ez0
+    rer = er0
+    # True while the last row written holds the current state (row 0, the
+    # birth): the final row is written only when it does not, so a flight
+    # that ends on a recorded step does not record its last state twice
+    last_written = True
     while t < t_max_us:
+        last_written = False
         # old state for the impact backtrack (bisection to the boundary)
         xo = x
         yo = y
@@ -213,77 +225,63 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
         vyo = vy
         vzo = vz
         to = t
-        r = math.sqrt(y * y + z * z)
-        ez, er = _efield(x, r, tob + t)
-        rr = r if r > 1e-9 else 1e-9
         if sds_on:
-            vx += 0.5 * sds_fac * (ez - (vx - vgx) * sds_damping) * dt
-            vy += 0.5 * sds_fac * (er * y / rr
-                                   - (vy - vgy) * sds_damping) * dt
-            vz += 0.5 * sds_fac * (er * z / rr
-                                   - (vz - vgz) * sds_damping) * dt
+            # THE shared SDS step (sds.sds_step), as on planar and 3-D: the
+            # field read once, at the predicted midpoint and t + dt/2, the
+            # radial field split along that point's y and z. The jump is
+            # part of the step, so the chord xo -> (x, y, z) below, which
+            # the arc length, the metal backtrack and the plane crossings
+            # take, runs over the whole step.
+            xmid, ymid, zmid = sds_midpoint(x, y, z, vx, vy, vz, dt)
+            rmid = math.sqrt(ymid * ymid + zmid * zmid)
+            ez, er = _efield(xmid, rmid, tob + t + 0.5 * dt)
+            rrm = rmid if rmid > 1e-9 else 1e-9
+            x, y, z, vx, vy, vz = sds_step(
+                x, y, z, vx, vy, vz, ez, er * ymid / rrm, er * zmid / rrm,
+                vgx, vgy, vgz, sds_damping, sE, sw, ss, True, sds_stats,
+                sds_logmr, sds_V, sds_mfp, dt)
         else:
+            # velocity Verlet (vacuum or HS)
+            r = math.sqrt(y * y + z * z)
+            ez, er = _efield(x, r, tob + t)
+            rr = r if r > 1e-9 else 1e-9
             vx += 0.5 * ez * dt
             vy += 0.5 * er * y / rr * dt
             vz += 0.5 * er * z / rr * dt
-        x += vx * dt
-        y += vy * dt
-        z += vz * dt
-        path += math.sqrt((x - xo) * (x - xo) + (y - yo) * (y - yo)
+            x += vx * dt
+            y += vy * dt
+            z += vz * dt
+            r = math.sqrt(y * y + z * z)
+            ez, er = _efield(x, r, tob + t + dt)
+            rr = r if r > 1e-9 else 1e-9
+            vx += 0.5 * ez * dt
+            vy += 0.5 * er * y / rr * dt
+            vz += 0.5 * er * z / rr * dt
+        dpath = math.sqrt((x - xo) * (x - xo) + (y - yo) * (y - yo)
                           + (z - zo) * (z - zo))
-        r = math.sqrt(y * y + z * z)
-        ez, er = _efield(x, r, tob + t + dt)
-        rr = r if r > 1e-9 else 1e-9
-        if sds_on:
-            vx += 0.5 * sds_fac * (ez - (vx - vgx) * sds_damping) * dt
-            vy += 0.5 * sds_fac * (er * y / rr
-                                   - (vy - vgy) * sds_damping) * dt
-            vz += 0.5 * sds_fac * (er * z / rr
-                                   - (vz - vgz) * sds_damping) * dt
-        else:
-            vx += 0.5 * ez * dt
-            vy += 0.5 * er * y / rr * dt
-            vz += 0.5 * er * z / rr * dt
+        path += dpath
         t += dt
         step += 1
         sp = math.sqrt(vx * vx + vy * vy + vz * vz)
-        # accumulate BEFORE the collision test: the KE integral is of the
-        # free-flight state; the collision then resets the velocity for
-        # the next step (positions are continuous through a collision)
-        eat += ez * fscale * dt
-        ket += ke_scale * sp * sp * dt
-        if sds_on:
-            # SDS diffusion: the isotropic 3-D jump (the same step as the
-            # 3-D SDS kernel). The step's chord now runs xo -> post-jump position,
-            # which is what the metal backtrack and the plane crossings
-            # below interpolate along, so the arc length takes the same
-            # chord (it already holds the pre-jump one).
-            if sds_mfp > 0.0:
-                _pre = math.sqrt((x - xo) * (x - xo) + (y - yo) * (y - yo)
-                                 + (z - zo) * (z - zo))
-                _dsteps = icdf_jump_steps(sds_stats, sds_logmr)
-                _nc = sds_V / sds_mfp * dt
-                _rj = math.sqrt(_nc / _SDS_NDC) * _dsteps * sds_mfp
-                _jx, _jy, _jz = isotropic_vector(_rj)
-                x += _jx
-                y += _jy
-                z += _jz
-                path += math.sqrt((x - xo) * (x - xo) + (y - yo) * (y - yo)
-                                  + (z - zo) * (z - zo)) - _pre
-        elif P_pa > 0.0:
-            vx, vy, vz, _hit = hs_collision_step(
-                vx, vy, vz, vgx, vgy, vgz, dt, 1.0, T_k, P_pa, sigma,
-                c_star, c_bar, m_ion, m_gas, sig1d)
-            if _hit:
-                ncol += 1
-        if step % rec_every == 0 and nrec < rec.shape[0] - 1:
-            _write_row(rec, nrec, tob + t, x, y, z, vx, vy, vz,
-                       ez * fscale, er * fscale, ncol, m_ion,
-                       path, eat, ket,
-                       cs, cke, cke_x, cke_y, cke_z, cef, cea, cer, crad, cncol, cpath, ceat, cket)
-            nrec += 1
+        # the step's share of the running integrals, kept so a terminating
+        # step can trim them to the fraction it flew (as the position is).
+        # Both are of the free-flight state: the collision, when the step
+        # continues, resets the velocity for the next step.
+        deat = ez * fscale * dt
+        dket = _ke_ev(m_ion, sp * sp) * dt
+        eat += deat
+        ket += dket
         r = math.sqrt(y * y + z * z)
-        if _metal_nn(ele, x / mm, (r - u0) / mm, nx, nu):
+        # TERMINATION CHECKS, in the order every kernel runs them: metal,
+        # then the planes (stations and declared bounds, the earliest
+        # crossing in the step wins), then the grid-box exit LAST. A step
+        # cut short carries no collision, and the periodic record comes
+        # after all of them, so no row is written past the end state.
+        # f_end is the fraction of the step flown; above 1 means the step
+        # continues.
+        f_end = 2.0
+        in_metal = _metal_nn(ele, x / mm, (r - u0) / mm, nx, nu)
+        if in_metal:
             # bisect back to the impact surface (nearest-node
             # shell; r recomputed per candidate since the
             # radial coordinate is nonlinear in the interpolant).
@@ -299,34 +297,21 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
                     f1 = fm
                 else:
                     f0 = fm
-            # the last segment was only flown to fraction f1: remove the
-            # (1 - f1) part of it from the arc length before moving x,y,z
-            path -= (1.0 - f1) * math.sqrt(
-                (x - xo) * (x - xo) + (y - yo) * (y - yo)
-                + (z - zo) * (z - zo))
-            x = xo + f1 * (x - xo)
-            y = yo + f1 * (y - yo)
-            z = zo + f1 * (z - zo)
-            vx = vxo + f1 * (vx - vxo)
-            vy = vyo + f1 * (vy - vyo)
-            vz = vzo + f1 * (vz - vzo)
-            t = to + f1 * dt
+            f_end = f1
             kind = 0
-            break
-        if x < 0 or r / mm > (nu - 2):
-            kind = 1
-            break
-        # STATION PLANES (fate 5 impact_plane / 6 detect). Identical
-        # crossing math, window sense and step ordering to tracer3d and
-        # the planar kernel — metal, then box exit, then stations, then
-        # declared bounds — from the ONE shared plane builder
-        # (physics.stations.station_planes). This kernel carries a full
-        # 3-D transverse state (y, z with r = sqrt(y^2+z^2) supplying the
-        # cylindrical field lookup only), so a rectangular y/z window
-        # needs no r-z-specific reinterpretation: it is the same window
-        # the other routes evaluate.
-        if pl_col.shape[0] > 0:
-            hit_pl = False
+        # STATION PLANES (fate 5 aperture_plate / 6 detect / 7
+        # impact_plane; physics.stations.WINDOW_STOPS) and DECLARED
+        # BOUNDS (fate 3). Identical crossing math and window sense to
+        # tracer3d and the planar kernel, from the ONE shared plane
+        # builder (physics.stations.station_planes). Among every plane
+        # that terminates the flight in this step, the one crossed
+        # EARLIEST (smallest chord fraction f) wins; ties keep list order,
+        # stations first, then the bound faces in face order. This kernel
+        # carries a full 3-D transverse state (y, z with r = sqrt(y^2+z^2)
+        # supplying the cylindrical field lookup only), so a rectangular
+        # y/z window needs no r-z-specific reinterpretation: it is the
+        # same window the other routes evaluate.
+        if (not in_metal) and pl_col.shape[0] > 0:
             for ip in range(pl_col.shape[0]):
                 pcol = pl_col[ip]
                 if pcol == 0:
@@ -371,76 +356,119 @@ def _fly_rec_full(x, y, z, vx, vy, vz, tob, m_ion, EzA, EuA, EzK, EuK,
                         w2 = yc
                     _ins = (pl_w[ip, 0] <= w1 <= pl_w[ip, 1]
                             and pl_w[ip, 2] <= w2 <= pl_w[ip, 3])
-                    if pl_kind[ip] == 6:
+                    if pl_kind[ip] == 6 or pl_kind[ip] == 7:
                         if not _ins:
-                            continue    # detector patch: outside passes
-                    elif _ins:
-                        continue        # plate: inside the aperture passes
-                    # the step was only flown to fraction f: remove the
-                    # unflown remainder from the arc length, exactly as
-                    # the metal-impact backtrack above does
-                    path -= (1.0 - f) * math.sqrt(
-                        (x - xo) * (x - xo) + (y - yo) * (y - yo)
-                        + (z - zo) * (z - zo))
-                    x = xc
-                    y = yc
-                    z = zc
-                    vx = vxo + f * (vx - vxo)
-                    vy = vyo + f * (vy - vyo)
-                    vz = vzo + f * (vz - vzo)
-                    t = to + f * dt
-                    kind = pl_kind[ip]
-                    hit_pl = True
-                    break
-            if hit_pl:
-                break
+                            continue    # detector, impact plane: outside
+                    elif _ins:          #   passes
+                        continue        # plate: inside the opening passes
+                    if f < f_end:
+                        f_end = f
+                        kind = pl_kind[ip]
         # optional bounding/impact planes (fate 3). In r-z, x is axis, the
         # transverse coordinate is (y,z); check y and z against the
-        # y-bounds (radial aperture) symmetrically.
-        # Decomposed so the kernel reports WHICH face terminated
-        # the flight -- fly_staged's seam-vs-bounds discrimination reads
-        # it. Same test order the compound form evaluated.
-        if bnd_on[0] and x < bnd_val[0]:
-            kind = 3
-            face = 0
+        # y-bounds (radial aperture) symmetrically. A bound terminates
+        # when the step ENDS beyond it, and the end state is interpolated
+        # to the bound plane (t, position, velocity at the crossing
+        # fraction), as the station planes are; an ion already beyond it
+        # when the step began (a birth outside the bound) ends where the
+        # step began. Reported per face so fly_staged's seam-vs-bounds
+        # discrimination can read WHICH face terminated the flight.
+        if not in_metal:
+            for k in range(6):
+                if not bnd_on[k]:
+                    continue
+                a = k // 2
+                if a == 0:
+                    cn = x
+                    co = xo
+                elif a == 1:
+                    cn = y
+                    co = yo
+                else:
+                    cn = z
+                    co = zo
+                val = bnd_val[k]
+                if k % 2 == 0:
+                    out_n = cn < val
+                    out_o = co < val
+                else:
+                    out_n = cn > val
+                    out_o = co > val
+                if not out_n:
+                    continue
+                if out_o:
+                    f = 0.0
+                else:
+                    f = (val - co) / (cn - co)
+                    if f < 0.0:
+                        f = 0.0
+                    if f > 1.0:
+                        f = 1.0
+                if f < f_end:
+                    f_end = f
+                    kind = 3
+                    face = k
+        if f_end <= 1.0:
+            # the step was only flown to fraction f_end: move the state
+            # back to the impact surface or plane, and trim the running
+            # integrals by the unflown remainder, as the position is
+            path -= (1.0 - f_end) * dpath
+            eat -= (1.0 - f_end) * deat
+            ket -= (1.0 - f_end) * dket
+            x = xo + f_end * (x - xo)
+            y = yo + f_end * (y - yo)
+            z = zo + f_end * (z - zo)
+            vx = vxo + f_end * (vx - vxo)
+            vy = vyo + f_end * (vy - vyo)
+            vz = vzo + f_end * (vz - vzo)
+            t = to + f_end * dt
             break
-        if bnd_on[1] and x > bnd_val[1]:
-            kind = 3
-            face = 1
-            break
-        if bnd_on[2] and y < bnd_val[2]:
-            kind = 3
-            face = 2
-            break
-        if bnd_on[3] and y > bnd_val[3]:
-            kind = 3
-            face = 3
-            break
-        if bnd_on[4] and z < bnd_val[4]:
-            kind = 3
-            face = 4
-            break
-        if bnd_on[5] and z > bnd_val[5]:
-            kind = 3
-            face = 5
-            break
-        # AXIAL HIGH-SIDE GRID TERMINATION. This face was the one
-        # open edge of the box: x < 0 and radial escape terminated
-        # (kind 1), but x past the grid end kept integrating on what
-        # _bilin's unclamped fraction made a linear extrapolation of the
-        # last two field columns -- fabricated field, growing with
-        # distance. Interpolation is defined through node nx-1 exactly,
-        # so the flight ends beyond it like every other face. Checked
-        # AFTER the bounds so a declared bound AT the grid edge (the
-        # shipped einzel's x_max) keeps winning on the shared step, and
-        # legitimate downstream flight is the drift extension's job --
-        # exact algebra, not extrapolated integration.
-        if x / mm > nx - 1:
+        # GRID-BOX EXIT (kind 1), checked LAST so a station or bound at
+        # or within one step of the grid edge wins over it. The faces:
+        # x < 0, x past node nx-1, and the solved outer radius. The field
+        # is mirror-unfolded across the axis (nu = 2 nr - 1 columns from
+        # u0 = -(nr - 1) h), so the solved edge r = (nr - 1) h is column
+        # nu - 1; the radial test is on (r - u0), the column coordinate
+        # every field lookup uses. Past node nx-1 the flight would
+        # integrate on what _bilin's unclamped fraction makes a linear
+        # extrapolation of the last two field columns -- fabricated
+        # field, growing with distance -- so it ends there like every
+        # other face; legitimate downstream flight is the drift
+        # extension's job, exact algebra, not extrapolated integration.
+        if x < 0.0 or x / mm > nx - 1 or (r - u0) / mm > nu - 1:
             kind = 1
             break
-    _write_row(rec, nrec, tob + t, x, y, z, vx, vy, vz,
-               ez * fscale, er * fscale, ncol, m_ion,
-               path, eat, ket,
-               cs, cke, cke_x, cke_y, cke_z, cef, cea, cer, crad, cncol, cpath, ceat, cket)
-    nrec += 1
+        # the hard-sphere collision test, on steps that continue only;
+        # under SDS the gas acted through the step itself (no discrete
+        # collisions)
+        if (not sds_on) and P_pa > 0.0:
+            vx, vy, vz, _hit = hs_collision_step(
+                vx, vy, vz, vgx, vgy, vgz, dt, 1.0, T_k, P_pa, sigma,
+                c_star, c_bar, m_ion, m_gas, sig1d)
+            if _hit:
+                ncol += 1
+        if step % rec_every == 0 and nrec < rec.shape[0] - 1:
+            if sds_on:
+                # the field at the recorded position and time
+                rez, rer = _efield(x, math.sqrt(y * y + z * z), tob + t)
+            else:
+                rez = ez
+                rer = er
+            _write_row(rec, nrec, tob + t, x, y, z, vx, vy, vz,
+                       rez * fscale, rer * fscale, ncol, m_ion,
+                       path, eat, ket,
+                       cs, cke, cke_x, cke_y, cke_z, cef, cea, cer, crad, cncol, cpath, ceat, cket)
+            nrec += 1
+            last_written = True
+    if not last_written:
+        if sds_on:
+            rez, rer = _efield(x, math.sqrt(y * y + z * z), tob + t)
+        else:
+            rez = ez
+            rer = er
+        _write_row(rec, nrec, tob + t, x, y, z, vx, vy, vz,
+                   rez * fscale, rer * fscale, ncol, m_ion,
+                   path, eat, ket,
+                   cs, cke, cke_x, cke_y, cke_z, cef, cea, cer, crad, cncol, cpath, ceat, cket)
+        nrec += 1
     return nrec, kind, ncol, face

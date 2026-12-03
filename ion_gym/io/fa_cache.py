@@ -31,6 +31,7 @@ the builders' jitted kernels read in place.
 import hashlib
 import json
 import os
+import re
 import tempfile
 import numpy as np
 
@@ -84,6 +85,34 @@ def spec_key(spec):
     h, symmetry, edge_ghost, solver version...). Returns a short hex key."""
     payload = _canonical({"v": CACHE_VERSION, "spec": spec})
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+# The form of a cache key: spec_key's 16 lowercase hex digits. Every entry
+# the cache writes is a folder named by one; a name of any other form (a
+# path, '..', '.web', the numba kernels) is not an entry.
+KEY_FORM = re.compile(r"[0-9a-f]{16}")
+
+
+def entry_dir(key, root):
+    """The folder of the cache entry `key` under the cache root `root`
+    (it need not exist). REFUSES (ValueError), by name, a key that is not
+    a cache key (16 lowercase hex digits, as spec_key makes them and
+    cache.list names them): a key names an entry and is never a path, so
+    '/abs', '../x' and '..' cannot reach outside the cache. REFUSES an
+    entry folder that is a link: it would lead outside the cache. Every
+    function here and in field_io that takes a key from a caller finds its
+    folder through this one."""
+    if not isinstance(key, str) or KEY_FORM.fullmatch(key) is None:
+        raise ValueError(
+            f"{key!r} is not a cache entry key: a key is 16 lowercase hex "
+            f"digits, as cache.list names them, never a path")
+    p = os.path.join(root, key)
+    if os.path.islink(p):
+        raise ValueError(
+            f"cache entry {key} is a link (to {os.path.realpath(p)}), not a "
+            f"folder of the cache at {root}; it is not read or removed "
+            f"through the cache")
+    return p
 
 
 # ---------------------------------------------------------------- write / read
@@ -158,6 +187,21 @@ def store(spec, arrays, root=None):
     return key
 
 
+def has(key, root=None):
+    """True when a complete entry for `key` (16 hex) is on disk at this
+    cache version: what load would serve, checked without loading an
+    array. A front end reads it to say whether a build came from the
+    cache or solved."""
+    dest = entry_dir(key, _root(root))
+    try:
+        with open(os.path.join(dest, "meta.json"), encoding="utf-8") as f:
+            meta = json.load(f)
+    except (OSError, ValueError):
+        return False                  # no entry, or one load would refuse
+    return (meta.get("key") == key and meta.get("version") == CACHE_VERSION
+            and _entry_complete(dest))
+
+
 def load(spec_or_key, root=None, mmap=True, names=None):
     """Load a cache entry. Returns (arrays_dict, meta) or (None, None) on miss.
     arrays are memmapped read-only by default (zero-copy). Integrity: the
@@ -165,11 +209,12 @@ def load(spec_or_key, root=None, mmap=True, names=None):
     root = _root(root)
     key = spec_or_key if isinstance(spec_or_key, str) and len(spec_or_key) == 16 \
         else spec_key(spec_or_key)
-    dest = os.path.join(root, key)
+    dest = entry_dir(key, root)
     mpath = os.path.join(dest, "meta.json")
     if not os.path.exists(mpath):
         return None, None
-    meta = json.load(open(mpath, encoding="utf-8"))
+    with open(mpath, encoding="utf-8") as fh:
+        meta = json.load(fh)
     if meta.get("key") != key or meta.get("version") != CACHE_VERSION:
         return None, None
     out = {}
@@ -234,7 +279,7 @@ def annotate(spec_or_key, name, label=None, root=None,
     name = (name or "").strip()
     if not name:
         return                      # nothing to record — not an error
-    dest = os.path.join(os.path.expanduser(_root(root)), key)
+    dest = entry_dir(key, os.path.expanduser(_root(root)))
     if not os.path.isdir(dest):
         return                      # entry gone (cleared mid-flight) — moot
     ppath = os.path.join(dest, "provenance.json")
@@ -272,13 +317,55 @@ def annotate(spec_or_key, name, label=None, root=None,
               f"is affected.")
 
 
+def _iso_time(t):
+    """A file time (seconds since the epoch) as ISO 8601 local time with
+    its UTC offset, to the second."""
+    from datetime import datetime
+    return datetime.fromtimestamp(t).astimezone().isoformat(
+        timespec="seconds")
+
+
+def _solve_description(key_spec, precs):
+    """(deck, pitch_mm, n_electrodes) of an entry, for a listing.
+
+    deck: the name of the deck that solved the entry, the latest
+    provenance record with a descriptor (written at the solve; a deck
+    that only reused the entry is recorded without one), else the latest
+    record's name, else None. pitch_mm and n_electrodes: from the key's
+    own description of the solve when it carries them (the 2-D and r-z
+    keys hold the geometry), else from the deck JSON a record carries
+    (the 3-D key is a hash), else None."""
+    recs = [r for r in precs if isinstance(r, dict)]
+    solved = [r for r in recs if r.get("label")] or recs
+    deck = solved[-1].get("name") if solved else None
+    geo = key_spec if isinstance(key_spec, dict) else {}
+    if "mm_per_gu" not in geo:
+        def _jsons(rs):
+            return [r for r in rs if isinstance(r.get("spec_json"), dict)]
+        with_json = _jsons(solved) or _jsons(recs)
+        geo = (with_json[-1]["spec_json"].get("geometry") or {}
+               if with_json else {})
+    pitch = geo.get("mm_per_gu")
+    els = geo.get("electrodes")
+    return (deck, None if pitch is None else float(pitch),
+            len(els) if isinstance(els, list) else None)
+
+
 def entries(root=None):
     """Inventory of the disk basis cache: a list of dicts, one per entry,
     with key, size in bytes, array count, mtime, and the entry's stored
     spec name/shape when available. Read-only — powers the Cache tab's
     per-item view so a user can see what is on disk and how big each item
     is before deciding what to remove. Never raises on a malformed entry;
-    it is reported with what could be read."""
+    it is reported with what could be read.
+
+    Each row also carries what a cache listing shows, so no front end
+    derives it: deck (the deck that solved it), shape (the grid of one
+    stored array, nodes per axis), pitch_mm, n_electrodes
+    (_solve_description; None when the entry does not record it),
+    modified (the folder's time, ISO 8601; reuse rewrites the provenance
+    file inside, so this is the last use) and created (meta.json's time,
+    written once at the solve; None without one)."""
     root = os.path.expanduser(_root(root))
     out = []
     if not os.path.isdir(root):
@@ -292,31 +379,40 @@ def entries(root=None):
                     for f in fn)
         # unsized_files > 0 means `bytes` is a LOWER BOUND (an
         # unreadable file used to vanish from the count silently)
+        mtime = os.path.getmtime(p)
         rec = dict(key=name, bytes=size, unsized_files=unsized,
-                   arrays=n_arr, mtime=os.path.getmtime(p), spec_name=None,
-                   shape=None, produced_by=[], problems=[])
+                   arrays=n_arr, mtime=mtime, modified=_iso_time(mtime),
+                   created=None, spec_name=None, shape=None, produced_by=[],
+                   deck=None, pitch_mm=None, n_electrodes=None,
+                   descriptor=None, has_spec_json=False, problems=[])
+        precs, key_spec = [], None
         ppath = os.path.join(p, "provenance.json")
         if os.path.exists(ppath):
             try:
                 with open(ppath, encoding="utf-8") as f:
                     precs = json.load(f)
-                if isinstance(precs, list):
-                    rec["produced_by"] = [
-                        r.get("name") for r in precs
-                        if isinstance(r, dict) and r.get("name")]
-                    # descriptor + exportability:
-                    # surface the store-time label and whether a full
-                    # spec JSON rides in provenance (the Export path).
-                    labels = [r.get("label") for r in precs
-                              if isinstance(r, dict) and r.get("label")]
-                    rec["descriptor"] = labels[-1] if labels else None
-                    rec["has_spec_json"] = any(
-                        isinstance(r, dict) and r.get("spec_json")
-                        for r in precs)
+                if not isinstance(precs, list):
+                    # a sidecar that parses to something else is as
+                    # unreadable as a corrupt one, and is reported so
+                    raise ValueError(f"expected a list, got "
+                                     f"{type(precs).__name__}")
+                rec["produced_by"] = [
+                    r.get("name") for r in precs
+                    if isinstance(r, dict) and r.get("name")]
+                # descriptor + exportability:
+                # surface the store-time label and whether a full
+                # spec JSON rides in provenance (the Export path).
+                labels = [r.get("label") for r in precs
+                          if isinstance(r, dict) and r.get("label")]
+                rec["descriptor"] = labels[-1] if labels else None
+                rec["has_spec_json"] = any(
+                    isinstance(r, dict) and r.get("spec_json")
+                    for r in precs)
             except (OSError, ValueError) as e:
                 # descriptive only, but an unreadable sidecar must not look
                 # like an absent one (the Cache tab would call the entry
                 # "pre-descriptor"): the row carries the reason
+                precs = []
                 rec["problems"].append(
                     f"provenance.json unreadable ({type(e).__name__}: {e})")
         meta_p = os.path.join(p, "meta.json")
@@ -331,10 +427,14 @@ def entries(root=None):
                 if arrs:
                     any_a = next(iter(arrs.values()))
                     rec["shape"] = any_a.get("shape")
+                key_spec = spec
+                rec["created"] = _iso_time(os.path.getmtime(meta_p))
             except (OSError, ValueError, KeyError, AttributeError) as e:
                 # the rest of the row is still reported, with the reason
                 rec["problems"].append(
                     f"meta.json unreadable ({type(e).__name__}: {e})")
+        rec["deck"], rec["pitch_mm"], rec["n_electrodes"] = \
+            _solve_description(key_spec, precs)
         out.append(rec)
     return out
 
@@ -342,39 +442,61 @@ def entries(root=None):
 class CachePurgeIncomplete(OSError):
     """A purge that could not delete everything. Raised AFTER
     every deletable entry is gone, carrying what WAS removed and each path
-    that was not, so the caller reports a partial purge as partial."""
+    that was not, so the caller reports a partial purge as partial.
+    remaining: entries not attempted because the purge was stopped first
+    (each left whole)."""
 
-    def __init__(self, n_removed, bytes_freed, failures):
+    def __init__(self, n_removed, bytes_freed, failures, remaining=0):
         self.n_removed = n_removed
         self.bytes_freed = bytes_freed
         self.failures = dict(failures)        # {path: reason}
+        self.remaining = int(remaining)
         shown = "; ".join(f"{p} ({w})" for p, w in
                           list(self.failures.items())[:5])
         more = (f" (+{len(self.failures) - 5} more)"
                 if len(self.failures) > 5 else "")
+        left = (f"; stopped with {self.remaining} entries not attempted "
+                f"(left whole)" if self.remaining else "")
         super().__init__(
             f"cache purge incomplete: {n_removed} entries removed "
             f"({bytes_freed / 1e6:.1f} MB); could not delete "
-            f"{len(self.failures)} path(s): {shown}{more}")
+            f"{len(self.failures)} path(s): {shown}{more}{left}")
 
 
-def remove_tree(path):
-    """Delete a directory tree; return {path: reason} for every file or
-    directory that could NOT be deleted ({} = fully gone; a missing tree
-    is already gone). The reporting counterpart of
-    shutil.rmtree(ignore_errors=True), which made failed deletes look
-    like successes."""
+def _purge_tree(path):
+    """Delete a directory tree in ONE walk, sizing each file as it goes:
+    (failures, bytes_removed, n_unsized). failures is {path: reason} for
+    every file or directory that could NOT be deleted ({} = fully gone; a
+    missing tree is already gone). bytes_removed counts the files actually
+    deleted (each sized by lstat just before its delete, so a link counts
+    as the link, which is what deleting it frees); n_unsized counts files
+    deleted that could not be sized first, so bytes_removed is then a lower
+    bound. Sizing in the deleting walk replaces a separate sizing walk of
+    the same tree."""
     path = str(path)
     failures = {}
+    removed = unsized = 0
     if not os.path.lexists(path):
-        return failures
+        return failures, removed, unsized
     for dirpath, dirnames, filenames in os.walk(path, topdown=False):
         for f in filenames:
             fp = os.path.join(dirpath, f)
             try:
+                size = os.lstat(fp).st_size
+            except OSError:
+                # sized or not, the file is still deleted; a file that
+                # cannot be sized makes the freed total a lower bound,
+                # which the caller states
+                size = None
+            try:
                 os.remove(fp)
             except OSError as e:
                 failures[fp] = f"{type(e).__name__}: {e.strerror or e}"
+                continue
+            if size is None:
+                unsized += 1
+            else:
+                removed += size
         for d in dirnames:
             dp = os.path.join(dirpath, d)
             if os.path.islink(dp):
@@ -394,7 +516,16 @@ def remove_tree(path):
     except OSError as e:
         if not any(k.startswith(path + os.sep) for k in failures):
             failures[path] = f"{type(e).__name__}: {e.strerror or e}"
-    return failures
+    return failures, removed, unsized
+
+
+def remove_tree(path):
+    """Delete a directory tree; return {path: reason} for every file or
+    directory that could NOT be deleted ({} = fully gone; a missing tree
+    is already gone). The reporting counterpart of
+    shutil.rmtree(ignore_errors=True), which made failed deletes look
+    like successes. (_purge_tree also says how many bytes went.)"""
+    return _purge_tree(path)[0]
 
 
 def _tree_bytes(path):
@@ -415,13 +546,15 @@ def remove(key, root=None):
     Selective counterpart to clear_all for the Cache tab. A missing key is
     reported (removed=False), not an error; an entry that cannot be fully
     deleted RAISES CachePurgeIncomplete naming each path (it used to
-    report success after rmtree(ignore_errors=True))."""
+    report success after rmtree(ignore_errors=True)). A key that is not a
+    cache key, or an entry folder that is a link, is REFUSED (ValueError,
+    entry_dir): an absolute or '../' key once deleted a folder outside the
+    cache."""
     root = os.path.expanduser(_root(root))
-    p = os.path.join(root, key)
+    p = entry_dir(key, root)
     if not os.path.isdir(p):
         return False, 0
-    freed, unsized = _tree_bytes(p)
-    failures = remove_tree(p)
+    failures, freed, unsized = _purge_tree(p)
     if failures:
         raise CachePurgeIncomplete(0, 0, failures)
     if unsized:
@@ -430,36 +563,114 @@ def remove(key, root=None):
     return True, freed
 
 
-def clear_all(root=None):
-    """Remove every cached basis set under `root`. Returns (n_entries,
-    bytes_freed), counting ONLY entries actually deleted. If any entry
-    could not be fully deleted, every other entry is still removed and
-    then CachePurgeIncomplete (an OSError) is raised with the counts and
-    each failed path -- a failed delete is never counted as a purge.
-    Used by the app's 'clear cache' control."""
+# Folders under the cache root that are NOT cache entries and that
+# clear_all keeps. ".web" holds the per-launch token files of running web
+# servers (ion_gym.web.launch): clearing the cache must not lock a running
+# server's second clients out. (A leading dot already keeps a folder out of
+# entries(); clear_all removes dotted folders such as the numba kernels on
+# purpose, so this list names the exceptions.)
+RESERVED_DIRS = (".web",)
+
+
+def purge_names(root=None):
+    """The folders under `root` that clear_all removes, sorted: every
+    directory that is not a link and not in RESERVED_DIRS. Loose files at
+    the root are not cache entries and are kept (e.g. sizing's per-machine
+    solve_rates.json). [] when the root does not exist."""
     root = os.path.expanduser(_root(root))
     if not os.path.isdir(root):
-        return 0, 0
-    n = bytes_freed = unsized = 0
-    failures = {}
-    for name in os.listdir(root):
+        return []
+    out = []
+    for name in sorted(os.listdir(root)):
         p = os.path.join(root, name)
         if not os.path.isdir(p) or os.path.islink(p):
-            # an ENTRY is a directory; loose files at the root are not
-            # cache entries and are kept (e.g. sizing's per-machine
-            # solve_rates.json) -- the old rmtree failed on them silently
-            continue
-        size, n_uns = _tree_bytes(p)
-        fail = remove_tree(p)
-        if fail:
-            failures.update(fail)
-            continue
-        n += 1
-        bytes_freed += size
-        unsized += n_uns
+            continue             # not an entry folder: a file or a link
+        if name in RESERVED_DIRS:
+            continue             # not a cache entry (RESERVED_DIRS)
+        out.append(name)
+    return out
+
+
+class PurgeResult:
+    """How a purge (purge_entries) ended. removed: entries deleted whole;
+    bytes_freed: their bytes (a lower bound when unsized > 0: files
+    deleted that could not be sized); missing: names already gone (or not
+    a folder) when reached; remaining: names not attempted because the
+    purge was stopped first, each left whole; stopped: whether it was;
+    total: the names asked for."""
+
+    def __init__(self, total):
+        self.total = int(total)
+        self.removed = self.bytes_freed = self.unsized = 0
+        self.missing = self.remaining = 0
+        self.stopped = False
+
+    def as_dict(self) -> dict:
+        return dict(total=self.total, removed=self.removed,
+                    bytes_freed=self.bytes_freed, unsized=self.unsized,
+                    missing=self.missing, remaining=self.remaining,
+                    stopped=self.stopped)
+
+
+def purge_entries(root, names, on_entry=None, should_stop=None):
+    """Delete the entry folders `names` under `root`, one whole entry at a
+    time, each in one walk (_purge_tree). Returns a PurgeResult.
+
+    should_stop(): asked BEFORE each entry; True ends the purge there, so
+    an entry is never left half deleted by a stop, and the names not
+    reached are counted as remaining. on_entry(attempted, total, removed,
+    bytes_freed): called after each entry, for progress.
+
+    A name that is a link is not followed or removed and is a failure; a
+    name already gone (or not a folder) is counted as missing. An entry
+    that cannot be fully deleted does not stop the purge: every other
+    entry is still removed, and then CachePurgeIncomplete (an OSError) is
+    raised with the counts, each failed path and the remaining count -- a
+    failed delete is never counted as removed. The caller validates the
+    names (entry_dir for keys a client gave; purge_names for all)."""
+    root = os.path.expanduser(_root(root))
+    names = list(names)
+    r = PurgeResult(len(names))
+    failures = {}
+    attempted = 0
+    for name in names:
+        if should_stop is not None and should_stop():
+            r.stopped = True
+            break
+        attempted += 1
+        p = os.path.join(root, name)
+        if os.path.islink(p):
+            failures[p] = ("a link, not an entry folder of the cache; not "
+                           "followed or removed")
+        elif not os.path.isdir(p):
+            r.missing += 1
+        else:
+            fail, freed, unsized = _purge_tree(p)
+            if fail:
+                failures.update(fail)
+            else:
+                r.removed += 1
+                r.bytes_freed += freed
+                r.unsized += unsized
+        if on_entry is not None:
+            on_entry(attempted, r.total, r.removed, r.bytes_freed)
+    r.remaining = r.total - attempted
     if failures:
-        raise CachePurgeIncomplete(n, bytes_freed, failures)
-    if unsized:
-        print(f"fa_cache: {unsized} file(s) could not be sized; "
-              f"{bytes_freed / 1e6:.1f} MB freed is a lower bound")
-    return n, bytes_freed
+        raise CachePurgeIncomplete(r.removed, r.bytes_freed, failures,
+                                   remaining=r.remaining)
+    return r
+
+
+def clear_all(root=None):
+    """Remove every cached basis set under `root` (purge_names, then
+    purge_entries). Returns (n_entries, bytes_freed), counting ONLY
+    entries actually deleted. If any entry could not be fully deleted,
+    every other entry is still removed and then CachePurgeIncomplete (an
+    OSError) is raised with the counts and each failed path -- a failed
+    delete is never counted as a purge."""
+    root = os.path.expanduser(_root(root))
+    r = purge_entries(root, purge_names(root))
+    if r.unsized:
+        print(f"fa_cache: {r.unsized} file(s) could not be sized; "
+              f"{r.bytes_freed / 1e6:.1f} MB freed is a lower bound")
+    return r.removed, r.bytes_freed

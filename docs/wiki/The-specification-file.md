@@ -1,19 +1,51 @@
-<!-- Generated from the ion_gym user manual and the shipped decks and notebooks. Edits made here are overwritten. -->
+<!-- Generated from the ion_gym user manual, the STL walkthrough and the shipped decks and notebooks. Edits made here are overwritten. -->
 
 # 3. The specification file
 
 A specification is JSON with a small number of top-level sections. The sections that matter most are:
 
-| **Section** | **What it declares**                                                                                                         |
-|-------------|------------------------------------------------------------------------------------------------------------------------------|
-| geometry    | Grid pitch, extents, symmetry, electrodes, their voltages and RF group membership, and how the field is differenced.         |
-| source      | How many ions, their *m/z*, their spatial and velocity distribution, and the random seed.                                    |
-| integration | Time step, maximum flight time, and how often trajectory points are recorded.                                                |
-| collisions  | Background gas species, pressure and temperature, or none for vacuum.                                                        |
-| bounds      | Optional planes that terminate a flight when crossed.                                                                        |
-| stations    | Declared measurement planes in the flight: detectors that log or absorb, and plates with transmission windows (section 7.5). |
+| **Section** | **What it declares** |
+|:---|:---|
+| geometry | Grid pitch, extents, symmetry, electrodes, their voltages and RF group membership, and how the field is differenced. |
+| source | How many ions, their *m/z*, their spatial and velocity distribution, and the random seed. |
+| integration | Time step, maximum flight time, and how often trajectory points are recorded. |
+| collisions | Background gas species, pressure and temperature, or none for vacuum. |
+| bounds | Optional planes that terminate a flight when crossed. |
+| stations | Declared measurement planes in the flight: detectors that log or absorb, and plates with transmission windows (section 7.5). |
 
 Two properties of this file are worth internalizing. First, the resolution is declared, not inferred: mm_per_gu is the grid pitch in millimeters, and it sets both the accuracy and the cost of every solve. Second, defaults are omitted. A field left out of the file takes its documented default and is not written back, so two specifications that differ only in a default are byte-identical files. (Purely cosmetic fields — an electrode's display color, the recording caps — are reported once at load when left out; the decks that ship in examples/ state every field they rely on and load silently.)
+
+**The ion source.** An ion's birth velocity is the sum of the terms its source declares. ke_lo and ke_hi are the energy of a directed beam's mean motion along direction: each ion draws its energy between them. temperature_k adds a thermal spread around that motion, an isotropic Maxwell-Boltzmann distribution, so the two add: a beam at a temperature. Both energies 0 make a purely thermal source, and a source that states a temperature but no energies is read that way: its ions are born thermal. A source with no temperature must state its energies. A zero direction drops the beam (its energy is still drawn but not added), and the deck gets a warning. A per-axis spread (dv_fwhm_ms) and a constant drift (v_drift_mm_us) add to the births as well. In gas, the hard-sphere step advisory times the speed the ions are born with, never less than the gas's thermal speed. In the web client these fields are in Ions › Source (Advanced shows them all).
+
+### The blocks of a deck
+
+A deck's top-level keys and the blocks nested in them, from the specification's own dataclasses (`SimSpec`). The tables under "Every field and its default" below list each block's keys.
+
+```text
+deck
+├── schema_version
+├── name
+├── notes
+├── geometry
+│   ├── symmetry
+│   ├── electrodes[]
+│   │   └── shapes[]
+│   │       └── children[] (the same block, nested)
+│   ├── rf_groups[]
+│   └── dc_groups[]
+├── source
+├── collisions
+├── integration
+├── bounds
+├── stations[]
+├── view
+├── builder
+├── import_path
+├── scene
+├── transporter
+├── optic_axis
+└── transmitted
+```
 
 ## A minimal specification: the einzel lens
 
@@ -22,9 +54,9 @@ The deck below is `examples/einzel_round_r-z.json` with every field that equals 
 ```json
 {
   "schema_version": 1,
-  "name": "einzel lens (r-z, three-tube) — Abdulla & Hussein 2020 geometry, decelerating mode",
+  "name": "Einzel Lens (r-z)",
   "geometry": {
-    "width_mm": 190.0,
+    "width_mm": 220.0,
     "height_mm": 22.0,
     "mm_per_gu": 0.1,
     "symmetry": {
@@ -36,7 +68,7 @@ The deck below is `examples/einzel_round_r-z.json` with every field that equals 
         "shapes": [
           {
             "type": "rect",
-            "x_mm": 12.0,
+            "x_mm": 42.0,
             "y_mm": 15.0,
             "width_mm": 25.0,
             "height_mm": 1.5
@@ -48,20 +80,20 @@ The deck below is `examples/einzel_round_r-z.json` with every field that equals 
         "shapes": [
           {
             "type": "rect",
-            "x_mm": 31.0,
+            "x_mm": 61.0,
             "y_mm": 12.0,
             "width_mm": 25.0,
             "height_mm": 1.5
           }
         ],
-        "dc": 57.0
+        "dc": 55.2
       },
       {
         "name": "exit",
         "shapes": [
           {
             "type": "rect",
-            "x_mm": 50.0,
+            "x_mm": 80.0,
             "y_mm": 15.0,
             "width_mm": 25.0,
             "height_mm": 1.5
@@ -95,13 +127,13 @@ The deck below is `examples/einzel_round_r-z.json` with every field that equals 
   },
   "bounds": {
     "x_max_on": true,
-    "x_max": 190.0
+    "x_max": 220.0
   },
   "stations": [
     {
       "name": "detector",
       "on_hit": "pass",
-      "pos_mm": 189.0,
+      "pos_mm": 219.0,
       "window": {
         "y": [
           -15.0,
@@ -174,6 +206,11 @@ The required column is evaluated for this deck. Source keys that depend on the b
 | `tob_span_us` | (must be stated) | required |
 | `births_file` | `null` | default |
 | `seed` | `null` | default |
+| `is_set` | `true` | default |
+
+The velocity terms add. `ke_lo` and `ke_hi` are the energy of a directed beam's mean motion along `direction`: each ion draws its energy between them. `temperature_k` adds a thermal spread around that motion (an isotropic Maxwell-Boltzmann distribution), so a beam with a temperature is a beam at that temperature. Both energies 0 make a purely thermal source, and a deck that states a temperature but no energies gets 0 for each: its ions are born thermal. Without a temperature the energies must be stated. A zero `direction` drops the beam (its energy is still drawn but not added), with a warning. `dv_fwhm_ms` (a per-axis spread) and `v_drift_mm_us` (a constant drift) add to the births too. With hard-sphere gas, the step advisory times the speed the ions are born with, never less than the gas's thermal speed. A saved deck always writes both energies.
+
+`is_set` says whether the deck states its ion source. A deck made from meshes (`deck.from_meshes`) starts with `"is_set": false`: meshes say nothing about where ions are born, and nothing places a source for them. While it is false the other source fields hold placeholder values, a flight (`fly.run`, or `assembly.fly` with the beam born from that stage) is refused until the source is set in Ions › Source or with `source.set`, and views and solves read the deck as usual. Any `source.set` sets it, as does an edit of the source in the Deck JSON. It is written to a deck file only when false, so a deck that states its source never carries it.
 
 ### `collisions`
 

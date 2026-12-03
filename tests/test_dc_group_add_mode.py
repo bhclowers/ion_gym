@@ -235,36 +235,3 @@ def test_field_identity_rz_real_solve():
     A_man = build_rz_model(rz_spec("manual")).A
     assert np.allclose(A_add, A_man, atol=1e-9)
     assert float(np.max(np.abs(A_add))) > 0.0   # a real field, not zeros
-
-
-# ----------------------------------------------------------------- GUI
-def test_gui_member_boxes_follow_the_mode():
-    """The Voltages tab: SET-mode member boxes are read-only (derived),
-    ADD-mode member boxes stay editable and _sync_spec READS them; the
-    per-group mode selector flips both in place."""
-    from ion_gym.ui.sim_app import SimApp
-    s = _spec(
-        [_rect("g", 1, dc=4.0, dc_group="F"),
-         _rect("h", 2, dc=-1.5, dc_group="F"),
-         _rect("lad1", 3, dc=0.0, dc_group="L", dc_index=0),
-         _rect("lad2", 4, dc=0.0, dc_group="L", dc_index=1)],
-        [DCGroupSpec(name="F", v_in=20.0, uniform=True, mode="add"),
-         DCGroupSpec(name="L", v_in=0.0, v_out=10.0)])
-    app = SimApp(s)
-    dis = {e.name: app._v_widgets[i]["dc"].disabled
-           for i, e in enumerate(app.spec.geometry.electrodes)}
-    assert dis == {"g": False, "h": False,        # add: authored, editable
-                   "lad1": True, "lad2": True}    # set: derived, read-only
-    # an edited ADD-member box is READ back as the authored baseline
-    app._v_widgets[0]["dc"].value = 6.0
-    app._sync_spec()
-    assert app.spec.geometry.electrodes[0].dc == 6.0
-    assert app.spec.dc_effective(app.spec.geometry.electrodes[0]) == 26.0
-    # flipping the float group to SET hands the boxes to the group
-    app._dcg_widgets["F"]["mode"].value = "set"
-    assert app._v_widgets[0]["dc"].disabled is True
-    app._sync_spec()
-    assert app.spec.geometry.electrodes[0].dc == 20.0   # derived from v_in
-    # and back to ADD re-enables them with the group riding on top
-    app._dcg_widgets["F"]["mode"].value = "add"
-    assert app._v_widgets[0]["dc"].disabled is False

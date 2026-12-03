@@ -3,30 +3,25 @@ ion_gym command line.
 
 Two equivalent spellings after `pip install -e .`:
 
-    ion-gym dashboard                  # console script
-    python -m ion_gym dashboard        # module form
+    ion-gym ui                         # console script
+    python -m ion_gym ui               # module form
 
 Options:
     ion-gym --version                  # the installed ion_gym version
     ion-gym validate path/to/spec.json # check a deck, no GUI (exit 0/1/2)
-    ion-gym dashboard --port 5007      # serve on another port
-    ion-gym dashboard --no-show        # don't open a browser
-    ion-gym dashboard path/to/spec.json    # open on a specific spec
-    ion-gym dashboard --mem-holders-above 8000   # name array holders past 8 GB
-    ion-gym dashboard --mem-holders              # holders on every heartbeat
+    ion-gym run script.json --deck d.json  # replay engine commands headless
+    ion-gym mcp --deck path/to/spec.json   # MCP server for an AI client
+    ion-gym ui --no-browser            # web client; print its URL only
+    ion-gym ui --record-budget-gb 16   # cap a flight's record at 16 GB
+    ion-gym ui --no-prewarm            # skip the background kernel compile
+                                       # (ui and mcp take the last two)
 
-A mistake on the command line (a deck that cannot be opened, a port in
-use) is reported in one line on stderr with exit status 2, the status
-argparse uses for usage errors; a traceback and status 1 mean a fault in
-ion_gym itself.
-
-This replaces the README's old `python -m panel serve <path-to-
-sim_app.py>` incantation with the app's own sanctioned entry point.
+A mistake on the command line (a deck that cannot be opened, a server
+that cannot start) is reported in one line on stderr with exit status 2,
+the status argparse uses for usage errors; a traceback and status 1 mean
+a fault in ion_gym itself.
 """
 import argparse
-import errno
-import os
-import signal
 import sys
 
 # exit status of a command-line mistake (argparse's own usage-error status)
@@ -45,94 +40,8 @@ def _load_deck(path):
     try:
         return SimSpec.from_json(path)
     except (OSError, ValueError, KeyError) as e:
-        hint = ""
-        if _is_number(path):
-            hint = (" (a number here is read as the deck path; for a "
-                    "memory threshold use --mem-holders-above MB)")
         raise UsageError(f"cannot open deck {path!r}: "
-                         f"{type(e).__name__}: {e}{hint}") from e
-
-
-def _is_number(text):
-    try:
-        float(text)
-    except ValueError:
-        return False
-    return True
-
-
-def _quit_this_process():
-    """The dashboard's Quit, confirmed: end `ion-gym dashboard` exactly as
-    Ctrl-C in its terminal does. Panel's SIGINT handler stops the server
-    loop, the blocking serve returns, and so does this command; every
-    thread the app starts is a daemon, so nothing keeps the process
-    alive after that."""
-    os.kill(os.getpid(), signal.SIGINT)
-
-
-def _serve(start, port):
-    """Run a server start; a port already in use is a UsageError."""
-    try:
-        return start()
-    except OSError as e:
-        if e.errno != errno.EADDRINUSE:
-            raise
-        raise UsageError(f"port {port} is already in use (another ion-gym "
-                         f"or server is on it); pass --port with a free "
-                         f"port") from e
-
-
-def _dashboard(args):
-    if args.mem_referrers is not None and not (args.mem_holders
-                                               or args.mem_holders_above):
-        # The referrer walk only runs on readings that gather holders
-        # (telemetry.snapshot gates it on the same condition), so this
-        # flag is meaningless alone — refuse with the pairing named
-        # rather than silently never printing (no hidden branches).
-        raise UsageError(
-            "--mem-referrers requires --mem-holders or "
-            "--mem-holders-above: referrers are walked only on readings "
-            "that gather holders")
-    if args.mem_holders and args.mem_holders_above is not None:
-        raise UsageError("--mem-holders (every heartbeat) and "
-                         "--mem-holders-above MB (past a threshold) are "
-                         "alternatives; pass one")
-    if args.mem_holders_above is not None and args.mem_holders_above <= 0:
-        raise UsageError(f"--mem-holders-above {args.mem_holders_above:g}: "
-                         f"the threshold must be > 0 MB (for every "
-                         f"heartbeat pass --mem-holders)")
-    # the deck first: a mistake there is reported before anything is built
-    spec = _load_deck(args.spec) if args.spec else None
-
-    # Arm the memory-holder instrumentation BEFORE the app exists so the
-    # very first heartbeat obeys it. --mem-holders: full VERBOSE
-    # telemetry, holders on every reading. --mem-holders-above MB: the
-    # heartbeat stays one quiet line until the process footprint crosses
-    # MB, then the crossing reading carries the holder breakdown (see
-    # telemetry.HOLDERS_ABOVE_MB).
-    if args.mem_holders or args.mem_holders_above is not None:
-        from ion_gym.ui import telemetry
-        if args.mem_holders:
-            telemetry.VERBOSE[0] = True
-        else:
-            telemetry.HOLDERS_ABOVE_MB[0] = float(args.mem_holders_above)
-        if args.mem_referrers is not None:
-            telemetry.REFERRER_TARGET[0] = args.mem_referrers
-
-    from ion_gym.ui.sim_app import SimApp
-    app = SimApp(spec)
-    # /editor and /flight ride on the SAME server: the dashboard buttons
-    # open them in new browser tabs, and each visit builds a fresh
-    # per-session page. The route table is ui.serve's, not a second copy
-    # here -- a notebook launching the app any other way used to get a
-    # server with only "/", so those buttons answered 404.
-    from ion_gym.ui.serve import serve_dashboard
-    _serve(lambda: serve_dashboard(
-        app=app, port=args.port, show=not args.no_show, title="ion_gym",
-        on_quit=_quit_this_process,
-        websocket_max_message_size=200 * 1024 * 1024), args.port)
-    print("ion-gym: dashboard stopped")
-    return 0
+                         f"{type(e).__name__}: {e}") from e
 
 
 def _validate(args):
@@ -155,23 +64,123 @@ def _validate(args):
     return 0
 
 
-def _edit(args):
-    from ion_gym.ui.serve import EDITOR_ENABLED, EDITOR_OFF_NOTE
-    if not EDITOR_ENABLED:
-        raise UsageError(f"{EDITOR_OFF_NOTE} Edit the deck's JSON, or its "
-                         f"STL files, and open it with `ion-gym dashboard`.")
-    from ion_gym.edit.serve import serve_editor
-    _serve(lambda: serve_editor(port=args.port, show=not args.no_show),
-           args.port)
+def _run(args):
+    """Replay a script (a JSON list of engine commands) headless. With
+    --deck, a deck.load of that file runs first. Prints one line per
+    command; --out writes every command's result as JSON. Exit 0 when
+    every command ran, 1 when one was refused (the replay stops there).
+
+    A save that sends its file to this computer (send, or no path: a
+    deckfile.SentFile) has no browser to send it to here. Its temporary
+    file goes to a folder of the replay's own, removed when the replay
+    ends, so nothing is left in the download folder; the line printed
+    says the file was not kept."""
+    import tempfile
+    from pathlib import Path
+
+    from ion_gym.engine import CommandRefused, Session
+    from ion_gym.engine.deckfile import SentFile
+    from ion_gym.engine.script import load_script, to_json
+    try:
+        script = load_script(args.script)
+    except (OSError, ValueError) as e:
+        raise UsageError(f"cannot read script {args.script}: {e}") from e
+    if args.deck:
+        script = [{"cmd": "deck.load", "args": {"path": args.deck}}] + script
+    s = Session()
+    results = []
+    with tempfile.TemporaryDirectory(prefix="ion_gym_run_sends_") as sends:
+        s.sends = sends
+        for i, step in enumerate(script):
+            try:
+                if not args.effects and s.registry.get(step["cmd"]).effect:
+                    # writes a file or the cache: skipped unless --effects,
+                    # so a replay does not overwrite what the session wrote
+                    print(f"[{i}] {step['cmd']}: skipped (writes files; "
+                          f"--effects to run it)")
+                    continue
+                out = s.execute(step["cmd"], step.get("args") or {})
+            except CommandRefused as e:
+                # an unknown command refuses here too, by name
+                print(f"REFUSED at step {i} ({step['cmd']}): {e}")
+                return 1
+            results.append(dict(cmd=step["cmd"], args=s.history[-1]["args"],
+                                result=out))
+            sent = out.get("data") if isinstance(out, dict) else None
+            if isinstance(sent, SentFile):
+                print(f"[{i}] {step['cmd']}: done ({sent.filename} is sent "
+                      f"to a browser, and a replay has none: the file was "
+                      f"not kept; give the save a path to write it)")
+            else:
+                print(f"[{i}] {step['cmd']}: done")
+    if args.out:
+        Path(args.out).write_text(to_json(results), encoding="utf-8")
+        print(f"results: {args.out}")
     return 0
+
+
+def _mcp(args):
+    """Serve the engine as an MCP server over stdio (the client launches
+    this command). Needs the `[mcp]` extra."""
+    import importlib.util
+    if importlib.util.find_spec("mcp") is None:
+        raise UsageError("the MCP server needs the MCP SDK: install the "
+                         "`mcp` extra (pip install -e .[mcp])")
+    from ion_gym.engine import CommandRefused
+    from ion_gym.mcp.server import Backend, serve_stdio
+    try:
+        backend = Backend(deck=args.deck, allow_dirs=args.allow_dir,
+                          read_only=args.read_only,
+                          figure_dir=args.figure_dir,
+                          record_budget_gb=args.record_budget_gb)
+    except CommandRefused as e:
+        raise UsageError(f"cannot start the MCP server: {e}") from e
+    serve_stdio(backend, prewarm=not args.no_prewarm)
+    return 0
+
+
+def _ui(args):
+    """Serve the web client on 127.0.0.1 until interrupted. Needs the
+    `[web]` extra."""
+    import importlib.util
+    for mod in ("starlette", "uvicorn", "python_multipart"):
+        if importlib.util.find_spec(mod) is None:
+            raise UsageError(f"the web client needs {mod}: install the "
+                             f"`web` extra (pip install -e .[web])")
+    from ion_gym.engine import CommandRefused
+    from ion_gym.web.launch import run
+    try:
+        run(deck=args.deck, port=args.port,
+            open_browser=not args.no_browser, allow_dirs=args.allow_dir,
+            prewarm=not args.no_prewarm,
+            record_budget_gb=args.record_budget_gb)
+    except CommandRefused as e:
+        raise UsageError(f"cannot start the web server: {e}") from e
+    return 0
+
+
+def _server_options(p):
+    """The start options the web and MCP servers share."""
+    p.add_argument("--no-prewarm", action="store_true",
+                   help="don't compile the flight kernels in the background "
+                        "at start (by default they are, so the first flight "
+                        "does not wait 15-60 s for the compile on a cold "
+                        "cache)")
+    p.add_argument("--record-budget-gb", type=float, default=None,
+                   metavar="GB",
+                   help="the memory a flight's trajectory record may use, in "
+                        "GB: a larger record is refused before anything is "
+                        "built (default: derived from this machine's RAM; "
+                        "session.set_options record_budget_gb changes it "
+                        "while the server runs)")
 
 
 def main(argv=None):
     # Silence OpenMP's informational "omp_set_nested deprecated" notice
     # (numba/MKL threading; not an error, no effect on results). Set HERE,
-    # at the process entry point and before anything imports numba --
-    # sim_app used to set it at IMPORT time, so importing the package from
-    # a notebook changed that kernel's environment.
+    # at the process entry point and before anything imports numba, never
+    # at a module's import time: importing the package from a notebook
+    # must not change that kernel's environment.
     import os
     os.environ.setdefault("KMP_WARNINGS", "0")
     import ion_gym
@@ -182,43 +191,67 @@ def main(argv=None):
                     version=f"ion-gym {ion_gym.__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    d = sub.add_parser("dashboard", aliases=["app"],
-                       help="launch the interactive Panel dashboard")
-    d.add_argument("spec", nargs="?", default=None,
-                   help="optional spec JSON to open with")
-    d.add_argument("--port", type=int, default=5006)
-    d.add_argument("--no-show", action="store_true",
-                   help="don't open a browser tab")
-    # Two flags, not one with an optional value: `--mem-holders deck.json`
-    # read the deck path as the value and failed on it as a number.
-    d.add_argument("--mem-holders", action="store_true",
-                   help="print who is holding array memory on every "
-                        "heartbeat (verbose telemetry)")
-    d.add_argument("--mem-holders-above", type=float, default=None,
-                   metavar="MB",
-                   help="print who is holding array memory once the process "
-                        "footprint exceeds MB (e.g. --mem-holders-above "
-                        "8000)")
-    d.add_argument("--mem-referrers", metavar="CLASS", default=None,
-                   help="with --mem-holders or --mem-holders-above: also "
-                        "walk WHO still points at live instances of this "
-                        "class (e.g. Stl3DModel) or at dicts carrying a key "
-                        "(dict:res); printed under the holder line")
-    d.set_defaults(fn=_dashboard)
-
     v = sub.add_parser("validate",
                        help="check a deck without the GUI (exit 0 valid, "
                             "1 refused, 2 unreadable)")
     v.add_argument("spec", help="the deck JSON to check")
     v.set_defaults(fn=_validate)
 
-    e = sub.add_parser("edit",
-                       help="launch the geometry editor alone "
-                            "(temporarily disabled)")
-    e.add_argument("--port", type=int, default=5007)
-    e.add_argument("--no-show", action="store_true",
-                   help="don't open a browser tab")
-    e.set_defaults(fn=_edit)
+    r = sub.add_parser("run",
+                       help="replay a script of engine commands headless "
+                            "(exit 0 done, 1 a command refused)")
+    r.add_argument("script", help="the script JSON: a list of "
+                                  '{"cmd": name, "args": {...}}')
+    r.add_argument("--deck", default=None,
+                   help="a deck JSON to load before the script runs")
+    r.add_argument("--out", default=None,
+                   help="write every command's result here as JSON")
+    r.add_argument("--effects", action="store_true",
+                   help="also run the commands that write files (saves, "
+                        "exports, cache actions); skipped by default")
+    r.set_defaults(fn=_run)
+
+    m = sub.add_parser("mcp",
+                       help="serve the engine to an AI client over the "
+                            "Model Context Protocol (stdio; needs the "
+                            "[mcp] extra)")
+    m.add_argument("--deck", default=None,
+                   help="a deck JSON to load at start (its folder is "
+                        "allowed for paths)")
+    m.add_argument("--allow-dir", action="append", default=[],
+                   metavar="DIR",
+                   help="a folder that path arguments may name, beyond "
+                        "the examples, fields, trajectories and outputs "
+                        "folders (repeatable)")
+    m.add_argument("--read-only", action="store_true",
+                   help="leave out the commands that write files or the "
+                        "cache (save, export, relabel, cache remove and "
+                        "clear); a solve still fills the field cache, and "
+                        "figures and file answers (HTML, PNG, CSV) are "
+                        "still written to the figure folder")
+    m.add_argument("--figure-dir", default=None, metavar="DIR",
+                   help="where analysis figures are written as HTML "
+                        "(default: outputs/mcp_figures)")
+    _server_options(m)
+    m.set_defaults(fn=_mcp)
+
+    w = sub.add_parser("ui",
+                       help="serve the web client on 127.0.0.1 and open it "
+                            "in the browser (needs the [web] extra)")
+    w.add_argument("--deck", default=None,
+                   help="a deck JSON to load at start (its folder is "
+                        "allowed for paths)")
+    w.add_argument("--port", type=int, default=0,
+                   help="the port (default 0: any free port)")
+    w.add_argument("--no-browser", action="store_true",
+                   help="print the URL with its token; don't open a browser")
+    w.add_argument("--allow-dir", action="append", default=[],
+                   metavar="DIR",
+                   help="a folder that path arguments may name, beyond "
+                        "the examples, fields, trajectories, outputs and "
+                        "uploads folders (repeatable)")
+    _server_options(w)
+    w.set_defaults(fn=_ui)
 
     args = ap.parse_args(argv)
     try:

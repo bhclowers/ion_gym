@@ -25,6 +25,23 @@ from pathlib import Path
 COLUMNS = ("x", "y", "z", "vx", "vy", "vz", "tob")
 
 
+def births_path(spec):
+    """The file a deck's source.births_file names, as the flight reads it
+    (sim_build.generate_births), or None when it names none: an absolute
+    path as written; a relative one beside the deck's own file when the
+    deck has one, else against the working folder. THE one resolution:
+    the reader and the web and MCP servers' check of a deck's files
+    (engine.confine.deck_files) both go through it."""
+    import os
+    bf = spec.source.births_file
+    if not bf:
+        return None
+    base = getattr(spec, "_loaded_from", None)
+    if not os.path.isabs(bf) and base:
+        return Path(os.path.dirname(os.path.abspath(base))) / bf
+    return Path(bf)
+
+
 def write_births(path, rows, *, overwrite=False):
     """Write an (N,7) iterable of [x,y,z,vx,vy,vz,tob] to `path`.
 

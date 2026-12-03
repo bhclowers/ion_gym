@@ -1,0 +1,113 @@
+{
+ "id": "vik_dc",
+ "label": "vik",
+ "kind": "diverging",
+ "menus": {
+  "dc": {
+   "order": 101,
+   "as": "vik"
+  }
+ },
+ "source": {
+  "name": "vik (Scientific colour maps 9.0)",
+  "author": "Fabio Crameri",
+  "license": "MIT License",
+  "library": "crameri"
+ },
+ "imported": {
+  "file": "crameri/vik.txt",
+  "project": "Scientific colour maps (Fabio Crameri)"
+ },
+ "versions": {
+  "light": {
+   "cut": 0.1,
+   "stops": [
+    "#243d5c",
+    "#1c425f",
+    "#0f445e",
+    "#234557",
+    "#3a4b51",
+    "#484844",
+    "#554337",
+    "#5e3b26",
+    "#663519",
+    "#653623",
+    "#5e3129"
+   ]
+  },
+  "dark": {
+   "cut": 0.1,
+   "stops": [
+    "#243d5c",
+    "#335977",
+    "#42738e",
+    "#698ca0",
+    "#99abb2",
+    "#c3c2bc",
+    "#b9a294",
+    "#a98069",
+    "#996346",
+    "#7e4c38",
+    "#5e3129"
+   ]
+  },
+  "slate": {
+   "cut": 0.1,
+   "stops": [
+    "#243d5c",
+    "#335977",
+    "#42738e",
+    "#698ca0",
+    "#99abb2",
+    "#c3c2bc",
+    "#b9a294",
+    "#a98069",
+    "#996346",
+    "#7e4c38",
+    "#5e3129"
+   ]
+  },
+  "paper": {
+   "cut": 0.1,
+   "stops": [
+    "#243d5c",
+    "#1c425f",
+    "#0f445e",
+    "#234557",
+    "#3a4b51",
+    "#484844",
+    "#554337",
+    "#5e3b26",
+    "#663519",
+    "#653623",
+    "#5e3129"
+   ]
+  }
+ },
+ "about": "vik, sampled from 0.1 to 0.9 and re-centered on the neutral",
+ "direction": "low to high",
+ "stated_misses": {
+  "light": {
+   "slot1": "ΔE 11.4 from series slot 1, named in its note",
+   "hue": "5 in the blue hues, named in its note",
+   "contrast": "3 under 3:1 (down to 1.85:1, with Pale gray), named in its note",
+   "neutral": "ΔE 7.3 from Graphite, named in its note"
+  },
+  "dark": {
+   "slot1": "ΔE 11.7 from series slot 1, named in its note",
+   "hue": "5 in the blue hues, named in its note",
+   "contrast": "4 under 3:1 (down to 1.57:1, with Pale gray), named in its note"
+  },
+  "slate": {
+   "slot1": "ΔE 11.7 from series slot 1, named in its note",
+   "hue": "5 in the blue hues, named in its note",
+   "contrast": "6 under 3:1 (down to 1.34:1, with Pale gray), named in its note"
+  },
+  "paper": {
+   "slot1": "ΔE 11.4 from series slot 1, named in its note",
+   "hue": "5 in the blue hues, named in its note",
+   "contrast": "3 under 3:1 (down to 1.77:1, with Pale gray), named in its note",
+   "neutral": "ΔE 7.3 from Graphite, named in its note"
+  }
+ }
+}

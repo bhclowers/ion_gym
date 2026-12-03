@@ -16,8 +16,8 @@ The distribution is brutally skewed, which is what makes tiering work:
 TIERS
 -----
   1  STRUCTURAL  (~50 s)   Code contracts: does the software still mean what it
-                           says?  Except-policy, provenance, viz, UI smoke,
-                           cache keys, labels, rasters, orchestration.  Runs on
+                           says?  Except-policy, provenance, viz,
+                           cache keys, labels, rasters, packaging.  Runs on
                            EVERY edit.  All six defects of an earlier audit
                            would have been caught here.
   2  PHYSICS     (~5 min)  Analytic and golden gates: solver convergence and
@@ -66,10 +66,13 @@ GATE_TIER = {
     # trap for the next reader. Move it to 2 if the intent was otherwise.
     "test_route_conformance":    1,
     "test_ke_axis_channels":     1,   # 3 s  per-axis KE record channels
-    "test_assembly_json":        1,   # 6 s  assembly JSON front end
+    "test_assembly_json":        1,   # assembly JSON front end, on the
+                                      #   two-stage toy assembly
     "test_except_policy":        1,
     "test_dependency_audit":     1,     # K1-K9 placement ratchet (AST scan, sub-second)
     "test_shipped_text":         1,   # 0.4 s  shipped-text ratchet
+    "test_one_relation":         1,   # <1 s   one place per shared physics relation (ratchet)
+    "test_colour_literals":      1,   # <1 s   colour from the theme tokens (hex-literal ratchet)
     "test_gate_import_order":    1,   # 0.1 s  script gates root sys.path before importing ion_gym
     "test_package_manifest":     1,   # 0.1 s  wheel carries every package, data file and example deck
     "test_package_metadata":     1,   # 0.1 s  pyproject and requirements.txt declare one environment
@@ -79,32 +82,21 @@ GATE_TIER = {
     "test_ele_labels":           1,
     "test_polygon_raster":       1,
     "test_scene_resolution":     1,
-    "test_ui_smoke":             1,
-    # ~6 s. Dashboard layout of the
-    # 2026-11 cleanup: status bar, error dialog, history panel, vertical
-    # rail + split, Load/Deck/Save/Runs, Reset, r-z deck-axis mapping,
-    # marked-deck detector windows, /flight plasma default. No solves.
-    "test_ui_layout_smoke":      1,
-    # 0.8 s measured. Edit-viewer frame contract: extrude-axis
-    # permutation, mirror clip, mixed-axis refusal, clamp mapping —
-    # payload walks only, zero solves. The edit subsystem's FIRST
-    # standing gate.
-    "test_edit_frame":           1,
     "test_fa_cache":             1,
     "test_stl_cache":            1,
-    "test_solve_orchestrator":   1,
     "test_pe_view":              1,
-    "test_pe_surface_tab":       1,
     "test_spec_loader":          1,
     "test_export_frame_agnostic": 1,   # 113 s — the tier-1 outlier; see note
     "test_reproducible_fly":     1,
-    "test_stl_assembly":         1,
     "test_per_ion_mass":         1,
 
     # ---- 2. PHYSICS: analytic / golden, certifies a NUMBER ---------------
     "test_trap_physics":         2,   # 1 s   trap physics against a deck
     "test_multidrive_compose":   2,   # 14 s  drive-channel composer
     "test_ionbench_native_equiv": 2,  # 17 s  native kernel equivalence
+    # 16 s. Quadrupole field purity on the real assembly meshes: a NUMBER,
+    # and the bridge marks it slow (GATE_MARKS), so its tier says so too.
+    "test_stl_assembly":         2,
     "test_solver_analytic":      2,
     "test_solver_convergence":   2,
     "test_solver3d_nz1":         2,
@@ -143,8 +135,7 @@ GATE_TIER = {
     # Minutes each, on the same "reclassified 2 -> 3, not broken, SLOW"
     # grounds as the entries below: cost, not doubt about what they prove.
     "test_staged_flight":        3,   # >60 s   multi-region staged flight
-    "validate_examples_draw":    3,   # ~2.5 min every shipped deck draws
-    "validate_ui_exercise":      3,   # >4 min  drives the whole UI
+    "validate_examples_draw":    3,   # every shipped deck solves and draws
     # GROUP A — certified-instrument-number gates. BACK BURNER:
     # not required for the UI to be functional, and they will
     # be re-derived anyway once the INPUT ION BEAM parameters are defined.

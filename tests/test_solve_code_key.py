@@ -49,6 +49,8 @@ NOT_SOLVE_MODULES = {
     "ion_gym.physics.collision3d": "the r-z model's gas set-up",
     "ion_gym.physics.build_stl": "_require_trimesh, an install probe",
     "ion_gym.physics.build_stl3d": "functions already listed",
+    "ion_gym.physics.waveform": "drive-channel kinds and frequencies "
+                                "(voltage composition; bases are per volt)",
 }
 
 SRC = '''

@@ -1,0 +1,253 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "radial": "r"
+   },
+   "name": "view.paths"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.paths",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "channels": {
+    "x": 0,
+    "y": 1,
+    "z": 2
+   },
+   "color_by": "mass",
+   "color_channels": [
+    {
+     "id": "speed",
+     "label": "Speed",
+     "phrase": "speed",
+     "unit": "mm/us"
+    },
+    {
+     "id": "ke_ev",
+     "label": "Kinetic energy",
+     "phrase": "kinetic energy",
+     "unit": "eV"
+    },
+    {
+     "id": "e_field",
+     "label": "|E| total",
+     "phrase": "|E| total",
+     "unit": "V/mm"
+    },
+    {
+     "id": "t",
+     "label": "Time",
+     "phrase": "time",
+     "unit": "us"
+    }
+   ],
+   "color_phrase": "by mass",
+   "decimation": {
+    "first_and_last_kept": true,
+    "max_paths": 5000,
+    "max_points": 1000000,
+    "note": "1,745 of 1,745 points (every record); every path",
+    "path_rule": "every path",
+    "path_stride": 1,
+    "paths_sent": 3,
+    "paths_total": 3,
+    "points_sent": 1745,
+    "points_total": 1745,
+    "rule": "Every record is sent while a run fits 1,000,000 points; past that, every k-th record of each path with its first and last kept, and every j-th ion past 5,000 paths. The note says which.",
+    "stride": 1
+   },
+   "deck_kind": "rz",
+   "derived": {
+    "r": {
+     "$array": "a203",
+     "dtype": "f4",
+     "shape": [
+      1745
+     ],
+     "unit": "mm"
+    }
+   },
+   "drawable": true,
+   "end_marks": {
+    "3": "dot"
+   },
+   "fate": [
+    3,
+    3,
+    3
+   ],
+   "fate_names": {
+    "3": "bounding plane"
+   },
+   "field_key": "3c1b0902a225673a",
+   "geometry_key": "3c1b0902a225673a",
+   "ion": [
+    0,
+    1,
+    2
+   ],
+   "legend_title": "Paths by mass",
+   "mass": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "n_paths": 3,
+   "offsets": [
+    0,
+    582,
+    1163,
+    1745
+   ],
+   "positions": {
+    "$array": "a202",
+    "dtype": "f4",
+    "shape": [
+     1745,
+     3
+    ],
+    "unit": "mm"
+   },
+   "radial": "r",
+   "reason": null,
+   "run": "toy r-z lens [00:00:00]",
+   "scheme": "ion_gym",
+   "series": [
+    0,
+    0,
+    0
+   ],
+   "series_info": [
+    {
+     "color": {
+      "blueprint": "#4fd8e8",
+      "bugaloo": "#00f0ff",
+      "dark": "#3987e5",
+      "github_light_colorblind": "#0969da",
+      "gruvbox_dark_hard": "#83a598",
+      "gruvbox_light_hard": "#076678",
+      "kicad_2020": "#840000",
+      "light": "#2a78d6",
+      "monokai": "#66d9ef",
+      "outrun_dark": "#66b0ff",
+      "paper": "#2a78d6",
+      "slate": "#3987e5",
+      "solarized_dark": "#268bd2",
+      "token": "ion_gym.0"
+     },
+     "key": "100",
+     "label": "100 Da, 1+"
+    }
+   ],
+   "times": {
+    "$array": "a204",
+    "dtype": "f4",
+    "shape": [
+     1745
+    ],
+    "unit": "us"
+   },
+   "units": {
+    "mass": "Da",
+    "positions": "mm",
+    "r": "mm",
+    "times": "us"
+   },
+   "views": {
+    "3d": {
+     "x": "x",
+     "y": "y",
+     "z": "z"
+    },
+    "xy": {
+     "h": "y",
+     "v": "z"
+    },
+    "zr": {
+     "h": "x",
+     "v": "r"
+    }
+   }
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

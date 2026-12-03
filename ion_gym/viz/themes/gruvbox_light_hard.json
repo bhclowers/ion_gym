@@ -1,0 +1,68 @@
+{
+ "id": "gruvbox_light_hard",
+ "label": "Gruvbox Light Hard",
+ "order": 107,
+ "base": "light",
+ "system": null,
+ "source": {
+  "name": "Gruvbox light, hard (Base16/Tinted Theming)",
+  "author": "Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)",
+  "license": "MIT"
+ },
+ "colors": {
+  "surface": "#f9f5d7",
+  "ui": {
+   "panel": "#f9f5d7",
+   "on_accent": "#f9f5d7",
+   "bg": "#ebdbb2",
+   "raised": "#ebdbb2",
+   "fresh_bg": "#ebdbb2",
+   "stale_bg": "#ebdbb2",
+   "error_bg": "#ebdbb2",
+   "border": "#d5c4a1",
+   "accent_soft": "#d5c4a1",
+   "faint": "#bdae93",
+   "border_strong": "#bdae93",
+   "grid_dot": "#bdae93",
+   "muted": "#665c54",
+   "border_control": "#665c54",
+   "text": "#504945",
+   "error_fg": "#9d0006",
+   "stale_fg": "#b57614",
+   "fresh_fg": "#79740e",
+   "accent": "#076678",
+   "accent_text": "#076678",
+   "focus": "#076678"
+  },
+  "grid": "#d5c4a1",
+  "semantic": {
+   "unknown": "#bdae93",
+   "error": "#9d0006",
+   "lost": "#9d0006",
+   "warning": "#b57614",
+   "detected": "#79740e"
+  },
+  "axis": "#665c54",
+  "text": "#504945",
+  "categorical": [
+   "#076678",
+   "#af3a03",
+   "#79740e",
+   "#b57614",
+   "#8f3f71",
+   "#427b58",
+   "#9d0006",
+   "#d65d0e"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "base16/gruvbox-light-hard.yaml",
+  "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+ }
+}

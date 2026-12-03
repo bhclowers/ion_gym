@@ -1,0 +1,332 @@
+{
+ "about": "ion_gym theme tokens: the one source of fonts, sizes, line weights, margins and colors for every renderer (Plotly template, matplotlib rcParams, Three.js materials, dashboard CSS). Read by ion_gym.viz.theme. Each whole theme (its colors and every entry it holds per theme: Light, Dark, Electric Bugaloo) is one file in ion_gym/viz/themes/, read through ion_gym.viz.theme_registry, which documents a theme file's slots; this file holds what the themes share, and a path 'modes.<id>.<key>' here names a theme's colors (themes/<id>.json, colors.<key>). Categorical palette (series: ion paths, masses, fates) validated color-blind safe (adjacent pairs, light and dark; the first three slots all-pairs) with the dataviz validator. Groups palette (the electrode fills: each drive group's, and Each electrode's in deck order; how it is applied is under 'drive') is the Teal–orange family's eight per mode (the default fill set; a viewer may choose another fill set and another DC voltage scale, electrode_schemes), saturated, at about the series' own lightness (OKLCH L 0.62 to 0.74 dark, 0.56 to 0.68 light), slots 1 and 2 the DC voltage scale's poles (scales.dc_voltage_versions), so the family reads as one look across the Colors choices; an electrode in no group, and a group past the eighth, takes the mode's neutral (electrode.neutral, the DC scale's 0 V; in light and dark the viewer's choice among electrode_neutrals, Preferences › Appearance › Electrode neutral, each mode its own: light Graphite #484844 and dark Pale gray #c3c2bc by default). A viewer can also give one legend entry of the electrodes a color of its own (an electrode under Each electrode, a group under a drive choice: the family's eight, the neutral, or a custom color drawn as given; paths.metal.colors.pick), which view.scene and view.capture take as picks and check. Electrode fills are checked for normal vision and contrast, not for color-blind separation (theme.electrode_fill_checks): every fill, the DC scale's stops and the neutral ΔE 15 or more from series slot 1 (the ion paths' first color), none in the blue hues (OKLCH 205° to 300°), 3:1 or more on the surface or a miss the mode states. Normal-vision separation of the eight (OKLab ΔE x100): neighbors 15.2 or more dark and 19.9 light, the wrap from 8 to 1 15.3 and 28.4, slots 1-4 18.6 and 15.3, slots 5-8 15.2 and 16.3, every pair 11.7 and 10.2, every fill 17.8 and 21.6 from the neutral; slots 5-8 still take drive_tier2_dash on their edge. A fill near a series color other than slot 1 is accepted (nearest: dark #06a89f ΔE 6.6 from slot 3; light #d35d31 ΔE 5.4 from slot 2): over filled metal the ion paths ride on their casing (line.path_casing_*), which keeps a path apart from the fill under it. Continuous default: plasma. DC voltage: a diverging scale with a neutral midpoint, so the sign is visible. Cut faces are drawn as the section itself (the metal, each electrode's staircase in its drive color; the static renderer's one cut edge in axis ink), and cut planes and frames (field.cut_frame) in axis ink: a blue cut color sat on series slot 1 (normal dE 6.1 light, 7.4 dark) and the dark cut frame was slot 1 itself.",
+ "font": {
+  "family": "Helvetica Neue, Helvetica, Arial, DejaVu Sans, sans-serif",
+  "size": {"title": 13, "axis_label": 12, "tick": 10, "annotation": 9},
+  "text_scale_about": "The plot text scale: every size drawn in a plot, a view or a capture (the sizes above for the Plotly template and the static renderer, ui.font_size for the views) is multiplied by it, a setting of its own apart from the interface's text size, and none is drawn under size_min (the smallest size above, in px for the views and Plotly, in pt for the static renderer).",
+  "text_scale": {"min": 0.8, "max": 2.0, "step": 0.1, "default": 1.0},
+  "size_min": 9
+ },
+ "line": {
+  "trajectory_width": 1.0,
+  "trajectory_alpha": 0.6,
+  "electrode_outline_width": 1.2,
+  "axis_width": 1.0,
+  "grid_width": 0.6,
+  "bound_width": 1.2,
+  "bound_dash": "dash",
+  "grid_electrode_dash": "dot",
+  "drive_tier2_dash": "7px,3px",
+  "drive_split_px": 6,
+  "authored_width": 0.9,
+  "authored_dash": "3px,2px",
+  "field_line_width": 0.8,
+  "field_contour_width": 0.8,
+  "field_contour_alpha": 1.0,
+  "path_width": 1.5,
+  "path_casing_width": 2.9,
+  "path_casing_alpha": 0.85,
+  "cut_frame_width": 1.2,
+  "cut_frame_dash": "5px,3px",
+  "stale_hatch_px": 7,
+  "stale_hatch_alpha": 0.38
+ },
+ "drive": {
+  "about": "Electrodes by drive. A front end fills the electrodes by one drive dimension at a time, chosen under Colors (color_by, in the order shown); the engine names the default for a deck: drive kind when the deck declares two or more kinds, else the one dimension it declares. Within the chosen dimension the groups take the 'groups' slots in deck order; drive kinds take fixed slots (RF 1, traveling wave 2, DC ladder 3). Each electrode is filled with its group's color and edged in the axis ink (line.electrode_outline_width); slots 5-8 draw that edge with drive_tier2_dash. An electrode in no group of the dimension is filled with the none color (electrode.neutral), edged in the axis ink. An electrode in two or more groups of the dimension is filled with the first group's color (slot order) and its edge alternates the groups' colors in segments of drive_split_px, solid. With no fill (Outline only) the edge takes the fill's color, keeping the slot's dash. Grid electrodes keep grid_electrode_dash. Past eight groups in one dimension, the ninth and later take the none color and are named in the legend; a color is never generated. A traveling wave is a phase ladder the engine lists (drive.list_tw) with three or more phase groups, or two with a direction of travel; its phase groups count as traveling wave, not RF. Labels are the engine's; legends name each group in text ink, never in its color.",
+  "color_by": {
+   "order": ["kind", "rf_group", "tw_phase", "dc_ladder"],
+   "kind": {"label": "Drive kind"},
+   "rf_group": {"label": "RF group"},
+   "tw_phase": {"label": "TW phase"},
+   "dc_ladder": {"label": "DC ladder"}
+  },
+  "kinds": {
+   "order": ["rf", "tw", "dc_ladder", "dc"],
+   "rf": {"label": "RF", "slot": 1},
+   "tw": {"label": "Traveling wave", "slot": 2},
+   "dc_ladder": {"label": "DC ladder", "slot": 3},
+   "dc": {"label": "DC, fixed", "slot": null}
+  },
+  "none_token": "electrode.neutral",
+  "tier2_from_slot": 5,
+  "max_slots": 8
+ },
+ "electrode_neutrals": {
+  "about": "The electrodes' neutral a viewer chooses per mode (Preferences › Appearance › Electrode neutral; theme.check_neutral, view.scene and view.capture neutral): the color of an electrode at 0 V under DC voltage and of one in no group under a drive choice, and the DC scale's middle (scales.dc_voltage_versions anchors). A theme whose file states electrode_neutrals (its order, default and choices) offers its choices in order, its default's color being its colors.electrode.neutral; a theme whose electrode_neutrals is null keeps that color with no choice (Electric Bugaloo keeps its metal). Each offered neutral, and the DC scale's 11 stops through it, passes theme.electrode_fill_checks (ΔE 15 or more from series slot 1, from both DC poles and each of the eight fills; outside the blue hues), 3:1 on the surface not required of an alternative, its miss stated. Measured with the dataviz validator (OKLab ΔE x100, normal vision): light Pale gray #bdbcb7 1.85:1 on the surface, Mid gray #a5a5a0 2.41:1, Sand #baac96 2.17:1, Taupe #5c5048 7.59:1, Graphite #484844 8.95:1 (the default: every light DC stop 3.64:1 or more); dark Pale gray #c3c2bc 9.76:1 (the default; its darkest 3-D face 3.73:1), Bone #d8d7d3 12.09:1, Sand #c8bca9 9.31:1, Mid gray #72726e 3.61:1 (its darkest face 1.78:1, a stated miss). In light no gray from L 0.50 to 0.70 stays ΔE 15 from the teal pole, so a 3:1 light neutral is dark or tinted away from teal; a steel blue-gray (in the blue hues) and a mauve gray (its DC arm from teal passes through them) were rejected.",
+  "label": "Electrode neutral",
+  "help": "The color of an electrode at 0 V under DC voltage, and of an electrode in no group under a drive choice; the DC scale’s middle follows it. Each theme keeps its own."
+ },
+ "electrode_schemes": {
+  "about": "The electrodes' DC voltage scale and fill set a viewer chooses in Preferences › Appearance › Electrode colors (theme.check_scheme; view.scene and view.capture electrode_scheme): two choices made apart, one for both themes, each theme drawing its own version; a theme whose file's electrode_schemes is false keeps its own colors with no choice (Electric Bugaloo keeps its neon fills and DC stops). Teal–orange is the default of both and is the tokens' own: its DC scale is scales.dc_voltage_versions (anchors through the viewer's neutral) and its fills are modes.<mode>.groups. A library scheme is stored as hex values sampled once from the library and encoded by stated rules, so a library that changes a map changes nothing here and seaborn need not be installed. A DC scale: minus at the cooler pole (matplotlib's reversed map where the library puts red, brown, orange or pink low); sampled at 11 even steps from 'cut' to 1 − 'cut', the smallest cut in steps of 0.05 that brings both poles to OKLCH L 0.55 or more in light and 0.60 or more in dark (sampled end to end, the poles drown against a dark neutral and the arms turn); re-centered on the mode's default neutral, then at run time on the viewer's neutral by one rule: stop i moves in OKLab by (the neutral − the stored middle) × (1 − |i − 5| / 5), so the poles stay, 0 V is the neutral, and a scale straight from pole to middle becomes the anchors' mix exactly (theme.dc_voltage_stops). A fill set: the library's own order with its colors in the blue hues (theme_checks.electrode_fills.blue_hues) and its grays (OKLCH chroma under 0.04, which read as the neutral) left out ('left_out'), eight at most; light as published; dark lifted to OKLCH L 0.62 where under it, hue kept and chroma kept or cut to the sRGB gamut ('lifted' counts them). Past a set's last color an electrode or a group takes the neutral, named in the legend; a color is never generated. Each scheme is checked against the electrode fill gates in every offered neutral (theme.electrode_scheme_checks) and states its misses ('stated_misses', by mode and gate); a blue pole is offered with a warning, never refused. Sources and licenses: THIRD_PARTY_NOTICES.md, the texts in COLOR_SCHEME_LICENSES.txt beside this file.",
+  "label": "Electrode colors",
+  "scope": "every deck, every stage and the whole assembly · not saved in the deck",
+  "foot": {"lead": "Scheme", "link": "Preferences", "title": "Opens Preferences › Appearance › Electrode colors"},
+  "gates": {"slot1": "ΔE 15 or more from series slot 1", "hue": "none in the blue hues", "contrast": "3:1 on the surface", "neutral": "ΔE 15 or more from every offered neutral", "neighbors": "neighbors ΔE 15 or more"},
+  "dc": {
+   "label": "DC voltage scale",
+   "help": "The scale of the electrodes’ DC voltage, symmetric about 0 V, its middle your electrode neutral. One choice for both themes; each theme draws its own version.",
+   "default": "teal"
+  },
+  "fills": {
+   "label": "Electrode fills",
+   "help": "The colors of Each electrode and of the drive groups, in deck order; past the set’s last color, the neutral. One choice for both themes.",
+   "default": "teal"
+  }
+ },
+ "colormaps": {
+  "about": "The color maps and palettes a viewer chooses (the field's Magnitude and Signed scales, the electrodes' DC voltage scales and fill sets, the plot palettes) are one file each in ion_gym/viz/colormaps/, read through ion_gym.viz.colormap_registry, which documents a color-map file: its label, kind, the menus that offer it and its place in each, its source and license, its words, and its version per theme. Each menu's own words (label, help, default) stay at their place here (scales.choices.magnitude and .signed, electrode_schemes.dc and .fills, palettes). libraries: the words a legend names a map's library by (a color-map file's source.library: 'Plotly (plotly)').",
+  "libraries": {"own": "ion_gym", "matplotlib": "matplotlib", "colorbrewer": "ColorBrewer, matplotlib", "seaborn": "seaborn", "cmocean": "cmocean, plotly", "plotly": "plotly", "crameri": "Scientific colour maps"}
+ },
+ "lighting_3d": {
+  "about": "The 3-D views' lights, as fractions of full: an ambient light and a key light from over the viewer's shoulder, on a matte (Lambert) surface, so a face is drawn at its color times (ambient + key × the cosine to the key). 'views' is what every 3-D view takes unless a look gives its own (the PE landscape's Magnitude look). 'metal' is the lit metal's, per mode (each theme file's lighting_3d.metal): Dark lifts the ambient to 0.60 and lowers the key to 0.45 (the brightest face unchanged at 1.05), so a saturated electrode fill's darkest face stays 2:1 or more on the dark surface (the darkest fill, #b45bc8, 2.04:1 at 0.60 against 1.51:1 at 0.45; the neutral 3.73:1); Light and Electric Bugaloo keep the views' light.",
+  "views": {"ambient": 0.45, "key": 0.6}
+ },
+ "layout": {
+  "margin_px": {"l": 64, "r": 16, "t": 40, "b": 52},
+  "colorbar_px": 14,
+  "tick_len_px": 4
+ },
+ "scales": {
+  "about": "Continuous scales by matplotlib name, the same in both modes. signed: the field layer's scale for a signed quantity (potential, E axial), diverging with its neutral at 0, so the sign is visible; continuous (plasma) for a magnitude. A mode's 'field' colors are the layer's other inks: contour lines over shading, the casing under ion paths while shading is on, the frames marking the cuts in the 3-D view, and the hatch over a field drawn for an earlier drive.",
+  "continuous": "plasma",
+  "dc_voltage": "coolwarm",
+  "dc_voltage_about": "The electrodes filled by their DC voltage (the View's Colors › DC voltage, view.scene electrodes[].colors; view.capture): one scale per mode, symmetric about 0 V from minus to plus the largest |V| over the deck's electrodes, so 0 V is always the neutral and the sign always reads. 'dc_voltage' (coolwarm) is the static renderer's own scale (viz_core STYLE['cmap']), which the publication style keeps. A version is 11 stops, or three anchors (minus, 'neutral', plus): the middle is the mode's electrode neutral as the viewer chose it (electrode_neutrals; the default modes.<mode>.electrode.neutral), and each arm is interpolated in OKLab and sent as 11 stops, so 0 V and an electrode in no group are always one color. Light and dark are the Teal–orange family, the default DC voltage scale (a viewer may choose a library scale instead, electrode_schemes.dc, re-centered on the same neutral by one rule): teal for minus and orange for plus, the electrode fills' slots 1 and 2 (dark #06a89f, #ef7926; light #02948c, #d35d31). Every offered neutral and its 11 stops pass theme.electrode_fill_checks: neighbor steps ΔE 3.0 to 5.5, every stop ΔE 15.2 or more from series slot 1, none in the blue hues; the defaults give light #02948c to #484844 to #d35d31 (every stop 3.64:1 or more on the surface) and dark #06a89f to #c3c2bc to #ef7926 (5.9:1 or more). Electric Bugaloo keeps the Signed Blue–red choice's neon stops (its negative pole is series slot 1 itself, a failure its note states). Recorded miss: in light the paler neutrals offered (Pale gray, Mid gray, Sand) and their middle stops are under 3:1 on the surface (down to #bdbcb7 at 1.85:1), so every electrode keeps an edge in the axis ink (7.73:1).",
+  "hotspot": {"label": "Max KE"},
+  "hotspot_about": "The hot-spot map's scale (analysis.hotspots map.scale; the web client's map and its Capture): inferno, cut per mode so both ends read on the surface, hotter brighter in both, sampled at 11 equally spaced stops from 'from' (0 when absent) to 'to' (1 when absent), from the floor to the hottest cell; cells under the floor are not drawn. Light: 0 to 0.75 (floor #000004, hottest #f98e09 at 2.30:1 on the surface); dark: 0.4 to 1 (floor #932667 at 2.25:1, hottest #fcffa4 at 16.6:1). Electric Bugaloo takes the dark cut. Inferno whole put its hottest end at 1.02:1 on the light surface and its floor at 1.20:1 on the dark. Checked with the dataviz validator's ordinal rules (theme.hotspot_checks): lightness monotone in every mode, both ends pass (light floor 20.4:1, hottest 2.30:1 and ΔE 29.9; dark floor 2.25:1 and ΔE 29.1, hottest 16.6:1). Recorded misses: neighbor steps under the validator's ΔL 0.06, 11 stops over part of the cmap: light 3 of 10 (0.057 to 0.058), dark and Electric Bugaloo all 10 (0.046 to 0.059).",
+  "signed": "coolwarm",
+  "choices": {
+   "about": "The field scales a viewer chooses in Preferences > Appearance, each a light and dark pair under one name; continuous and signed above name the defaults. A version is a matplotlib cmap sampled at 11 equally spaced stops from 'from' (0 when absent) to 1, or 11 explicit stops. Magnitude (|E| and the PE surface): every dark version is cut at 0.25 so its low end reads on the dark surface (plasma 2.04:1, viridis 2.29:1, cividis 2.11:1; normal-vision dE 32.1, 25.2, 21.7). Signed (potential, E axial; neutral at 0): the dark version keeps the light scale's two hues as poles over 7:1 around a gray neutral #4d4d4d at 2.06:1 that recedes, as the light neutral does. Contour lines over shading take the per-level ink: the light or the dark text ink, whichever contrasts more with the stop blended over the surface at the shading opacity, drawn opaque; 3.8:1 or more over every choice at every opacity step. Recorded misses: in light the end nearest the surface is under 2:1 on every choice (plasma 1.12:1; the Blue-red neutral 1.33:1, the Purple-orange neutral 1.04:1); with shading on at 0.85 the dark low ends and neutrals fall under 2:1 (plasma 1.76:1, cividis 1.86:1, both neutrals 1.82:1; viridis 2.00:1). Validated with the dataviz validator in both modes. Electric Bugaloo (modes.bugaloo): a choice's 'bugaloo' version where it states one, else its dark version (the default choices go neon: plasma's neon ramp re-stepped so its lightness rises monotonically; Blue–red's cyan and magenta poles around a dark slate neutral #3d3d5c; viridis, cividis and Purple–orange keep their dark versions). Its failures are stated, not fixed: the neon magnitude ramp's neighbor steps from pink to orange are under the validator's 0.06 and its low end is under 2:1 on the Bugaloo surface (theme.theme_note).",
+   "magnitude": {
+    "label": "Magnitude",
+    "applies": "|E|, and the PE surface where its look is the Magnitude scale",
+    "help": "The scale of |E|, and of the PE surface where its look is the Magnitude scale (Dark, Electric Bugaloo, and Light when chosen under PE surface), from 0 (or the lowest value) to the largest.",
+    "default": "plasma",
+    "density_about": "The path density (view.density) runs each Magnitude choice from the surface: the cell with the least ion-time next to the surface color, the most-visited far from it, on a log scale. A density version samples its cmap at 11 equally spaced stops from 'from' to 'to' (1 when absent). Light: the choice reversed and cut at 0.75 (from 0.75 to 0), so the least end clears the light surface (plasma #f89540 2.18:1, viridis #5ec962 2.04:1, cividis #bcae6c 2.17:1; normal-vision dE 27.7, 29.7, 25.8) and the most end is the choice's dark end (14.6:1 or more); as approved, the most-visited cells would fade into the light surface (plasma #f0f921 1.12:1). Dark: the approved dark version, as is. Validated with the dataviz validator."
+   },
+   "signed": {
+    "label": "Signed",
+    "applies": "potential, E axial; neutral at 0",
+    "help": "The diverging scale of the potential and of E axial, with its neutral at 0 so the sign is visible.",
+    "default": "blue_red"
+   },
+   "pe_surface": {
+    "label": "PE surface",
+    "help": "The look of the PE surface in Light: the topo sheet, or the Magnitude scale. In Dark and Electric Bugaloo it follows the Magnitude scale.",
+    "order": ["topo", "magnitude"],
+    "default": "topo",
+    "topo": {"label": "Topo"},
+    "magnitude": {"label": "Magnitude scale"}
+   }
+  }
+ },
+ "pe_sheet": {
+  "about": "The PE surface's look (physics.pe_surface, drawn as a map and a landscape) in each mode: 'topo' or 'magnitude'. Each theme file's pe_sheet names its look; the viewer's scales.choices.pe_surface applies in a mode whose look is topo, where 'magnitude' takes the Magnitude scale instead. Topo: a pale-to-mid green ramp in four stops from the lowest PE to the highest, interpolated linearly as every scale is; the landscape's mesh lines in 'mesh' along the drawn nodes, thinned to at most mesh_lines_max lines per axis (the result's landscape.mesh states the step); the engine's contour levels in 'contour' on both figures, opaque, contour_width on the map; the landscape lit soft (ambient and key, the factors of the scene's lights; the material is matte, so no specular term is drawn). Magnitude: the viewer's Magnitude scale on both figures, the map's contours in the text ink at half opacity, no mesh and no contours on the landscape, the views' own lighting. Validated with the dataviz validator (--ordinal) on the light surface #fcfcfb: lightness monotone (L 0.945 to 0.736), neighbor steps 0.07, one hue. Recorded misses (theme.pe_sheet_checks): the pale end #d9f5e3 is 1.13:1 against the surface (under 2:1), as every Magnitude choice's light end is (plasma 1.12:1), and the mesh draws the sheet's edge; the deep end #70bd91 is 2.18:1 (under the far end's 3:1), the sheet being pale by design; the mesh is 2.85:1 on the deep end (under 3:1), the contour 4.85:1 or more on every stop. Contour against mesh: normal-vision dE 16.1, color-blind dE 11.4 (deutan). opacity: the landscape's sheet only (the mesh, the contours and the draped paths stay opaque), in the field layer's shading steps; a front end draws it and asks the engine for nothing.",
+  "topo": {
+   "label": "Topo",
+   "stops": ["#d9f5e3", "#b6e2c7", "#92d0ab", "#70bd91"],
+   "mesh": "#2d6a4f",
+   "contour": "#5a3412",
+   "contour_width": 1.0,
+   "lighting": {"ambient": 0.85, "key": 0.4}
+  },
+  "mesh_lines_max": 40,
+  "opacity": {"label": "Opacity", "help": "The sheet’s opacity on the Landscape: lower lets the paths and the sheet’s far side show through; the mesh, the contours and the paths stay opaque.", "steps_token": "field.shading.opacity.steps", "default": 1.0},
+  "drape": {
+   "about": "The draped paths' one color on the Map and the Landscape (view.pe_drape_color; physics.pe_surface states the default's): the theme's text ink (the default), the draped mass's path color (Species, as the views color it by mass), a slot of the viewer's path palette, or a custom color drawn as given in every theme; on a halo (the path_casing token at line.path_casing_alpha, line.path_casing_width wide, under a line.path_width line) on to start, its own switch, apart from the View's Paths › Halo. The engine measures the color against the sheet drawn in each mode (the topo look, or the viewer's Magnitude scale), sampled at sheet_samples points: on the Map the sheet's own colors, on the Landscape its darkest, brightest and middle lit faces blended over the surface at each opacity step; bare (the line alone) and with the halo (the better of the line and the halo against the sheet at each point), the worst point stated, with a warning under warn_below. Session memory in Analyze, never saved in the deck.",
+   "label": "Paths",
+   "title": "How the draped paths are drawn on the Map and the Landscape",
+   "head": "Paths on the PE surface",
+   "scope": "the Map and the Landscape · this workspace · not saved in the deck",
+   "color_label": "Color",
+   "choices": [
+    {"id": "ink", "label": "Ink", "help": "The theme’s text ink: the one color that reads on every sheet, with its halo"},
+    {"id": "species", "label": "Species", "help": "The draped mass’s path color, as the views color the paths by mass"},
+    {"id": "slot", "label": "Path palette slot", "help": "A slot of the path palette (Preferences › Appearance), in the theme’s own version"},
+    {"id": "custom", "label": "Custom", "help": "A color drawn as given in every theme"}
+   ],
+   "default": "ink",
+   "halo": {"label": "Halo", "help": "A band in the background color under the draped paths on the Map and the Landscape, so a path keeps its color over any part of the sheet. On to start; apart from the View’s Paths › Halo.", "default": true},
+   "sheet_samples": 41,
+   "warn_below": 3.0
+  }
+ },
+ "field": {
+  "about": "The field layer's controls (the Field menu and the view toolbar's Show group): one quantity at a time, with shading and contours switched apart, each with an Off. The defaults after a solve: shading off (the opacity applies when it is turned on), contours on with 8 lines in the scale color, so ion paths drawn over the field keep their own colors. The keys toggle each while the views have the focus. A switch or the opacity changes only how a front end draws; the line count changes the levels the engine computes.",
+  "off": {"label": "Off", "help": "No field layer: shading and contours are both off."},
+  "shading": {
+   "label": "Shading",
+   "help": "Shade each node's cell in the scale color.",
+   "key": "S",
+   "default": false,
+   "opacity": {"label": "Opacity", "help": "The shading's opacity; lower lets the metal and paths through, and lowers the scale's contrast against the surface.", "steps": [0.25, 0.4, 0.55, 0.7, 0.85, 1.0], "default": 0.85},
+   "off_note": "Shading is off: the opacity applies when it is on."
+  },
+  "contours": {
+   "label": "Contours",
+   "help": "Contour lines at round steps of the quantity: in the scale color, or over shading in the per-level ink.",
+   "key": "C",
+   "default": true,
+   "lines": {"label": "Lines", "help": "About how many contour lines; the levels are round steps, so the count drawn can differ.", "steps": [4, 8, 12, 16, 24, 32, 40], "default": 8},
+   "inks": ["modes.light.text", "modes.dark.text"],
+   "ink_note": {"scale": "scale color, shading off", "ink": "per-level ink over shading"}
+  }
+ },
+ "palettes": {
+  "about": "The plot color palettes a front end offers (the web client's Preferences > Appearance > Plot colors; the analysis commands' scheme), in the order shown, the first the default. ion_gym is the modes' categorical palette; each other palette states its series in light and dark. All three passed the dataviz validator in both modes (lightness band, chroma, color-blind separation of neighbors, normal-vision separation); ion_gym and Okabe-Ito have slots under 3:1 against the light surface, so their plots keep legends and direct labels. Okabe-Ito's dark version uses darker steps of three of its colors, the published ones being too light for the dark band. In Electric Bugaloo, ion_gym follows the theme (modes.bugaloo.categorical, the neon eight); a palette that states no 'bugaloo' version keeps its dark one, so Okabe-Ito and Deep stay one click away.",
+  "default": "ion_gym",
+  "help": "The series colors of Plot, Thermal, Impact and the beam’s phase space (Ions › Beam), in light and dark. Ion paths take them too while Path palette is “Same as plot palette”. The hot-spot map keeps its own continuous scale; the interface keeps its own colors.",
+  "paths": {
+   "about": "The path palette (Preferences > Appearance): the colors of ion paths by mass in every view, one choice apart from the plot palette. 'same' follows the plot palette, so a species keeps one color in the views and in Analyze; the other choices are the plot palettes, by id, in their order. Paths by mass take slot k of the palette for the k-th mass in ascending order.",
+   "label": "Path palette",
+   "help": "Ion paths colored by mass, in every view.",
+   "default": "same",
+   "same": {"label": "Same as plot palette", "blurb": "Follows the plot palette."}
+  }
+ },
+ "paths": {
+  "about": "How the views draw the ion paths and the metal (the view toolbar's Paths and Metal menus); a front end draws these itself and asks the engine for nothing. styles: how a path's records are drawn. width_px and opacity: the steps offered, the defaults line.trajectory_width and line.trajectory_alpha. end_mark_px: the end-mark sizes, end marks on at end_mark_default_px to start (a cross where the ion hit metal, a dot where it left through a bound: view.paths end_marks). metal: what metal is drawn (draw: the declared shapes, or the solver's grid), how it is filled, at one opacity step (opacity: 1.0 is Solid, a step under 1.0 is See-through), the edge always kept (edge_about), the other drawing's outline that Show draws over it (overlay), and what the electrodes' colors show (colors; view.scene resolves each color). draw_as: the paths, or their density (view.density) in the 2-D views, with the field off while it draws; species: the ions the density bins. last_run: while a flight's live paths draw, the last stored run dimmed (its paths' opacity times dim) or hidden. Path colors are not here: a path takes the color view.paths sends.",
+  "styles": [
+   {"id": "lines", "label": "Lines", "help": "Each path's records joined"},
+   {"id": "markers", "label": "Markers", "help": "A dot at each recorded point, no lines"},
+   {"id": "both", "label": "Both", "help": "Lines and a dot at each record"}
+  ],
+  "style_default": "lines",
+  "width_px": [0.5, 1.0, 1.5, 2.0, 3.0],
+  "opacity": [0.2, 0.4, 0.6, 0.8, 1.0],
+  "end_mark_px": [4, 6, 8, 10],
+  "end_mark_default_px": 6,
+  "draw_as": {
+   "label": "Draw as",
+   "choices": [
+    {"id": "paths", "label": "Paths", "help": "The paths view.paths sends (every j-th ion past its most paths)"},
+    {"id": "density", "label": "Density", "help": "Every record of every ion, binned into the 2-D views' cells (view.density); the 3-D view keeps the paths"}
+   ],
+   "default": "paths",
+   "field_off": "density drawn",
+   "field_off_help": "The field is off while the density draws: one continuous layer at a time. It returns with Paths."
+  },
+  "species": {"label": "Species", "help": "The ions the density bins: all of them, or one mass"},
+  "last_run": {
+   "label": "Last run",
+   "help": "The last stored run while a flight's live paths draw",
+   "choices": [
+    {"id": "dimmed", "label": "Dimmed", "help": "The last run stays, dimmed, under the live paths"},
+    {"id": "hidden", "label": "Hidden", "help": "The last run is hidden when the first batch of live paths lands"}
+   ],
+   "default": "dimmed",
+   "dim": 0.35
+  },
+  "halo": {
+   "label": "Halo",
+   "help": "A band in the background color under each of the run's paths, drawn while the metal is filled or the field is shaded behind them, so a path keeps its own color over a fill or shading near its hue. Off to start.",
+   "default": false
+  },
+  "metal": {
+   "label": "Metal",
+   "title": "What metal the views draw (the declared design or the solved grid), how it is filled and its opacity; the edge always stays",
+   "scope": "every view in this workspace · not saved in the deck",
+   "draw": {
+    "label": "Draw",
+    "choices": [
+     {"id": "as_designed", "label": "As designed", "help": "The shapes the deck declares, smooth and filled: what was designed, not what the solver received."},
+     {"id": "as_solved", "label": "As solved", "help": "The metal as the solver received it, on its grid at the solve’s pitch."}
+    ],
+    "default": "as_designed"
+   },
+   "fill_label": "Fill",
+   "fills": [
+    {"id": "solid", "label": "Solid", "help": "Filled, opaque: the Opacity at 1.0. The default."},
+    {"id": "see_through", "label": "See-through", "help": "Filled at the Opacity, below 1.0, so paths inside and behind show."},
+    {"id": "outline", "label": "Outline only", "help": "No fill: each electrode’s edge only. In 3-D, each body’s edges."}
+   ],
+   "fill_default": "solid",
+   "opacity": {
+    "label": "Opacity",
+    "help": "The fill’s opacity: 1.0 is Solid, a step under 1.0 is See-through.",
+    "steps": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+    "see_through_default": 0.4,
+    "outline_why": "Applies to a filled metal (Solid or See-through)"
+   },
+   "lines": {
+    "label": "Lines",
+    "help": "The opacity of each electrode’s edge, in every view.",
+    "follow": {
+     "label": "Follow the fill",
+     "help": "On: the edges take the fill’s opacity: 1.0 over Solid, the Opacity step over See-through, and 1.0 for Outline only, where the edges are the whole drawing. Off: the Lines stepper sets the edges’ opacity under every fill.",
+     "default": true
+    },
+    "default": 1.0,
+    "less": "Less opaque lines",
+    "more": "More opaque lines",
+    "following_why": "Follows the fill: clear Follow the fill to set the lines apart"
+   },
+   "note": "The edge always stays: in As designed the declared shape’s, in As solved the solver’s grid’s.",
+   "edge_about": "Each electrode keeps an edge line.electrode_outline_width px wide over its fill, in the axis ink under every Colors choice, since the light neutral nearly matches the light surface: long-dashed (drive_tier2_dash) for drive slots 5-8, under a drive choice and under Each electrode; an electrode in two or more groups of a drive dimension alternates their colors along it instead (drive's rules). With no fill (Outline only) the edge takes the fill's color, keeping its dash. The edge is drawn at the Lines opacity (lines), on the Opacity steps: while it follows the fill, 1.0 over Solid and Outline only and the See-through step over See-through; else the Lines step under every fill. The hovered electrode's heavier edge stays opaque.",
+   "overlay": {
+    "design": {"label": "Design", "help": "The shapes the deck declares, dashed over the solved metal (SCHEMATIC), in every view, the 3-D view included; a view that has none says why under it"},
+    "solved": {"label": "Solved grid", "help": "The solver’s grid (its outline, dashed) over the declared shapes: what the solve received at its pitch"},
+    "preview": {"label": "Preview grid", "help": "The route’s pre-solve raster (its outline, dashed) over the declared shapes: what a solve would receive at this pitch"}
+   },
+   "colors": {
+    "label": "Colors",
+    "title": "What the electrodes’ fills show: a drive dimension, their DC voltage, or each electrode",
+    "scope": "every view in this workspace · not saved in the deck",
+    "foot": "Every choice fills each electrode; its edge stays in the axis ink. The legend under the views names every color.",
+    "dc_voltage": {"label": "DC voltage", "help": "Each electrode filled by its DC voltage (its own, or its ladder’s value) on a scale centered on 0 V; RF is not shown", "legend_title": "Electrodes by DC voltage", "unit": "V"},
+    "each": {"label": "Each electrode", "help": "Each electrode its own color, in deck order; past the fill set’s last color the rest share the neutral, named in the legend", "legend_title": "Electrodes by electrode"},
+    "pick": {
+     "about": "A color the viewer picks for one legend entry of the electrodes (a swatch under the views): an electrode under Each electrode, a group under a drive choice; DC voltage takes none (its fills are a measurement). The chosen fill set's colors (electrode_schemes.fills; a palette pick names a slot and follows the theme and the set, a slot past the set's last color being the neutral), the mode's neutral, or a custom color drawn as given in every theme; warned, never refused (theme_checks.electrode_fills). Session memory per workspace, each Colors choice its own picks, keyed by the electrode's name or the group's key; a new deck clears them; never saved in the deck.",
+     "hint": "Click to choose this entry’s color",
+     "palette": "Palette",
+     "neutral": "Neutral",
+     "custom": "Custom",
+     "choose": "Choose…",
+     "reset": "Reset to the palette",
+     "close": "Esc closes",
+     "own": "your color",
+     "reset_all": "Reset colors",
+     "offer": "Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+     "workspace": "this workspace",
+     "a_group": "a group"
+    }
+   }
+  }
+ },
+ "view_notes": {
+  "about": "The View's informational notes (a pooled surface, a stale flight, a preview, paths not drawn): each carries a hide button; hidden, a note stays hidden for the session in its workspace until its text changes, and the place named here keeps it. Refusals, errors and the meshes' 'nothing is loaded' carry none. Where the views are cut (a slice that crosses no metal, one drawn at the domain's edge) is never a note over the views: it is a view advisory, shown with the deck's advisories. A front end draws these itself and asks the engine for nothing.",
+  "hide": {"label": "Hide this note", "title": "Hide this note for the session; it comes back if its text changes."},
+  "preview_kept": "The stamp keeps it: hover the stamp to read it."
+ },
+ "ui": {
+  "about": "The web shell's sizes, shared by both modes (its colours are under each mode's 'ui'). Lengths in CSS px on a 4 px grid; motion in ms, turned off when the system asks for reduced motion.",
+  "font_family": "Inter, Helvetica Neue, Arial, sans-serif",
+  "font_size": {"xs": 11, "sm": 12, "md": 13, "lg": 15},
+  "space": 4,
+  "radius": {"sm": 4, "md": 6, "lg": 8, "xl": 10},
+  "control_height": {"sm": 22, "md": 28, "lg": 32},
+  "panel_padding": 12,
+  "rail_width": 72,
+  "inspector_width": 300,
+  "motion_ms": {"fast": 120, "normal": 200},
+  "glow": {
+   "about": "A soft neon glow, a viewer option (Preferences > Appearance > Glow, on until turned off) that has an effect only in Electric Bugaloo: a blur of px around the accent, the focus ring, the pipeline squares and the progress bar, in each one's own color, and under the ion paths in the views a halo path_width_px wide at path_alpha in each path's own color. It is the theme's, not the data's: it never changes a value, a color or a size; with the glow off, or in light and dark (px 0), nothing is drawn.",
+   "path_width_px": 6,
+   "path_alpha": 0.3
+  }
+ },
+ "theme_checks": {
+  "about": "The checks a theme's note in Preferences states (theme.theme_checks, theme.theme_note), run on the mode's own tokens with the dataviz validator's rules and thresholds (theme.palette_checks, theme.ramp_checks) and the engine's contrast (theme.contrast_ratio): text inks on the interface surfaces and the plot's text on its surface at 4.5:1; the focus ring, the accent and the field boundary at 3:1; the series palette (OKLCH lightness inside the mode's band, chroma, color-blind and normal-vision separation of neighbors and of all pairs, 3:1 on the surface); the default magnitude scale's lightness monotone with visible steps and its low end at 2:1; the default signed scale's neutral and poles, as the Field menu's note checks them; the PE surface's topo look in a mode whose look it is (pe_sheet: its ramp, and its mesh and contour on every stop); the electrode fills (electrode_fills: the drive colors, the DC voltage scale's stops and the neutral) for normal vision and contrast, with no color-blind check. Only the noted themes carry a note: light and dark were validated before they were built, while Electric Bugaloo fails on purpose, accessibility not being its goal, and states each failure. Per theme (ion_gym/viz/themes/<id>.json, theme_checks): whether it is noted, its lightness band, and the electrode fills' contrast miss it states (stated_misses below).",
+  "electrode_fills": {
+   "about": "The electrode fills' checks (theme.electrode_fill_checks): every fill, every offered neutral and the DC scale's stops through each, ΔE slot1_delta_e or more from series slot 1, the ion paths' first color (the nearest other series color is recorded in the detail, not checked: the path casing keeps a path apart from a fill near its own color); none in the blue hues, OKLCH hue from blue_hues[0] to blue_hues[1] degrees, for a fill whose chroma is hue_chroma_min or more (a gray has no hue that reads); contrast or more on the surface, or a miss the mode states under stated_misses, which the check names and passes; and in a mode that offers a choice of neutral, each offered neutral ΔE slot1_delta_e or more from each of the eight fills (the DC poles among them). A color a viewer picks for one legend entry (view.scene picks) is warned, never refused: under contrast on a surface, a darkest 3-D face (the color times the mode's metal ambient, lighting_3d.metal) under dark_face, ΔE under slot1_delta_e from the viewer's path palette's first color, in the blue hues, or within look_alike_delta_e of another entry of the same legend.",
+   "slot1_delta_e": 15.0,
+   "blue_hues": [205, 300],
+   "hue_chroma_min": 0.02,
+   "contrast": 3.0,
+   "dark_face": 2.0,
+   "look_alike_delta_e": 10.0
+  },
+  "text": {"inks": ["text", "muted", "accent_text", "faint"], "on": ["bg", "panel", "raised", "accent_soft"],
+           "pairs": [["on_accent", "accent"], ["fresh_fg", "fresh_bg"], ["stale_fg", "stale_bg"], ["error_fg", "error_bg"]]},
+  "marks": {"inks": ["focus", "accent", "border_control"], "on": ["bg", "panel", "raised", "accent_soft"]}
+ }
+}

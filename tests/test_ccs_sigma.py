@@ -236,19 +236,45 @@ def test_no_extrapolation_warning_in_range_or_under_fixed():
     assert ccs.extrapolation_note(spec) is None
 
 
+def _moving_ion_tau_ns(spec, mz):
+    """Mean collision time at the birth speed, restated here
+    independently: v = max(the gas's Maxwell mean ion speed, the birth
+    speed), the birth speed being the beam's at ke_hi (when an energy is
+    declared and the direction is nonzero) and the source temperature's
+    Maxwell mean speed added in quadrature; mean free path mfp = kT (v /
+    c_rel) / (P sigma), with c_rel the exact Maxwell mean relative speed
+    against the gas, and tau = mfp / v."""
+    kb, amu, e = 1.380649e-23, 1.66053906660e-27, 1.602176634e-19
+    col, s = spec.collisions, spec.source
+    m_ion = mz * amu
+    m_gas = 28.0134 * amu
+    v_th = math.sqrt(8 * kb * col.T_k / (math.pi * m_ion))
+    beam = (s.ke_lo > 0 or s.ke_hi > 0) and any(d != 0 for d in s.direction)
+    v_ke = math.sqrt(2 * max(s.ke_hi, 0.0) * e / m_ion) if beam else 0.0
+    v_src = math.sqrt(8 * kb * s.temperature_k / (math.pi * m_ion))
+    v = max(v_th, math.sqrt(v_ke ** 2 + v_src ** 2))          # m/s
+    c_star = math.sqrt(2 * kb * col.T_k / m_gas)
+    c_bar = math.sqrt(8 * kb * col.T_k / (math.pi * m_gas))
+    s = v / c_star
+    c_rel = c_bar * ((s + 1 / (2 * s)) * 0.5 * math.sqrt(math.pi)
+                     * math.erf(s) + 0.5 * math.exp(-s * s))
+    sigma = ccs.ion_sigma_m2(col, mz, spec.source.charge)
+    mfp_m = kb * col.T_k * (v / c_rel) / (col.P_pa * sigma)
+    return 1e9 * mfp_m / v
+
+
 def test_step_advisory_warns_on_a_coarse_step_and_never_raises():
     spec = _gas_spec(dt_ns=2.0)
     note = hs_step_note(spec, 2.0)
     assert note is not None and note.startswith("WARNING")
-    # the requested step satisfies the rule for the worst ion at rest
-    col = spec.collisions
-    n_gas = col.P_pa / (1.380649e-23 * col.T_k)
-    m_gas = 28.0134 * 1.66053906660e-27
-    c_bar = math.sqrt(8 * 1.380649e-23 * col.T_k / (math.pi * m_gas))
-    worst = max(n_gas * ccs.ion_sigma_m2(col, m, 1) * c_bar
-                for m in spec.source.mz_list)
-    dt_ok_ns = 1e9 / worst / HS_DT_PER_COLLISION_TIME
+    # the advisory times an ion at its birth speed, never slower than the
+    # gas's thermal speed: a step just inside tau/20 of the worst ion
+    # passes, one just outside warns
+    worst_tau = min(_moving_ion_tau_ns(spec, m)
+                    for m in spec.source.mz_list)
+    dt_ok_ns = worst_tau / HS_DT_PER_COLLISION_TIME
     assert hs_step_note(spec, 0.999 * dt_ok_ns) is None
+    assert hs_step_note(spec, 1.001 * dt_ok_ns) is not None
 
 
 def test_step_advisory_is_silent_for_sds_and_vacuum():

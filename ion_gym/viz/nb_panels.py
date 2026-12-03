@@ -64,20 +64,24 @@ def show_instrument_panel(deck, *, banked=None, height=520, n_ions=24,
     import matplotlib.pyplot as _plt
     from ion_gym.io.sim_spec import SimSpec
     from ion_gym.physics.sim_build import build_run
+    from ion_gym.physics.ion_envelope import summary_value
     from ion_gym.viz.viz_core import scene_from_simspec, render_mpl
 
     spec = SimSpec.from_json(str(root / deck))
     spec.source.n_ions = int(n_ions)
     spec.source.seed = int(seed)
     model, fly, cols, births = build_run(spec)
-    trajs, fates = [], []
+    trajs, fates, masses = [], [], []
     for i in range(births.shape[0]):
         tr, st = fly(i)
         if tr is not None and len(tr):
             trajs.append(tr)
             fates.append(str(st.get("kind", "")))
+            # the ion's own flown mass (None when not recorded), which
+            # the figure colours its path by
+            masses.append(summary_value(st, "mz"))
     sc = scene_from_simspec(
-        spec, model, field="phi", trajs=trajs, fates=fates,
+        spec, model, field="phi", trajs=trajs, fates=fates, masses=masses,
         title=title or (f"{spec.name} — deck {Path(deck).name}, "
                         f"{len(trajs)} example ion(s), rendered live"))
     fig = render_mpl(sc) if views is None else render_mpl(sc, views=views)

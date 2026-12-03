@@ -1,0 +1,310 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "deck.show"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.show",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "coords_label": "r-z",
+   "deck": {
+    "bounds": {
+     "x_max": 20.0,
+     "x_max_on": true,
+     "x_min": 0.0,
+     "x_min_on": false,
+     "y_max": 5.0,
+     "y_max_on": false,
+     "y_min": 0.0,
+     "y_min_on": false,
+     "z_max": 0.0,
+     "z_max_on": false,
+     "z_min": 0.0,
+     "z_min_on": false
+    },
+    "builder": "",
+    "collisions": {
+     "P_torr": 0.0,
+     "T_k": 300.0,
+     "enabled": false,
+     "flow_mm_us": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "gas": "N2",
+     "gas_diam_nm": 0.366,
+     "model": "hs",
+     "sigma_model": "ccs_fit"
+    },
+    "geometry": {
+     "axial_extent_mm": null,
+     "dc_groups": [],
+     "depth_mm": 0.0,
+     "electrodes": [
+      {
+       "basis": null,
+       "color": [
+        200,
+        60,
+        60
+       ],
+       "dc": 0.0,
+       "dc_group": null,
+       "dc_index": null,
+       "dc_weight": null,
+       "is_grid": false,
+       "metal_depth_mm": null,
+       "name": "entrance",
+       "rf_groups": [],
+       "shapes": [
+        {
+         "height_mm": 1.0,
+         "type": "rect",
+         "width_mm": 4.0,
+         "x_mm": 4.0,
+         "y_mm": 3.0
+        }
+       ],
+       "stl": null
+      },
+      {
+       "basis": null,
+       "color": [
+        200,
+        60,
+        60
+       ],
+       "dc": 5.0,
+       "dc_group": null,
+       "dc_index": null,
+       "dc_weight": null,
+       "is_grid": false,
+       "metal_depth_mm": null,
+       "name": "centre",
+       "rf_groups": [],
+       "shapes": [
+        {
+         "height_mm": 1.0,
+         "type": "rect",
+         "width_mm": 3.0,
+         "x_mm": 8.5,
+         "y_mm": 2.5
+        }
+       ],
+       "stl": null
+      },
+      {
+       "basis": null,
+       "color": [
+        200,
+        60,
+        60
+       ],
+       "dc": 0.0,
+       "dc_group": null,
+       "dc_index": null,
+       "dc_weight": null,
+       "is_grid": false,
+       "metal_depth_mm": null,
+       "name": "exit",
+       "rf_groups": [],
+       "shapes": [
+        {
+         "height_mm": 1.0,
+         "type": "rect",
+         "width_mm": 4.0,
+         "x_mm": 12.0,
+         "y_mm": 3.0
+        }
+       ],
+       "stl": null
+      }
+     ],
+     "height_mm": 5.0,
+     "metal_depth_mm": 0.0,
+     "mm_per_gu": 0.5,
+     "rf_groups": [],
+     "stl_dir": null,
+     "stl_manifest": null,
+     "symmetry": {
+      "coords": "rz",
+      "planes": {
+       "x": "none",
+       "y": "none",
+       "z": "none"
+      }
+     },
+     "width_mm": 20.0
+    },
+    "import_path": "",
+    "integration": {
+     "dt_ns": 2.0,
+     "max_records": 100000,
+     "rec_every": 4,
+     "record_channels": [
+      "speed",
+      "ke_ev",
+      "e_field"
+     ],
+     "t_max_us": 10.0
+    },
+    "name": "toy r-z lens",
+    "notes": "Toy three-tube lens in r-z: DC only, 0.5 mm lattice.\nA toy deck for behavior tests: coarse lattice, few electrodes, short flights.",
+    "scene": null,
+    "schema_version": 2,
+    "source": {
+     "axis": "x",
+     "births_file": null,
+     "box_mm": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "charge": 1,
+     "direction": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "distribution": "disc",
+     "dv_fwhm_ms": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "fwhm_mm": null,
+     "ke_hi": 10.0,
+     "ke_lo": 10.0,
+     "len_mm": 0.0,
+     "mz_list": [
+      100.0
+     ],
+     "n_ions": 3,
+     "r_mm": 1.0,
+     "seed": 7,
+     "temperature_k": 0.0,
+     "tob_span_us": 0.0,
+     "trunc_mm": null,
+     "v_drift_mm_us": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x0_mm": 1.0,
+     "y0_mm": 0.0,
+     "z0_mm": 0.0
+    },
+    "stations": [
+     {
+      "axis": "x",
+      "kind": "detect",
+      "name": "detector",
+      "on_hit": "pass",
+      "pos_mm": 19.0,
+      "window": {
+       "y": [
+        -3.0,
+        3.0
+       ],
+       "z": [
+        -3.0,
+        3.0
+       ]
+      }
+     }
+    ],
+    "view": {
+     "color_by": "fate",
+     "decimate": 1,
+     "equipotential_lines": 8,
+     "mode": "2d",
+     "planes": [
+      "xy"
+     ],
+     "show_field": false
+    }
+   },
+   "name": "toy r-z lens"
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "c46317bd6011d9f7f425f8cc9e7aa950d2ab1d67ccf907071c40523f431bf8be",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

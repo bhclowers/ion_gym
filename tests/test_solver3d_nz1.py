@@ -18,6 +18,10 @@ Gates:
   Z-3 2-D LAPLACE: an interior node with a size-1 z-axis satisfies the
       pure 2-D 5-point mean (no spurious z self-coupling).
 """
+# Read by the pytest bridge: a solver-accuracy gate (symmetry and
+# dimension invariance of solved potentials), so it runs with the slow tier.
+GATE_MARKS = ("slow",)
+
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 
 import sys

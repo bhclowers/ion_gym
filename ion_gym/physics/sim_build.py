@@ -39,7 +39,8 @@ import numpy as np
 from ion_gym.advisories import advise
 from ion_gym.io.sim_spec import SimSpec, set_pitch
 from ion_gym.physics.sizing import record_volume
-from ion_gym.physics.collision3d import E_CHG, KG_AMU, KB
+from ion_gym.physics.collision3d import KG_AMU, KB
+from ion_gym.physics.kinematics import speed_mm_us
 
 # Preview cost gate: the transport-view geometry
 # preview voxelizes a 3-D builder's electrodes BEFORE any solve. Above
@@ -49,6 +50,27 @@ from ion_gym.physics.collision3d import E_CHG, KG_AMU, KB
 # import (the case that produced the old 48 h solve estimate) is well
 # above it and is correctly skipped rather than hanging the UI.
 PREVIEW_VOXEL_BUDGET = 30_000_000
+
+# build_run's way to take an oversized record on purpose, named in its
+# refusal: a script's or a notebook's lever (a front end names its own)
+RECORD_LEVER_BUILD_RUN = ("To take this record deliberately, pass "
+                          "build_run(..., record_budget_gb=<GB>).")
+
+
+class RecordTooLarge(MemoryError):
+    """build_run's refusal of a trajectory record past the budget, raised
+    before anything is built. `reason` says what is too large and what
+    would bring it under (the record's size, the ceiling, the deck's
+    levers); `lever` says how to take the record deliberately anyway. A
+    caller that sets the budget another way (an engine session setting)
+    raises it again with its own lever: the reason is the same."""
+
+    def __init__(self, reason: str, lever: str = RECORD_LEVER_BUILD_RUN):
+        super().__init__(reason, lever)
+        self.reason, self.lever = reason, lever
+
+    def __str__(self) -> str:
+        return f"{self.reason} {self.lever}"
 
 # Preview WORK budget for the shape rasterizer, in raster2d work units
 # (grid nodes x whole-grid passes per shape; a polygon costs two passes
@@ -67,11 +89,6 @@ PREVIEW_WORK_BUDGET = 1.0e9
 PREVIEW_PITCH_STEP = 1.1
 PREVIEW_PITCH_TRIES = 40
 
-# Gaussian FWHM = FWHM_PER_SIGMA * sigma.  Named because every beam spread
-# in this project is quoted as FWHM while every generator wants sigma, and
-# a bare 2.3548 in a function body is the kind of literal that drifts.
-FWHM_PER_SIGMA = 2.0 * math.sqrt(2.0 * math.log(2.0))
-
 # Bound on the truncated-Gaussian birth draw. gaussian_layout() keeps the
 # truncation at >= 1 sigma (>= 68% acceptance per draw), so this many
 # misses in a row is a broken layout, refused rather than looped on.
@@ -79,6 +96,51 @@ GAUSSIAN_BIRTH_TRIES = 1000
 
 
 # ---------------------------------------------------------------- source
+BIRTH_COLUMNS = ("x", "y", "z", "vx", "vy", "vz")   # tob defaults to 0
+
+
+def _birth_rows(path):
+    """[[x, y, z, vx, vy, vz, tob], ...] from a births CSV. A refusal names
+    the file, the columns and the line, never what the file holds: the
+    file is named inside a deck, and its text is not quoted back (a deck
+    naming some other text file would otherwise read it out a line at a
+    time)."""
+    import csv
+    rows = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            rd = csv.DictReader(fh)
+            have = set(rd.fieldnames or ())
+            missing = [c for c in BIRTH_COLUMNS if c not in have]
+            if missing:
+                found = [c for c in (*BIRTH_COLUMNS, "tob") if c in have]
+                raise ValueError(
+                    f"births_file {path!r}: missing column(s) {missing}; "
+                    f"its header names {len(have)} column(s), of which "
+                    f"{found or 'none'} are birth columns. These were "
+                    f"previously defaulted to 0.0, which for vz means a "
+                    f"packet with NO drift velocity -- it would fly, miss "
+                    f"the detector window and read as a transmission loss "
+                    f"rather than a malformed file.")
+            for r in rd:
+                row = []
+                for k in (*BIRTH_COLUMNS, "tob"):
+                    try:
+                        row.append(float(r.get(k, 0.0)))
+                    except (TypeError, ValueError):
+                        # the value is left out of the refusal and of its
+                        # cause: it is the file's text
+                        raise ValueError(
+                            f"births_file {path!r}: line {rd.line_num}, "
+                            f"column {k!r} is not a number") from None
+                rows.append(row)
+    except UnicodeDecodeError:
+        # the decoder's message quotes the byte it met
+        raise ValueError(f"births_file {path!r} is not UTF-8 text") \
+            from None
+    return rows
+
+
 def generate_births(spec: SimSpec):
     """(N,7) = [x,y,z,vx,vy,vz,tob] for any SourceSpec distribution.
     Velocities in mm/us; positions mm; tob us."""
@@ -88,50 +150,36 @@ def generate_births(spec: SimSpec):
 
     if s.distribution == "file":
         import os
+
+        from ion_gym.io.births import births_path
         bf = s.births_file
         # A relative births_file belongs to the DECK it was loaded from,
         # as STL paths do (stl_resolve). It used to be looked up in the
         # working folder FIRST, so a same-named file there silently
         # replaced the deck's ions (review R-07). A spec built in code (no
-        # deck) still reads relative to the working folder.
+        # deck) still reads relative to the working folder. The
+        # resolution is io.births.births_path, which the web and MCP
+        # servers' check of a deck's files uses too.
         base = getattr(spec, "_loaded_from", None)
         if bf and not os.path.isabs(bf) and base:
-            cand = os.path.join(os.path.dirname(os.path.abspath(base)), bf)
+            cand = births_path(spec)
             if not os.path.exists(cand):
                 raise FileNotFoundError(
                     f"births_file {bf!r} is relative, so it is read beside "
                     f"the deck: {cand} does not exist. Put the file next to "
                     f"the deck or give an absolute path (the working folder "
                     f"is not searched).")
-            bf = cand
+            bf = str(cand)
         s = type(s).from_dict({**s.to_dict(), "births_file": bf})
-        import csv
-        REQUIRED = ("x", "y", "z", "vx", "vy", "vz")   # tob defaults to 0
-        rows = []
-        with open(s.births_file, encoding="utf-8") as fh:
-            rd = csv.DictReader(fh)
-            have = set(rd.fieldnames or ())
-            missing = [c for c in REQUIRED if c not in have]
-            if missing:
-                raise ValueError(
-                    f"births_file {s.births_file!r}: missing column(s) "
-                    f"{missing}; header has {sorted(have)}. These were "
-                    f"previously defaulted to 0.0, which for vz means a "
-                    f"packet with NO drift velocity -- it would fly, miss "
-                    f"the detector window and read as a transmission loss "
-                    f"rather than a malformed file.")
-            for r in rd:
-                rows.append([float(r.get(k, 0.0)) for k in
-                             (*REQUIRED, "tob")])
-        out = np.array(rows)
+        out = np.array(_birth_rows(s.births_file))
         # mz_of() assigns mass by contiguous block: ion i -> mz_list[i//n_ions].
         # If the row count is not n_ions * len(mz_list) that mapping silently
         # mislabels masses, so refuse rather than fly the wrong m/z.
-        want = s.n_ions * max(1, len(s.mz_list))
+        want, blocks = s.total_ions()
         if len(out) != want:
             raise ValueError(
                 f"births_file {s.births_file!r} has {len(out)} rows but the "
-                f"spec declares n_ions={s.n_ions} x {max(1, len(s.mz_list))} "
+                f"spec declares n_ions={s.n_ions} x {blocks} "
                 f"masses = {want}. Masses are assigned by contiguous block "
                 f"(ion i -> mz_list[i//n_ions]), so a mismatch mislabels "
                 f"every ion past the first block. Set n_ions to match the "
@@ -144,10 +192,25 @@ def generate_births(spec: SimSpec):
         # never sees advisories still hears it
         import warnings
         warnings.warn(_zd, stacklevel=2)
+    # The beam rule, read once: an energy is drawn per ion when one is
+    # declared, and added along the normalized direction only when the
+    # directed term applies (SourceSpec.directed_beam_applies, the rule the
+    # hard-sphere step advisory times the beam by).
+    draw_energy = s.beam_energy_declared()
+    add_beam = s.directed_beam_applies()
+    if add_beam:
+        _d = np.array(s.direction, float)
+        d_hat = _d / float(np.linalg.norm(_d))
+    # The per-axis spread and the drift, read (and refused when malformed)
+    # by the source's own methods, the reading the hard-sphere step
+    # advisory times them by; None when the source declares none.
+    sig3 = s.birth_spread_sigmas()
+    v_drift = s.birth_drift()
 
     n_per = s.n_ions
-    n_mz = max(1, len(s.mz_list))
-    n = n_per * n_mz            # n_ions is PER m/z -> total across all masses
+    # n_ions is PER mass -> the total across all masses (SourceSpec's one
+    # rule, which the displays read too)
+    n, n_mz = s.total_ions()
     out = np.zeros((n, 7))
     ax = {"x": 0, "y": 1, "z": 2}[s.axis]
     # float dtype is ESSENTIAL: integer centres would make pos an int64
@@ -228,50 +291,26 @@ def generate_births(spec: SimSpec):
         # thermal bath (temperature_k) SUPERPOSE when both are declared.
         # Physically that is a beam AT a temperature -- the configuration
         # every real oa-TOF source is, and the one that carries the
-        # turn-around term. Historically temperature_k > 0 silently
-        # REPLACED the beam; no known spec declared both, so superposing
-        # defines new behavior without changing any existing config.
+        # turn-around term.
         v = np.zeros(3)
-        if s.ke_hi > 0 or s.ke_lo > 0:
+        if draw_energy:
             ke = rng.uniform(s.ke_lo, s.ke_hi)
-            sp = math.sqrt(2 * ke * E_CHG / m_kg) / 1000.0
-            d = np.array(s.direction, float)
-            _n = float(np.linalg.norm(d))
+            sp = speed_mm_us(mz, ke)
             # A zero direction leaves the directed term at zero: the energy
             # is IGNORED, announced once per generation above. The energy is
             # still DRAWN, so the random stream -- and every later birth --
-            # is what every earlier flight of such a deck used.
-            if _n > 0.0:
-                v = v + sp * (d / _n)
+            # is the same as with a direction.
+            if add_beam:
+                v = v + sp * d_hat
         if s.temperature_k > 0:
             sig = math.sqrt(KB * s.temperature_k / m_kg) / 1000.0
             v = v + rng.normal(size=3) * sig
-        dvf = list(s.dv_fwhm_ms or [])
-        if any(x for x in dvf):
-            if len(dvf) != 3:
-                raise ValueError(
-                    f"source: dv_fwhm_ms must be a 3-vector of per-axis "
-                    f"velocity FWHM in m/s (x, y, z); got {s.dv_fwhm_ms!r} "
-                    f"with {len(dvf)} entries. Silently padding would "
-                    f"assign a spread to the wrong axis, and in a planar "
-                    f"MRT the three axes are different physics.")
-            if any(x < 0 for x in dvf):
-                raise ValueError(
-                    f"source: dv_fwhm_ms entries are FWHM widths and cannot "
-                    f"be negative; got {s.dv_fwhm_ms!r}.")
-            # m/s -> mm/us is a factor 1e-3; FWHM -> sigma divides by 2.3548
-            sig3 = np.array(dvf, float) * 1e-3 / FWHM_PER_SIGMA
+        if sig3 is not None:
+            # the per-axis dv_fwhm_ms spread, added on each lab axis
             v = v + rng.normal(size=3) * sig3
-        vd = list(getattr(s, "v_drift_mm_us", None) or [])
-        if any(x for x in vd):
-            if len(vd) != 3:
-                raise ValueError(
-                    f"source: v_drift_mm_us must be a 3-vector of per-axis "
-                    f"drift velocity in mm/us; got {vd!r} with {len(vd)} "
-                    f"entries. Padding would put the drift on the wrong "
-                    f"axis, and in a planar MRT the fold direction is one "
-                    f"specific axis.")
-            v = v + np.array(vd, float)
+        if v_drift is not None:
+            # the constant v_drift_mm_us drift, added to every ion
+            v = v + v_drift
         out[i, 3:6] = v
         out[i, 6] = rng.uniform(0, s.tob_span_us)
     return out
@@ -405,6 +444,47 @@ def build_route(spec: SimSpec) -> BuildRoute:
 
 SOLID_3D_BUILDERS = ("stl3d", "scene3d", "shapes3d")
 
+# The 2-D routes (planar and stl2d share build_planar's kernel, r-z flies
+# tracer_rz): every one steps by velocity Verlet in vacuum and under
+# hard-sphere gas. Under SDS every route flies the shared SDS step.
+VERLET_BUILDERS = ("planar", "stl2d", "rz")
+
+# the one SDS scheme (sds.sds_step), on every route: the exact exponential
+# relaxation over the step for the field read at the step's midpoint
+SDS_SCHEME = "SDS exponential relaxation, midpoint field"
+
+
+def integrator_scheme(spec: SimSpec) -> str:
+    """Name of the time-stepping scheme build_run will fly this spec with,
+    read from the same route classification build_run dispatches on, so a
+    figure or report that states the integrator states the kernel that ran.
+
+    Under SDS every wired route flies the shared SDS step (sds.sds_step,
+    in build_planar, tracer_rz and tracer3d.fly3d_sds): SDS_SCHEME. In
+    vacuum or under hard-sphere gas: planar / stl2d / rz -> velocity Verlet
+    (build_planar, tracer_rz); stl3d / scene3d / shapes3d -> fourth-order
+    Runge-Kutta (tracer3d.fly3d). Refuses an unwired route or an unknown
+    collision model rather than naming a scheme no kernel runs."""
+    r = build_route(spec)
+    c = spec.collisions
+    model = str(getattr(c, "model", "")).lower() if c is not None else ""
+    gas_on = c is not None and bool(getattr(c, "enabled", False))
+    if gas_on and model not in ("hs", "sds"):
+        raise ValueError(
+            f"integrator_scheme: collisions.model {model!r} is not one of "
+            f"'hs' or 'sds', so no kernel flies it (route {r.builder!r}).")
+    if r.builder in VERLET_BUILDERS:
+        if gas_on and model == "sds":
+            return SDS_SCHEME
+        return "velocity Verlet"
+    if r.builder in SOLID_3D_BUILDERS:
+        if gas_on and model == "sds":
+            return SDS_SCHEME
+        return "Runge-Kutta, fourth order"
+    raise NotImplementedError(
+        f"integrator_scheme: route {r.builder!r} has no wired builder, so "
+        f"it has no integrator to report (coords {r.coords!r}).")
+
 
 def solved_3d_cache_key(spec: SimSpec):
     """The disk-cache key dict under which a full 3-D route (STL, native
@@ -458,11 +538,11 @@ def build_needs_solve(spec: SimSpec):
         #       build, cached bases or not. For a multi-channel drive on a
         #       big grid (e.g. SLIM: ~11 passes over 15M nodes) that is
         #       seconds-to-minutes of work.
-        # The UI uses this to decide inline (fast, no spinner) vs off-thread
-        # (spinner + live status). Treating "bases cached" as "fast" sent a
-        # cached SLIM down the INLINE path, freezing the UI for the whole
-        # channel compose with no spinner and no status to show for it.
-        # So: slow if the bases miss OR the drive
+        # A front end reads this to decide inline (fast, no spinner) vs
+        # off-thread (spinner + live status). Treating "bases cached" as
+        # "fast" sent a cached SLIM down the INLINE path, freezing the UI
+        # for the whole channel compose with no spinner and no status to
+        # show for it. So: slow if the bases miss OR the drive
         # composition will be heavy (more than one group on a large grid).
         # These are ion_gym's own modules: imported, never guarded (an
         # `except ImportError: return True` here answered a broken install
@@ -683,18 +763,6 @@ def preview_masks3d(spec: SimSpec):
     return None
 
 
-def has_3d_transport(spec: SimSpec):
-    """Does this spec's route display a 2-D cross-section of a genuinely
-    3-D transport device?  Lives HERE, beside build_run's own dispatch —
-    the one classification authority — so the UI asks a question instead
-    of naming a builder. stl3d/scene3d/shapes3d are all 3-D builders whose
-    geometry the transport view previews; the
-    preview itself is cost-gated in preview_masks3d, so a heavy STL simply
-    returns no preview rather than being excluded here by name."""
-    return build_route(spec).builder in ("stl3d", "scene3d",
-                                         "shapes3d")
-
-
 def preflight(spec: SimSpec):
     """The refusals build_run makes before it builds anything, after
     resolving the derived values it resolves. Returns (recording_error or
@@ -720,10 +788,18 @@ def preflight(spec: SimSpec):
 
 
 def build_run(spec: SimSpec, verbose=False,
-              solve_dtype=None, record_budget_gb=None):
+              solve_dtype=None, record_budget_gb=None, seed=None):
     """(model, fly_fn, col_names, births). Dispatches on geometry
     symmetry; only validated paths are wired. verbose=True prints stage
     timings from the STL builder (voxelize / solve / cache hit).
+
+    seed : a replayed run seed for a random-mode spec (source.seed null).
+        The build takes it as the seed it drew (source._drawn_seed), so
+        births and every per-ion seed are those of a build at that seed,
+        and source.seed is never touched: the deck stays in random mode
+        throughout. On a seeded spec it must equal source.seed (refused
+        otherwise: births of another seed would not match the ions the
+        fly function flies, which reads the deck's seed).
 
     record_budget_gb : memory the TRAJECTORY RECORD may use, in GB.
         None (default) derives the ceiling from system RAM, the same way
@@ -746,8 +822,9 @@ def build_run(spec: SimSpec, verbose=False,
       * integration.record_channels: e_x/e_y/e_z when a non-r-z deck
         records e_axial/e_radial (a save writes the channels the deck
         asked for).
-      * source._drawn_seed, in random mode: the seed this build drew
-        (in memory only; io.run_provenance records it with a run).
+      * source._drawn_seed, in random mode: the seed this build drew, or
+        the replayed `seed` (in memory only; io.run_provenance records it
+        with a run).
     Nothing else the deck says is changed; tests/test_build_run_writes.py
     holds that over the shipped decks.
     """
@@ -757,8 +834,18 @@ def build_run(spec: SimSpec, verbose=False,
     # it here makes each build a fresh run, so building the same spec
     # object twice no longer repeats the first run (pooled runs were
     # duplicates); within a build, everything shares the one printed seed.
-    if spec.source.seed is None and hasattr(spec.source, "_drawn_seed"):
-        del spec.source._drawn_seed
+    # A replayed seed is recorded as this build's draw instead, which
+    # resolve_run_seed then returns without drawing.
+    if seed is not None and spec.source.seed is not None \
+            and int(seed) != int(spec.source.seed):
+        raise ValueError(
+            f"build_run: the spec states source.seed {spec.source.seed}; a "
+            f"build with seed {seed} would not match the ions it flies")
+    if spec.source.seed is None:
+        if seed is not None:
+            spec.source._drawn_seed = int(seed)
+        elif hasattr(spec.source, "_drawn_seed"):
+            del spec.source._drawn_seed
     _rec_err, errs = preflight(spec)
     if _rec_err:
         raise ValueError(_rec_err)
@@ -798,14 +885,12 @@ def build_run(spec: SimSpec, verbose=False,
     # a script and a click refuse at the same place for the same reason.
     _rv = record_volume(spec, budget_gb=record_budget_gb)
     if _rv["tier"] == "refuse":
-        raise MemoryError(
+        raise RecordTooLarge(
             "trajectory record too large: "
             + "; ".join(x.replace("**", "") for x in _rv["lines"])
             + ". Nothing was built. " + " ".join(_rv["levers"][:3])
             + " rec_every is STORAGE ONLY -- tof, fate, impact position "
-            "and collision count are identical at any rec_every. To take "
-            "this record deliberately, pass "
-            "build_run(..., record_budget_gb=<GB>).")
+            "and collision count are identical at any rec_every.")
     if _rv["tier"] == "warn":
         advise("[RECORD] " + "; ".join(x.replace("**", "")
                                        for x in _rv["lines"]),

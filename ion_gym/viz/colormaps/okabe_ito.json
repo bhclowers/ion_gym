@@ -1,0 +1,13 @@
+{
+ "id": "okabe_ito",
+ "label": "Okabe–Ito",
+ "kind": "categorical",
+ "menus": {"palettes": {"order": 2}},
+ "source": {"name": "Okabe–Ito (Color Universal Design)", "author": "Masataka Okabe and Kei Ito", "license": "no license stated: published color values", "library": null},
+ "blurb": "The color-blind-safe set common in journals; six hues.",
+ "about": "The published colors in light; the dark version takes darker steps of three of them (#c48400, #c46c9c, #3d9bd0), the published ones being too light for the dark band.",
+ "versions": {
+  "light": ["#0072b2", "#e69f00", "#009e73", "#d55e00", "#cc79a7", "#56b4e9"],
+  "dark": ["#0072b2", "#c48400", "#009e73", "#d55e00", "#c46c9c", "#3d9bd0"]
+ }
+}

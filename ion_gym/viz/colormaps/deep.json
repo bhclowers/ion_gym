@@ -1,0 +1,12 @@
+{
+ "id": "deep",
+ "label": "Deep",
+ "kind": "categorical",
+ "menus": {"palettes": {"order": 3}},
+ "source": {"name": "Deep", "author": "ion_gym", "license": "GPL-3.0-or-later", "library": "own"},
+ "blurb": "Darker, high-contrast hues for print and projectors; every color clears 3:1 on white.",
+ "versions": {
+  "light": ["#c4501f", "#1c5cab", "#0f7f58", "#5a48c6", "#9a6a00", "#b2336b"],
+  "dark": ["#d9622f", "#4a86d8", "#1f9a6c", "#8a7be6", "#b98a10", "#d0568a"]
+ }
+}

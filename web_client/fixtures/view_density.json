@@ -1,0 +1,466 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "view.density"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.density",
+  "history_length": 18,
+  "ok": true,
+  "result": {
+   "cell_mm": 0.25,
+   "cell_note": "0.25 mm cells (half the solve pitch)",
+   "deck_kind": "rz",
+   "drawable": true,
+   "ends": {
+    "channels": {
+     "x": 0,
+     "y": 1,
+     "z": 2
+    },
+    "color_by": "mass",
+    "color_channels": [
+     {
+      "id": "speed",
+      "label": "Speed",
+      "phrase": "speed",
+      "unit": "mm/us"
+     },
+     {
+      "id": "ke_ev",
+      "label": "Kinetic energy",
+      "phrase": "kinetic energy",
+      "unit": "eV"
+     },
+     {
+      "id": "e_field",
+      "label": "|E| total",
+      "phrase": "|E| total",
+      "unit": "V/mm"
+     },
+     {
+      "id": "t",
+      "label": "Time",
+      "phrase": "time",
+      "unit": "us"
+     }
+    ],
+    "color_phrase": "by mass",
+    "decimation": {
+     "first_and_last_kept": false,
+     "note": "the end of each of 3 ions, none thinned",
+     "path_rule": "every ion's end",
+     "path_stride": 1,
+     "paths_sent": 3,
+     "paths_total": 3,
+     "points_sent": 3,
+     "points_total": 1745,
+     "rule": "End marks: the last record of every ion that recorded one, none thinned.",
+     "stride": null
+    },
+    "deck_kind": "rz",
+    "derived": {},
+    "drawable": true,
+    "end_marks": {
+     "3": "dot"
+    },
+    "fate": [
+     3,
+     3,
+     3
+    ],
+    "fate_names": {
+     "3": "bounding plane"
+    },
+    "field_key": "3c1b0902a225673a",
+    "geometry_key": "3c1b0902a225673a",
+    "ion": [
+     0,
+     1,
+     2
+    ],
+    "legend_title": "Paths by mass",
+    "mass": [
+     100.0,
+     100.0,
+     100.0
+    ],
+    "n_paths": 3,
+    "offsets": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "positions": [
+     [
+      20.0,
+      0.4936947822570801,
+      -0.3720666468143463
+     ],
+     [
+      20.0,
+      0.3038236200809479,
+      -0.30939731001853943
+     ],
+     [
+      20.0,
+      -0.6808630228042603,
+      0.13906052708625793
+     ]
+    ],
+    "radial": "signed",
+    "reason": null,
+    "run": "toy r-z lens [00:00:00]",
+    "scheme": "ion_gym",
+    "series": [
+     0,
+     0,
+     0
+    ],
+    "series_info": [
+     {
+      "color": {
+       "blueprint": "#4fd8e8",
+       "bugaloo": "#00f0ff",
+       "dark": "#3987e5",
+       "github_light_colorblind": "#0969da",
+       "gruvbox_dark_hard": "#83a598",
+       "gruvbox_light_hard": "#076678",
+       "kicad_2020": "#840000",
+       "light": "#2a78d6",
+       "monokai": "#66d9ef",
+       "outrun_dark": "#66b0ff",
+       "paper": "#2a78d6",
+       "slate": "#3987e5",
+       "solarized_dark": "#268bd2",
+       "token": "ion_gym.0"
+      },
+      "key": "100",
+      "label": "100 Da, 1+"
+     }
+    ],
+    "times": [
+     4.641953468322754,
+     4.638968467712402,
+     4.643260478973389
+    ],
+    "units": {
+     "mass": "Da",
+     "positions": "mm",
+     "r": "mm",
+     "times": "us"
+    },
+    "views": {
+     "3d": {
+      "x": "x",
+      "y": "y",
+      "z": "z"
+     },
+     "xy": {
+      "h": "y",
+      "v": "z"
+     },
+     "zr": {
+      "h": "x",
+      "v": "y"
+     }
+    }
+   },
+   "field_key": "3c1b0902a225673a",
+   "geometry_key": "3c1b0902a225673a",
+   "ions": 3,
+   "radial": "signed",
+   "reason": null,
+   "records": 1745,
+   "run": "toy r-z lens [00:00:00]",
+   "scale": {
+    "from_surface": true,
+    "kind": "density",
+    "log": true,
+    "text": "0.008 to 0.113 ion\u00b7\u00b5s per cell (log, from the surface)"
+   },
+   "species": {
+    "choices": [
+     {
+      "id": "all",
+      "label": "All ions",
+      "n_ions": 3
+     },
+     {
+      "id": "100",
+      "label": "100 Da, 1+",
+      "n_ions": 3
+     }
+    ],
+    "chosen": "all",
+    "label": "All ions"
+   },
+   "status": "Density of run 'toy r-z lens [00:00:00]' (view.density): 0.008 to 0.113 ion\u00b7\u00b5s per cell (log, from the surface) \u00b7 every record of every ion (3 ions, 1,745 records), none thinned \u00b7 time spent, 0.25 mm cells (half the solve pitch) \u00b7 per cell of the z\u2013x section, not divided by r; paths at their signed x, across the section plane",
+   "units": {
+    "cell_mm": "mm",
+    "counts": "ion\u00b7\u00b5s",
+    "extent_mm": "mm"
+   },
+   "views": {
+    "xy": {
+     "cells_held": 5,
+     "count_hi": 4.740922105165971,
+     "count_lo": 0.8072602716409603,
+     "counts": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.1360000371932983
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       4.740921974182129,
+       3.4040000438690186
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       3.8359999656677246,
+       0.807260274887085,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "extent_mm": [
+      -1.0,
+      0.75,
+      -0.75,
+      0.25
+     ],
+     "hi": 0.6758628197833104,
+     "label": "x\u2013y end-on",
+     "level": [
+      [
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       0.05537833273410797
+      ],
+      [
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       0.6758628487586975,
+       0.531989574432373
+      ],
+      [
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       }
+      ],
+      [
+       0.5838785767555237,
+       -0.09298641979694366,
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       },
+       {
+        "$num": "NaN"
+       }
+      ]
+     ],
+     "lo": -0.09298642027969702,
+     "normalization": "per cell of the x\u2013y end-on, every record projected onto it",
+     "text": "0.807 to 4.74 ion\u00b7\u00b5s per cell (log, from the surface)"
+    },
+    "zr": {
+     "cells_held": 228,
+     "count_hi": 0.11292210516625989,
+     "count_lo": 0.007999999999999119,
+     "counts": {
+      "$array": "a99",
+      "dtype": "f4",
+      "shape": [
+       7,
+       76
+      ],
+      "unit": "ion\u00b7\u00b5s"
+     },
+     "extent_mm": [
+      1.0,
+      20.0,
+      -1.0,
+      0.75
+     ],
+     "hi": -0.9472210340535634,
+     "label": "z\u2013x section",
+     "level": {
+      "$array": "a100",
+      "dtype": "f4",
+      "shape": [
+       7,
+       76
+      ],
+      "unit": null
+     },
+     "lo": -2.096910013008104,
+     "normalization": "per cell of the z\u2013x section, not divided by r; paths at their signed x, across the section plane",
+     "text": "0.008 to 0.113 ion\u00b7\u00b5s per cell (log, from the surface)"
+    }
+   },
+   "weight": {
+    "id": "time",
+    "label": "time spent",
+    "note": "each record weighted by the time it stands for (half the interval to each neighboring record): the ion-time spent in each cell",
+    "unit": "ion\u00b7\u00b5s"
+   }
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 18,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

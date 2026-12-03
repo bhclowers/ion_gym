@@ -128,6 +128,49 @@ def _wrap_note(text, width_in, font_pt):
     return "\n".join(lines)
 
 
+LABEL_PAD_IN = 0.06              # clear space left of a y-axis label
+
+
+def _fit_legend(ax, handles, renderer, **kw):
+    """Legend above ax with as many columns as fit the panel width: the
+    column count comes from the drawn text, so a larger font or a longer
+    label wraps to another row instead of running into the next panel.
+    Refuses when even one column is wider than the panel."""
+    ax_w = ax.get_window_extent(renderer).width
+    for ncol in range(len(handles), 0, -1):
+        leg = ax.legend(handles=handles, ncol=ncol, **kw)
+        if leg.get_window_extent(renderer).width <= ax_w:
+            return leg
+        leg.remove()
+    raise VizError(
+        f"legend entry {max((h.get_label() for h in handles), key=len)!r} "
+        f"is wider than its {ax_w / ax.figure.dpi:.2f} in panel at one "
+        f"column; shorten the label or widen the figure")
+
+
+def _left_overhang_in(ax, renderer):
+    """How far (in) the y tick labels and y label of ax reach left of the
+    axes' left edge, measured from the drawn text."""
+    left_px = ax.get_window_extent(renderer).x0
+    # get_tightbbox counts only the tick labels actually drawn inside the
+    # view limits, plus the axis label
+    drawn = ax.yaxis.get_tightbbox(renderer)
+    if drawn is None:
+        raise VizError("the y axis draws nothing to measure; a panel "
+                       "without a y axis cannot be laid out here")
+    return (left_px - drawn.x0) / ax.figure.dpi
+
+
+def _below_overhang_in(ax, renderer):
+    """How far (in) the x tick labels and x label of ax reach below the
+    axes' bottom edge, measured from the drawn text."""
+    drawn = ax.xaxis.get_tightbbox(renderer)
+    if drawn is None:
+        raise VizError("the x axis draws nothing to measure; a panel "
+                       "without an x axis cannot be laid out here")
+    return (ax.get_window_extent(renderer).y0 - drawn.y0) / ax.figure.dpi
+
+
 def stability_flight_figure(chart: StabilityChart, scan: BandScan, *,
                             width_in=PRINT_WIDTH_IN, font_pt=PRINT_FONT_PT,
                             label_pt=PRINT_LABEL_PT,
@@ -177,17 +220,18 @@ def stability_flight_figure(chart: StabilityChart, scan: BandScan, *,
         axA.set_ylim(a.min(), a.max())
         axA.set_xlabel(chart.q_label)
         axA.set_ylabel(chart.a_label)
-        axA.legend(handles=[
+        handles_a = [
             Patch(facecolor=STABLE_FILL, alpha=STABLE_ALPHA,
                   edgecolor=BOUNDARY_COLOR, lw=0.9,
                   label=chart.region_label),
             Line2D([], [], marker="o", ls="none", color=SURVIVED_COLOR,
                    mec="white", ms=MARKER_PT, label=chart.survived_label),
             Line2D([], [], marker="x", ls="none", color=LOST_COLOR,
-                   mew=1.2, ms=MARKER_PT, label=chart.lost_label)],
-            loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=3,
-            frameon=False, handlelength=1.0, borderaxespad=0.2,
-            columnspacing=0.8, handletextpad=0.4)
+                   mew=1.2, ms=MARKER_PT, label=chart.lost_label)]
+        legend_kw_a = dict(loc="lower left", bbox_to_anchor=(0.0, 1.0),
+                           frameon=False, handlelength=1.0,
+                           borderaxespad=0.2, columnspacing=0.8,
+                           handletextpad=0.4)
 
         # ---- B: computed band and flown transmission ----------------------
         axB.axvspan(lo, hi, color=STABLE_FILL, alpha=STABLE_ALPHA, lw=0)
@@ -197,14 +241,53 @@ def stability_flight_figure(chart: StabilityChart, scan: BandScan, *,
         axB.set_ylim(-0.03, 1.03)
         axB.set_xlabel(scan.x_label)
         axB.set_ylabel(scan.y_label)
-        axB.legend(handles=[
+        handles_b = [
             Patch(facecolor=STABLE_FILL, alpha=STABLE_ALPHA,
                   label=scan.band_label),
             Line2D([], [], marker="o", color=SCAN_COLOR, mec="white",
-                   ms=MARKER_PT, lw=1.0, label=scan.scan_label)],
-            loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2,
-            frameon=False, handlelength=1.6, borderaxespad=0.2,
-            columnspacing=1.0)
+                   ms=MARKER_PT, lw=1.0, label=scan.scan_label)]
+        legend_kw_b = dict(loc="lower left", bbox_to_anchor=(0.0, 1.0),
+                           frameon=False, handlelength=1.6,
+                           borderaxespad=0.2, columnspacing=1.0)
+
+        # ---- fit the layout to the drawn text -----------------------------
+        # The margins above are starting values. The tick labels and axis
+        # labels are measured and the left margin and the gap widened to
+        # clear them, so a larger font or a longer tick label cannot clip
+        # the y label or push it into the neighbouring panel.
+        renderer = fig.canvas.get_renderer()
+        margin_l = max(MARGIN_L_IN,
+                       _left_overhang_in(axA, renderer) + LABEL_PAD_IN)
+        gap = max(GAP_IN, _left_overhang_in(axB, renderer) + LABEL_PAD_IN)
+        panel_w = (width_in - margin_l - MARGIN_R_IN - gap) / 2.0
+        if panel_w <= 1.0:
+            raise VizError(
+                f"the axis labels need {margin_l:.2f} in on the left and a "
+                f"{gap:.2f} in gap, leaving {panel_w:.2f} in per panel at "
+                f"width_in {width_in}; widen the figure or reduce font_pt")
+        axA.set_position([margin_l / width_in, y0, panel_w / width_in, h])
+        axB.set_position([(margin_l + panel_w + gap) / width_in, y0,
+                          panel_w / width_in, h])
+        legends = (_fit_legend(axA, handles_a, renderer, **legend_kw_a),
+                   _fit_legend(axB, handles_b, renderer, **legend_kw_b))
+        # a legend that wrapped to more rows is taller: grow the top margin
+        # (and the figure) to hold it, keeping the panel height fixed
+        leg_h = max(lg.get_window_extent(renderer).height
+                    for lg in legends) / fig.dpi
+        margin_t = max(MARGIN_T_IN, leg_h + LABEL_PAD_IN)
+        # and the x tick labels and x label need their own drawn height
+        xlabel_in = max(XLABEL_IN,
+                        max(_below_overhang_in(ax, renderer)
+                            for ax in (axA, axB)) + LABEL_PAD_IN)
+        if margin_t > MARGIN_T_IN or xlabel_in > XLABEL_IN:
+            fig_h = margin_t + panel_h_in + xlabel_in + note_h
+            fig.set_size_inches(width_in, fig_h)
+            y0 = (xlabel_in + note_h) / fig_h
+            h = panel_h_in / fig_h
+            axA.set_position([margin_l / width_in, y0,
+                              panel_w / width_in, h])
+            axB.set_position([(margin_l + panel_w + gap) / width_in, y0,
+                              panel_w / width_in, h])
 
         for ax, lab in zip((axA, axB), letters):
             ax.annotate(lab, xy=(0.0, 1.0), xycoords="axes fraction",
@@ -212,8 +295,8 @@ def stability_flight_figure(chart: StabilityChart, scan: BandScan, *,
                         fontsize=label_pt, fontweight="bold",
                         va="bottom", ha="left")
         if operating_note:
-            for x_in, note in ((MARGIN_L_IN, chart.note),
-                               (MARGIN_L_IN + panel_w + GAP_IN, scan.note)):
+            for x_in, note in ((margin_l, chart.note),
+                               (margin_l + panel_w + gap, scan.note)):
                 fig.text(x_in / width_in, (note_h - 0.04) / fig_h,
                          _wrap_note(note, panel_w, note_pt),
                          fontsize=note_pt, color="0.30", ha="left",

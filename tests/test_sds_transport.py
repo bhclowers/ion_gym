@@ -141,6 +141,9 @@ def test_drift_is_K_z_times_E_with_the_sign_of_z(route, coords, depth,
     assert np.allclose(k, want, rtol=1e-3), (k.min(), k.max(), want)
 
 
+# a statistical check (400 ions, the mean squared displacement within 15 %
+# of 6 D t) on every route: the slow tier
+@pytest.mark.slow
 @pytest.mark.parametrize("charge", [1, 2])
 @pytest.mark.parametrize("route,coords,depth", ROUTES,
                          ids=[r[0] for r in ROUTES])

@@ -91,13 +91,18 @@ def _shape_volume(shape, coords, mirror_axes, extents_mm, *, el_name,
                 f"the non-negative half with the plane at 0 supplying the "
                 f"image; author the [0,+] half (a symmetric-through-plane "
                 f"shape is [0, hi]).")
-        if hi < 0.0 or lo > extents_mm[ai]:
+        # the nodes' own span, in the frame the shapes are authored in
+        # (origin_mm shifts it; comparing with [0, extent] refused valid
+        # ranges on a shifted deck)
+        c_lo, c_hi = float(coords[ai][0]), float(coords[ai][-1])
+        if hi < c_lo - _POLY_EDGE_TOL or lo > c_hi + _POLY_EDGE_TOL:
             raise ValueError(
                 f"electrode {el_name!r} shape #{shape_pos} "
                 f"({shape.type!r}): extrude {ext['axis']}=[{lo:g},{hi:g}] "
-                f"mm lies entirely outside the stored domain "
-                f"[0, {extents_mm[ai]:g}] mm on that axis — the shape "
-                f"would rasterize empty. Fix the range or the domain.")
+                f"mm lies entirely outside the grid's nodes, which span "
+                f"[{c_lo:g}, {c_hi:g}] mm on that axis in the deck frame — "
+                f"the shape would rasterize empty. Fix the range or the "
+                f"domain.")
     a1, a2 = _inplane_axes(ai)
     A, B = plane_grid_views(coords[a1], coords[a2],
                             what=f"shapes3d cross-section "

@@ -83,17 +83,18 @@ def secular_micro(t_us, v_mmus, period_us: float):
 
 
 def slowest_rf_period_us(spec) -> float:
-    """Longest RF period among declared groups (covers all drives).
-    Refuses when the spec declares no RF group — a confinement thermal
-    split without a drive period is a caller error, not a default."""
-    groups = list(spec.geometry.rf_groups or [])
-    freqs = [g.frequency_hz for g in groups if g.frequency_hz and
-             g.frequency_hz > 0.0]
+    """Longest period among the deck's active RF drives
+    (SimSpec.active_rf_frequencies: positive frequency and nonzero
+    amplitude), which covers every faster drive's cycle. Refuses when
+    there is none -- a confinement thermal split without a drive period
+    is a caller error, not a default."""
+    freqs = spec.active_rf_frequencies()
     if not freqs:
         raise ValueError(
-            "spec declares no RF group with a positive frequency; "
-            "secular/micromotion windowing needs the drive period. "
-            "Pass period_us explicitly if this run is DC-only.")
+            "spec declares no active RF drive (a group with a positive "
+            "frequency and a nonzero amplitude); secular/micromotion "
+            "windowing needs the drive period. Pass period_us explicitly "
+            "if this run is DC-only.")
     return 1.0e6 / min(freqs)
 
 
@@ -305,9 +306,10 @@ def confinement_report(results, cols: Sequence[str], spec, *,
     # emittance, clearance, retention and E2 all remain defined. The
     # report therefore carries rf_period_us=None and omits T_sec/T_mic
     # — a REPORTED absence. Callers that require a period still use
-    # slowest_rf_period_us, which refuses by name.
-    has_rf = any(g.frequency_hz and g.frequency_hz > 0.0
-                 for g in (spec.geometry.rf_groups or []))
+    # slowest_rf_period_us, which refuses by name. A group at zero
+    # amplitude drives nothing, so it is DC-only too: the one rule is
+    # SimSpec.active_rf_frequencies, the same slowest_rf_period_us reads.
+    has_rf = bool(spec.active_rf_frequencies())
     if period_us is not None:
         p_us = period_us
     elif has_rf:
@@ -506,20 +508,204 @@ def slope_temperature(ke_ev, *, fit_from_pctl: float = 20.0,
     return float(-1.0 / (slope * KB_EV))
 
 
+# Drift flag of two_estimator_report: the axis is reported as drifting
+# when the directed-motion term m<v>^2/kB exceeds this fraction of the
+# drift-subtracted T_var.
+DRIFT_FLAG_FRACTION = 0.05
+# Single-species check of two_estimator_report: for ONE mass, the
+# identity T_mean = T_var + m<v>^2/kB holds sample for sample. A residual
+# above this fraction of T_mean means the energies and the velocities
+# imply different masses (a pooled multi-species ensemble, or the wrong
+# m_kg), and the report refuses. Clean single-species data sit near 1e-4.
+MASS_CONSISTENCY_FRACTION = 0.02
+
+# Seed of the random velocity SIGNS rebuilt from per-axis KE (paired with
+# the ion index), so a run assesses identically in every session.
+KE_SIGN_SEED = 0x6B65
+
+# Hot-spot threshold: a cell is hot when the most energetic sample it
+# hosted reaches this many kT of the bath (the deck's gas temperature).
+# The one default for the app's hot-spot map, the notebooks and the
+# confinement score.
+HOTSPOT_DEFAULT_KT = 10.0
+
+
+def hot_threshold_ev(temperature_k: float,
+                     kt_multiple: float = HOTSPOT_DEFAULT_KT) -> float:
+    """The hot-spot threshold in eV: kt_multiple * kT at temperature_k.
+    Refuses a temperature that is not positive (no bath, no kT)."""
+    if not temperature_k > 0:
+        raise ValueError(f"hot_threshold_ev: the bath temperature must be "
+                         f"> 0 K, got {temperature_k!r}")
+    return float(kt_multiple) * KB_EV * float(temperature_k)
+
+
+def default_hot_threshold(collisions) -> dict:
+    """The default hot-spot threshold for a deck: HOTSPOT_DEFAULT_KT times
+    kT at its gas temperature, through the one gas authority
+    (collision3d.resolve_collisions). Returns dict(threshold_ev,
+    kt_multiple, T_k). A vacuum deck has no gas temperature to measure kT
+    against and is refused by name rather than given an assumed one."""
+    from ion_gym.physics.collision3d import resolve_collisions
+    gas = resolve_collisions(collisions)
+    if gas is None:
+        raise ValueError(f"vacuum run: there is no gas temperature for the "
+                         f"default threshold ({HOTSPOT_DEFAULT_KT:g} kT); "
+                         f"give a hot threshold in eV")
+    T = float(gas.T_k)
+    return dict(threshold_ev=hot_threshold_ev(T),
+                kt_multiple=HOTSPOT_DEFAULT_KT, T_k=T)
+
+
+class ThermalInputError(ValueError):
+    """The ions handed to thermal_inputs cannot be assessed as one species.
+    `species` lists the distinct masses (Da) found, so a caller can name
+    them in its own words."""
+
+    def __init__(self, message, species=()):
+        super().__init__(message)
+        self.species = tuple(species)
+
+
+def thermal_inputs(trajs, cols: Sequence[str], masses_da, ion_ids):
+    """Per-axis velocity, kinetic-energy and time arrays for
+    two_estimator_report, assembled from ONE species' recorded flights.
+    The app's temperature assessment and notebook 05 both call this, so
+    the numbers they print come from the same inputs.
+
+    trajs: per-ion trajectory arrays; cols: their column names;
+    masses_da: per-ion mass (Da); ion_ids: per-ion index, which seeds the
+    rebuilt velocity signs below.
+
+    Per ion and axis:
+      velocity  the recorded vx, vy, vz. When the record stores per-axis
+                KE (ke_x, ke_y, ke_z) but its velocity columns are all
+                zero, |v| is rebuilt from that KE with a random sign
+                drawn from (KE_SIGN_SEED, ion index): T_var uses v^2 and
+                the true distribution is zero-mean symmetric, so the sign
+                is immaterial, while an unsigned |v| would bias T_var
+                (about 108 K for a true 300 K).
+      KE        the recorded ke_x, ke_y, ke_z when they are populated
+                (records written before every channel was filled carry
+                all-zero slots, which are not trusted while real
+                velocities exist); otherwise 1/2 m v_axis^2 / e from the
+                one conversion (records.derived_channel).
+      time      the recorded t column.
+      ion       the position of the sample's ion in `trajs` (0, 1, ...),
+                so two_estimator_report windows each ion's own record
+                for the secular/micromotion split.
+
+    Refuses, with a ThermalInputError naming what did not line up: no
+    vx, vy, vz columns; an ion without a mass; more than one mass (the
+    estimators take one); mismatched list lengths. Returns
+    dict(V=..., KE=..., T=..., ION=... each {axis: 1-D array},
+    mass_da=...)."""
+    from ion_gym.io.records import TrajRecord, derived_channel
+    from ion_gym.physics.kinematics import speed_mm_us
+    trajs = list(trajs)
+    masses = list(masses_da)
+    ids = list(ion_ids)
+    if not (len(trajs) == len(masses) == len(ids)):
+        raise ThermalInputError(
+            f"thermal_inputs: {len(trajs)} trajectories, {len(masses)} "
+            f"masses and {len(ids)} ion ids; one of each per ion")
+    if not trajs:
+        raise ThermalInputError("no trajectories to assess")
+    if not all(c in cols for c in ("vx", "vy", "vz")):
+        raise ThermalInputError(
+            f"the record has no vx, vy, vz channels (columns: {list(cols)}); "
+            f"the temperature estimators need the velocity")
+    if any(m is None for m in masses):
+        raise ThermalInputError(
+            f"{sum(m is None for m in masses)} of {len(masses)} ions carry "
+            f"no mass; a temperature needs each ion's mass")
+    species = sorted({float(m) for m in masses})
+    if len(species) != 1:
+        raise ThermalInputError(
+            f"{len(species)} species in the assessed ions "
+            f"({', '.join(f'{m:g} Da' for m in species)}); the temperature "
+            f"estimators take ONE ion mass", species=species)
+    mass = species[0]
+    V = {"x": [], "y": [], "z": []}
+    KE = {"x": [], "y": [], "z": []}
+    T = {"x": [], "y": [], "z": []}
+    ION = {"x": [], "y": [], "z": []}
+    for pos, (traj, ion) in enumerate(zip(trajs, ids)):
+        rec = TrajRecord(traj, cols)
+        v = {ax: rec[f"v{ax}"] for ax in "xyz"}
+        v_present = any(bool(np.any(v[ax])) for ax in "xyz")
+        ke_rec = None
+        if all(f"ke_{ax}" in rec for ax in "xyz"):
+            ke_rec = {ax: rec[f"ke_{ax}"] for ax in "xyz"}
+            if v_present and not any(bool(np.any(ke_rec[ax]))
+                                     for ax in "xyz"):
+                # all-zero KE slots beside real velocities: not trusted
+                ke_rec = None
+        if ke_rec is not None and not v_present:
+            # energies recorded, velocities not: rebuild signed |v|
+            rng = np.random.default_rng((KE_SIGN_SEED, int(ion)))
+            for ax in "xyz":
+                mag = speed_mm_us(mass, np.clip(ke_rec[ax], 0, None))
+                V[ax].append(mag * rng.choice((-1.0, 1.0), size=mag.shape))
+                KE[ax].append(ke_rec[ax])
+        elif ke_rec is not None:
+            for ax in "xyz":
+                V[ax].append(v[ax])
+                KE[ax].append(ke_rec[ax])
+        else:
+            # no per-axis KE recorded: derived by the one conversion
+            for ax in "xyz":
+                V[ax].append(v[ax])
+                KE[ax].append(derived_channel(f"ke_{ax}", rec, mass))
+        for ax in "xyz":
+            T[ax].append(rec["t"])
+            ION[ax].append(np.full(len(rec["t"]), pos, dtype=np.int64))
+    return dict(V={ax: np.concatenate(V[ax]) for ax in V},
+                KE={ax: np.concatenate(KE[ax]) for ax in KE},
+                T={ax: np.concatenate(T[ax]) for ax in T},
+                ION={ax: np.concatenate(ION[ax]) for ax in ION},
+                mass_da=mass)
+
+
 def two_estimator_report(v_by_axis, ke_by_axis, m_kg, *,
                          fit_from_pctl: float = 20.0, n_bins: int = 80,
                          t_by_axis=None, rf_period_us=None,
-                         bath_K=None):
-    """Per-axis two-estimator temperatures: T_var
+                         ion_by_axis=None, bath_K=None,
+                         drift_fraction: float = DRIFT_FLAG_FRACTION,
+                         mass_tolerance: float = MASS_CONSISTENCY_FRACTION):
+    """Per-axis two-estimator temperatures for ONE ion species: T_var
     (drift-subtracted velocity variance), T_mean (drift-SENSITIVE mean
     KE), and T_slope (energy-tail fit). v_by_axis/ke_by_axis are dicts
-    {'x'|'y'|'z': 1-D ensemble arrays}; m_kg is the ion mass. Axes with
-    no motion (2-D solve) yield None. Returns {axis: {T_var, T_mean,
-    T_slope, v_mean, n, drift}} — the SAME numbers notebook 05 prints,
-    from ONE code path. Physics: T_var and T_mean AGREE on a drift-free
-    axis (that agreement is the physical result); they SPLIT only under
-    bulk drift. T_slope reads the tail shape independently, so
-    T_var != T_slope flags a non-thermal (hot-tailed) distribution."""
+    {'x'|'y'|'z': 1-D arrays sampled together, same length per axis};
+    m_kg is that species' mass. Axes with no motion (2-D solve) yield
+    None. Returns {axis: {T_var, T_mean, T_drift, T_slope, v_mean, n,
+    drift, ...}}, the numbers notebook 05 and the GUI print, from one
+    code path.
+
+    Physics: for one mass, T_mean = T_var + T_drift exactly, where
+    T_drift = m<v>^2/kB is the directed (bulk-drift) term. So the two
+    agree on a drift-free axis and split by exactly the drift term
+    otherwise; `drift` is True when T_drift exceeds drift_fraction of
+    T_var. T_slope reads the tail shape independently, so T_var !=
+    T_slope flags a non-thermal (hot-tailed) distribution.
+
+    A pooled multi-species ensemble breaks the identity (KE carries each
+    ion's own mass, m_kg is one mass), so the report REFUSES when the
+    residual exceeds mass_tolerance of T_mean. Split the ensemble by
+    species and call once per species.
+
+    The secular/micromotion split (T_sec, T_mic) needs t_by_axis,
+    rf_period_us and ion_by_axis ({axis: per-sample ion index}, as
+    thermal_inputs returns under "ION"): each ion's record is windowed
+    on its own, then the per-ion secular means and micromotion residuals
+    are pooled. Windowing the pooled samples would average different
+    ions together and call their thermal spread micromotion. t_by_axis
+    with a period but no ion_by_axis is refused."""
+    if t_by_axis is not None and rf_period_us and ion_by_axis is None:
+        raise ValueError(
+            "two_estimator_report: the secular/micromotion split needs "
+            "ion_by_axis (the ion index of every sample) beside t_by_axis, "
+            "so each ion's record is windowed on its own")
     out = {}
     for ax in ("x", "y", "z"):
         v = np.asarray(v_by_axis.get(ax, []), float)
@@ -527,30 +713,61 @@ def two_estimator_report(v_by_axis, ke_by_axis, m_kg, *,
         if v.size == 0 or np.allclose(v, 0.0):
             out[ax] = None                 # no motion on this axis
             continue
-        ke_pos = ke[ke > 0]
-        if ke_pos.size == 0:
+        if ke.size != v.size:
+            raise ValueError(f"two_estimator_report axis {ax}: {v.size} "
+                             f"velocity samples but {ke.size} KE samples; "
+                             f"the two must be sampled together")
+        if not (ke > 0).any():
             out[ax] = None
             continue
-        T_mean = 2.0 * ke_pos.mean() / KB_EV
-        T_var = m_kg * np.var(v * MMUS_TO_MS) / KB_J
+        # mean over ALL samples (a sample at rest is a real sample), the
+        # same samples T_var uses, so the identity below is exact
+        T_mean = 2.0 * ke.mean() / KB_EV
+        v_si = v * MMUS_TO_MS
+        T_var = m_kg * np.var(v_si) / KB_J
+        T_drift = m_kg * v_si.mean() ** 2 / KB_J
+        residual = abs(T_mean - (T_var + T_drift))
+        if residual > mass_tolerance * max(T_mean, 1e-12):
+            raise ValueError(
+                f"two_estimator_report axis {ax}: T_mean {T_mean:.1f} K but "
+                f"T_var + T_drift = {T_var + T_drift:.1f} K at m = "
+                f"{m_kg / KG_AMU:.2f} Da (residual {residual / T_mean:.1%} > "
+                f"{mass_tolerance:.0%}). The energies and velocities imply "
+                f"different masses: a multi-species ensemble pooled under one "
+                f"mass, or the wrong m_kg. Split by species and call once each.")
         T_slope = slope_temperature(ke, fit_from_pctl=fit_from_pctl,
                                     n_bins=n_bins)
-        drift = abs(T_var - T_mean) > 0.05 * max(T_var, 1.0)
+        drift = T_drift > drift_fraction * max(T_var, 1e-12)
         # secular/micromotion split (needs the time axis + RF period):
         # T_var = T_sec + T_mic in energy, so a sub-bath T_var is
         # accounted for by T_mic (driven wiggle), not sub-bath cooling.
         T_sec = T_mic = None
         if t_by_axis is not None and rf_period_us:
             t = np.asarray(t_by_axis.get(ax, []), float)
+            ion = np.asarray(ion_by_axis.get(ax, []))
             if t.size == v.size and t.size >= 4:
-                sc, mc = secular_micro(t, v, rf_period_us)
-                if sc is not None:
+                if ion.size != t.size:
+                    raise ValueError(
+                        f"two_estimator_report axis {ax}: {t.size} time "
+                        f"samples but {ion.size} ion indices; the two must "
+                        f"be sampled together")
+                sec_all, mic_all = [], []
+                for k in np.unique(ion):
+                    sel = ion == k
+                    sc, mc = secular_micro(t[sel], v[sel], rf_period_us)
+                    if sc is not None:
+                        sec_all.append(sc)
+                        mic_all.append(mc)
+                if sec_all:
+                    sc = np.concatenate(sec_all)
+                    mc = np.concatenate(mic_all)
                     T_sec = m_kg * np.var(sc * MMUS_TO_MS) / KB_J
                     T_mic = m_kg * np.var(mc * MMUS_TO_MS) / KB_J
         excess = None if bath_K is None else (T_var - float(bath_K))
-        out[ax] = dict(T_var=T_var, T_mean=T_mean, T_slope=T_slope,
+        out[ax] = dict(T_var=T_var, T_mean=T_mean, T_drift=T_drift,
+                       T_slope=T_slope,
                        T_sec=T_sec, T_mic=T_mic, excess_K=excess,
-                       v_mean=float(v.mean()), n=int(ke_pos.size),
+                       v_mean=float(v.mean()), n=int(ke.size),
                        drift=bool(drift))
     return out
 
@@ -572,18 +789,32 @@ def survival_report(results, cols, spec, *, confined_fate=2,
     larger = faster bleed. half_life_ms is when frac hits 0.5 (None if it
     never does). Species are pooled to the WORST (min surviving frac per
     window) so a single leaking species is not averaged away.
+
+    A lost ion's loss time is its termination time, summary["tof"]; a
+    lost ion without one is refused. A total loss (final retention 0, in
+    whatever window) is the explicit worst score, loss_per_ms = inf, and
+    half_life_ms is the last window edge at which at least half were
+    alive (0 when that is the start of the flight).
     """
+    if n_windows < 2:
+        raise ValueError(f"survival_report: n_windows must be at least 2 "
+                         f"to fit a loss rate, got {n_windows}")
     t_max = float(spec.integration.t_max_us)
     edges = np.linspace(0.0, t_max, n_windows + 1)
-    # per species, get each ion's loss time (NaN if it survived)
+    # per species, get each ion's loss time (None if it survived)
     by_species = {}
     for r in results:
         mz = float(r.summary.get("mz", 0.0))
         fate = r.summary.get("kind")
-        t_loss = r.summary.get("t_loss_us", None)
-        if t_loss is None and fate != confined_fate:
-            # lost but no recorded loss time -> treat as lost at t_max
-            t_loss = t_max
+        t_loss = None
+        if fate != confined_fate:
+            t_loss = r.summary.get("tof")
+            if t_loss is None:
+                raise ValueError(
+                    f"survival_report: an ion of m/z {mz:g} was lost (fate "
+                    f"{fate}) but its summary records no termination time "
+                    f"('tof'); its loss cannot be placed in a window")
+            t_loss = float(t_loss)
         by_species.setdefault(mz, []).append(
             (fate == confined_fate, t_loss))
 
@@ -605,6 +836,12 @@ def survival_report(results, cols, spec, *, confined_fate=2,
     # loss rate: slope of -ln(frac) vs t(ms), over windows with frac>0
     ts_ms = np.array([t for t, f in curve]) / 1000.0
     fr = np.array([f for t, f in curve])
+    if final <= 1e-6:
+        # every ion lost by t_max, in whatever window: the worst score
+        half_us = max([0.0] + [t for t, f in curve if f >= 0.5])
+        return dict(t_max_us=t_max, survival_curve=curve,
+                    loss_per_ms=float("inf"), final_retention=final,
+                    half_life_ms=half_us / 1000.0)
     good = fr > 1e-6
     loss_per_ms = 0.0
     if good.sum() >= 2 and (fr[good] < 1.0 - 1e-9).any():
@@ -636,7 +873,9 @@ def make_survival_objective(*, target_hold_ms=3.0, d_min_mm=0.5,
       tier 2  feasible-clearance   : loss_cost + w_temp * excess_T
         loss_cost = 100 * loss_per_ms * target_hold_ms
           (fraction of the deck lost over the target hold, x100 — a
-           design losing 1%/ms over a 3 ms goal scores 3; a stable one 0)
+           design losing 1%/ms over a 3 ms goal scores 3; a stable one 0;
+           every ion lost by t_max (survival_report's loss_per_ms = inf)
+           scores inf, the worst)
         excess_T = worst-species excess temperature (K), so a cold
           design is preferred among equally-stable ones. w_temp scales
           K into the same range as loss_cost (default: 20 K ~ 1 loss pt).
@@ -668,6 +907,8 @@ def make_survival_objective(*, target_hold_ms=3.0, d_min_mm=0.5,
         if excess_T_max_K is not None and excessT is not None \
                 and excessT > excess_T_max_K:
             return 1.0e2 * (excessT / excess_T_max_K)
+        if surv["loss_per_ms"] == float("inf"):
+            return float("inf")          # every ion lost: the worst score
         loss_cost = 100.0 * surv["loss_per_ms"] * target_hold_ms
         temp_cost = w_temp * (excessT if excessT is not None else 0.0)
         return float(loss_cost + temp_cost)
@@ -675,6 +916,36 @@ def make_survival_objective(*, target_hold_ms=3.0, d_min_mm=0.5,
     objective.__name__ = ("survival_hold{0:g}ms_d{1:g}"
                           .format(target_hold_ms, d_min_mm))
     return objective
+
+
+def carpet_surfaces(spec):
+    """(bottom tops, top bottoms) in mm: the top face (max y) of each rect
+    shape of a bottom_* electrode and the bottom face (min y) of each rect
+    shape of a top_* electrode, the RF carpets' surfaces as a cell_board
+    deck names them. Two empty lists on a deck with no carpets."""
+    lo_tops, hi_bots = [], []
+    for el in spec.geometry.electrodes:
+        nm = getattr(el, "name", "") or ""
+        for sh in el.shapes:
+            d = sh.to_dict()
+            if d.get("type") != "rect":
+                continue
+            y0, y1 = d["y_mm"], d["y_mm"] + d["height_mm"]
+            if nm.startswith("bottom"):
+                lo_tops.append(y1)
+            elif nm.startswith("top"):
+                hi_bots.append(y0)
+    return lo_tops, hi_bots
+
+
+# Said by thermal_assessment when the deck names no carpet electrodes: the
+# ride height is a carpet measurement, not a failure on any other geometry.
+# Worded as what it looks for, not "no carpets": a SLIM deck whose carpet
+# electrodes are named otherwise is not measured either.
+RIDE_HEIGHT_NOT_APPLICABLE = (
+    "not measured: the ride height is the ions' standoff from RF carpet "
+    "surfaces, read from electrodes named bottom_* and top_* (as the "
+    "cell-board builder names them), and this deck has none")
 
 
 def ride_height_report(results, cols, spec, *, axis="y", confined_fate=2):
@@ -696,18 +967,7 @@ def ride_height_report(results, cols, spec, *, axis="y", confined_fate=2):
     middle half of the gap (the 'cold zone'). Positions are pooled over
     surviving ions' recorded frames.
     """
-    lo_tops, hi_bots = [], []
-    for el in spec.geometry.electrodes:
-        nm = getattr(el, "name", "") or ""
-        for sh in el.shapes:
-            d = sh.to_dict()
-            if d.get("type") != "rect":
-                continue
-            y0, y1 = d["y_mm"], d["y_mm"] + d["height_mm"]
-            if nm.startswith("bottom"):
-                lo_tops.append(y1)
-            elif nm.startswith("top"):
-                hi_bots.append(y0)
+    lo_tops, hi_bots = carpet_surfaces(spec)
     if not lo_tops or not hi_bots:
         raise ValueError(
             "ride_height_report: cannot locate carpet surfaces — spec has "
@@ -759,3 +1019,186 @@ def ride_height_report(results, cols, spec, *, axis="y", confined_fate=2):
         frac_within_1mm=float(np.mean(standoff < 1.0)),
         frac_within_half_mm=float(np.mean(standoff < 0.5)),
         mid_fraction=float(np.mean((y > mid_lo) & (y < mid_hi))))
+
+
+def thermal_confinement_score(flown, cols: Sequence[str], m_kg: float, *,
+                              bath_K: float, extent_mm: dict,
+                              hot_cell_mm: float, w_hot: float,
+                              survive_min: float,
+                              hot_kt: float = HOTSPOT_DEFAULT_KT,
+                              temp_axes=("x", "y"), hot_axes=("x", "y"),
+                              steady_frac: float = 0.5,
+                              confined_fate=2) -> dict:
+    """The scalar confinement objective of the SLIM optimization
+    notebooks, from ONE code path for every route:
+
+        score = max over temp_axes of T_var  +  w_hot * n_hot
+
+    with any ensemble whose surviving fraction is below survive_min
+    EXCLUDED (score = inf, held = False), not penalised: an optimizer
+    will otherwise quench the temperature by losing the ions.
+
+    T_var is the drift-subtracted velocity-variance temperature over the
+    steady part (the last steady_frac of each record) of the SURVIVORS,
+    pooled over the ensemble (two_estimator_report). n_hot counts
+    fixed-size spatial cells (hot_cell_mm, laid over extent_mm[axis] =
+    (lo, hi) for the two hot_axes so counts compare across candidates)
+    whose MAXIMUM recorded kinetic energy, over ALL flights including
+    the lost ones, reaches hot_kt times kT at bath_K: where ions died is
+    signal. A 3-D device scores its transverse plane by passing hot_axes
+    = ("x", "y") with the transport axis collapsed; the transport axis
+    carries the drive's drift and is not a temperature.
+
+    flown is the ensemble driver's list of (trajectory, summary); cols
+    names the record columns. Returns {survive, n, n_used, T, T_<axis>
+    ..., n_hot, score, held}; T is inf and n_hot -1 when no survivor
+    has a usable record.
+    """
+    from scipy.stats import binned_statistic_2d
+    from ion_gym.io.records import TrajRecord
+    from ion_gym.physics.kinematics import ke_ev
+    if not 0 < steady_frac <= 1:
+        raise ValueError(f"steady_frac must be in (0, 1], got {steady_frac}")
+    if len(hot_axes) != 2:
+        raise ValueError(f"hot_axes names the two binning axes, got "
+                         f"{hot_axes}")
+    for ax in hot_axes:
+        if ax not in extent_mm:
+            raise ValueError(f"extent_mm lacks the hot axis {ax!r}: "
+                             f"{sorted(extent_mm)}")
+    # one mass scores the whole ensemble, so the ensemble must be one
+    # species: a pooled multi-species run would mis-weight every T_var
+    species = sorted({float(s["mz"]) for _, s in flown if "mz" in s})
+    if len(species) > 1:
+        raise ValueError(f"thermal_confinement_score: the ensemble holds "
+                         f"{len(species)} species {species} but is scored "
+                         f"at one mass ({m_kg / KG_AMU:.2f} Da); score each "
+                         f"species separately")
+    kinds = [str(s.get("kind", "")) for _, s in flown]
+    confined = str(confined_fate)
+    survive = kinds.count(confined) / max(1, len(kinds))
+    V = {ax: [] for ax in temp_axes}
+    KE = {ax: [] for ax in temp_axes}
+    pos = {ax: [] for ax in hot_axes}
+    ke_all = []
+    n_used = 0
+    for (tr, _s), k in zip(flown, kinds):
+        if tr is None or len(tr) < 10:
+            continue
+        rec = TrajRecord(tr, cols)
+        for ax in hot_axes:
+            pos[ax].append(np.asarray(rec[ax], float))
+        ke_all.append(np.asarray(rec["ke_ev"], float))
+        if k != confined:
+            continue
+        n_used += 1
+        i0 = int(len(tr) * (1.0 - steady_frac))
+        for ax in temp_axes:
+            v = np.asarray(rec[f"v{ax}"][i0:], float)
+            V[ax].append(v)
+            KE[ax].append(ke_ev(m_kg / KG_AMU, v * v))
+    row = dict(survive=survive, n=len(kinds), n_used=n_used)
+    if n_used == 0:
+        row.update(T=float("inf"), n_hot=-1, score=float("inf"), held=False)
+        for ax in temp_axes:
+            row[f"T_{ax}"] = float("inf")
+        return row
+    V = {ax: np.concatenate(V[ax]) for ax in V}
+    KE = {ax: np.concatenate(KE[ax]) for ax in KE}
+    rep = two_estimator_report(V, KE, m_kg, bath_K=bath_K)
+    for ax in temp_axes:
+        row[f"T_{ax}"] = float(rep[ax]["T_var"])
+    T = max(row[f"T_{ax}"] for ax in temp_axes)
+    a, b = hot_axes
+    bins = []
+    rng = []
+    for ax in hot_axes:
+        lo, hi = (float(v) for v in extent_mm[ax])
+        if not hi > lo:
+            raise ValueError(f"extent_mm[{ax!r}] = ({lo}, {hi}) is empty")
+        bins.append(max(4, int(round((hi - lo) / hot_cell_mm))))
+        rng.append((lo, hi))
+    st = binned_statistic_2d(np.concatenate(pos[a]), np.concatenate(pos[b]),
+                             np.concatenate(ke_all), statistic="max",
+                             bins=bins, range=rng)
+    thr = hot_threshold_ev(bath_K, hot_kt)
+    n_hot = int(np.nansum(st.statistic >= thr))
+    held = survive >= survive_min
+    row.update(T=float(T), n_hot=n_hot, hot_threshold_ev=float(thr),
+               score=(float(T) + w_hot * n_hot) if held else float("inf"),
+               held=held)
+    return row
+
+
+def thermal_assessment(spec, flown, cols: Sequence[str], *,
+                       fit_from_pctl: float = 20.0, n_bins: int = 80):
+    """THE temperature assessment of one species' flights: the inputs
+    (thermal_inputs), the two-estimator report with the secular and
+    micromotion split (the deck's slowest RF period; none on a DC-only
+    deck) and the excess over the gas bath (none in vacuum), the ride
+    height, and, when no axis shows motion, why.
+
+    flown: IonResult-like objects (traj, summary, index) with trajectories
+    and a recorded mass. Raises ThermalInputError when they are not one
+    species or lack the velocity channels.
+
+    Returns dict(report, inputs, mass_da, m_kg, rf_period_us, bath_K,
+    ride_height | ride_height_error, no_motion): ride_height is None with
+    ride_height_note on a deck with no bottom_* or top_* electrodes (the
+    measurement does not apply); ride_height_error is a deck with one side
+    only, or a degenerate gap. no_motion is None, or
+    dict(axes=[per-axis n, v_rms, KE>0 count, mean KE>0], cause=text).
+    """
+    from ion_gym.physics.collision3d import resolve_collisions
+    from ion_gym.physics.constants import KG_AMU
+    from ion_gym.physics.ion_envelope import summary_value
+    ins = thermal_inputs([r.traj for r in flown], cols,
+                         [summary_value(r.summary, "mz") for r in flown],
+                         [int(r.index) for r in flown])
+    m_kg = ins["mass_da"] * KG_AMU
+    try:
+        rf_period = slowest_rf_period_us(spec)
+    except ValueError:
+        rf_period = None                # DC-only deck: no split
+    gas = resolve_collisions(spec.collisions)
+    bath = None if gas is None else float(gas.T_k)
+    rep = two_estimator_report(ins["V"], ins["KE"], m_kg,
+                               fit_from_pctl=fit_from_pctl, n_bins=n_bins,
+                               t_by_axis=ins["T"], rf_period_us=rf_period,
+                               ion_by_axis=ins["ION"], bath_K=bath)
+    no_motion = None
+    if all(rep.get(ax) is None for ax in ("x", "y", "z")):
+        axes = []
+        for ax in ("x", "y", "z"):
+            a = np.asarray(ins["V"][ax], float)
+            k = np.asarray(ins["KE"][ax], float)
+            kpos = int((k > 0).sum())
+            axes.append(dict(axis=ax, n=int(a.size),
+                             v_rms=(float(np.sqrt(np.mean(a * a)))
+                                    if a.size else 0.0),
+                             ke_pos=kpos,
+                             ke_pos_mean=(float(k[k > 0].mean())
+                                          if kpos else 0.0)))
+        sds = bool(spec.collisions.enabled) and str(
+            spec.collisions.model) == "sds"
+        no_motion = dict(axes=axes, cause=(
+            "SDS gas model carries NO thermal velocity by design (drift + "
+            "positional diffusion); use HS for a temperature read" if sds
+            else "velocities recorded are ~zero; check that vx/vy/vz "
+                 "recording is on and the run is not endpoint-only"))
+    out = dict(report=rep, inputs=ins, mass_da=float(ins["mass_da"]),
+               m_kg=float(m_kg), rf_period_us=rf_period, bath_K=bath,
+               no_motion=no_motion)
+    lo_tops, hi_bots = carpet_surfaces(spec)
+    if not lo_tops and not hi_bots:
+        # not a carpet deck: the measurement does not apply (not an error)
+        out["ride_height"] = None
+        out["ride_height_note"] = RIDE_HEIGHT_NOT_APPLICABLE
+        return out
+    try:
+        out["ride_height"] = ride_height_report(flown, cols, spec)
+    except ValueError as e:
+        # a carpet deck whose surfaces cannot be read (one side missing,
+        # a degenerate gap): a real problem, said as such
+        out["ride_height_error"] = str(e)
+    return out

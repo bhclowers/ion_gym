@@ -43,11 +43,15 @@ SOLVE_FUNCTIONS = {
     "physics/build_planar.py": ("build_planar_model",
                                 "_assert_planar_fold_symmetry"),
     "physics/build_rz.py": ("build_rz_model",),
-    "physics/build_stl3d.py": ("_grid_from_spec", "stl_masks_3d",
-                               "_declared_mirror_axes", "_solve_stl3d_bases"),
+    "physics/build_stl3d.py": ("_grid_from_spec", "stl_grid_meshes",
+                               "stl_masks_3d", "_declared_mirror_axes",
+                               "_solve_stl3d_bases"),
     "physics/build_shapes3d.py": ("_inplane_axes", "_shape_volume",
                                   "electrode_mask_3d", "shapes_masks_3d"),
     "physics/build_scene3d.py": ("scene_of", "scene_masks_3d"),
+    "physics/build_stl.py": ("_require_trimesh", "_grid_counts_2d",
+                             "stl_slab_meshes", "stl_masks_2d",
+                             "_stl_geom_signature", "_stl_bases"),
 }
 
 

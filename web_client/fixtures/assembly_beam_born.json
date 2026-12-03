@@ -1,0 +1,467 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "assembly.beam"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.beam",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "charge": 1,
+   "chip": {
+    "text": "born from stack",
+    "tone": "info"
+   },
+   "declaration": null,
+   "form": null,
+   "from_stage": {
+    "stage": "stack",
+    "text": "The packet is made by flying stack's own source, 4 ions per mass (beam.n), and posed into the world. Its source is edited as stack's source, with stack as the stage being edited. A declared packet would replace from_stage; that is set in the JSON.",
+    "title": "This beam is born from stage 'stack' (beam.from_stage)"
+   },
+   "kind": "from_stage",
+   "mass_label": "m/z 100 (100 Da, 1+)",
+   "mz": 100.0,
+   "n_rows": 0,
+   "seed": 7,
+   "seed_from": "source.seed of stage 'stack', the stage being edited",
+   "status": "assembly.beam: born from stage 'stack' (beam.from_stage), 4 ions per mass (beam.n)",
+   "tables": {
+    "axes": [
+     "x",
+     "y",
+     "z"
+    ],
+    "axis_sign_default": 1.0,
+    "curvature_min_ions": 100,
+    "curvature_warn": 0.1,
+    "distributions": [
+     {
+      "id": "single",
+      "in_form": true,
+      "label": "Single value",
+      "params": [
+       {
+        "key": "value",
+        "label": "value",
+        "unit": null
+       }
+      ],
+      "seeded": false
+     },
+     {
+      "id": "uniform",
+      "in_form": true,
+      "label": "Uniform",
+      "params": [
+       {
+        "key": "min",
+        "label": "min",
+        "unit": null
+       },
+       {
+        "key": "max",
+        "label": "max",
+        "unit": null
+       }
+      ],
+      "seeded": true
+     },
+     {
+      "id": "gaussian",
+      "in_form": true,
+      "label": "Gaussian",
+      "params": [
+       {
+        "key": "mean",
+        "label": "mean",
+        "unit": null
+       },
+       {
+        "key": "sigma",
+        "label": "\u03c3",
+        "unit": null
+       }
+      ],
+      "seeded": true
+     },
+     {
+      "id": "grid",
+      "in_form": true,
+      "label": "Grid",
+      "params": [
+       {
+        "key": "min",
+        "label": "min",
+        "unit": null
+       },
+       {
+        "key": "max",
+        "label": "max",
+        "unit": null
+       }
+      ],
+      "seeded": false
+     },
+     {
+      "id": "list",
+      "in_form": false,
+      "label": "List",
+      "params": [
+       {
+        "key": "values",
+        "label": "values",
+        "unit": null
+       }
+      ],
+      "seeded": false
+     },
+     {
+      "id": "maxwellian",
+      "in_form": true,
+      "label": "Maxwellian",
+      "params": [
+       {
+        "key": "temperature_k",
+        "label": "temperature",
+        "unit": "K"
+       }
+      ],
+      "seeded": true
+     }
+    ],
+    "format_scalars": {
+     "beam_envelope": [],
+     "cylindrical": [
+      "r_mm",
+      "theta_deg",
+      "z_mm"
+     ],
+     "direction_ke": [
+      "dir_x",
+      "dir_y",
+      "dir_z",
+      "ke_ev"
+     ],
+     "direction_momentum": [
+      "dir_x",
+      "dir_y",
+      "dir_z",
+      "momentum_amu_mm_us"
+     ],
+     "direction_speed": [
+      "dir_x",
+      "dir_y",
+      "dir_z",
+      "speed_mm_per_us"
+     ],
+     "velocity_vector": [
+      "vx",
+      "vy",
+      "vz"
+     ],
+     "xyz": [
+      "x_mm",
+      "y_mm",
+      "z_mm"
+     ]
+    },
+    "list_note": "a list is an array: edit it in the JSON",
+    "plane_distributions": [
+     {
+      "id": "gaussian",
+      "label": "Gaussian"
+     },
+     {
+      "id": "uniform",
+      "label": "Uniform"
+     },
+     {
+      "id": "grid",
+      "label": "Grid"
+     }
+    ],
+    "plane_fields": [
+     {
+      "default": null,
+      "key": "size_mm",
+      "label": "Size",
+      "simple": true,
+      "unit": "mm"
+     },
+     {
+      "default": null,
+      "key": "divergence_mrad",
+      "label": "Divergence",
+      "simple": true,
+      "unit": "mrad"
+     },
+     {
+      "default": null,
+      "key": "focus_mm",
+      "label": "Focus at",
+      "simple": true,
+      "unit": "mm"
+     },
+     {
+      "default": 0.0,
+      "key": "center_mm",
+      "label": "Center",
+      "simple": false,
+      "unit": "mm"
+     },
+     {
+      "default": 0.0,
+      "key": "mean_angle_mrad",
+      "label": "Mean angle",
+      "simple": false,
+      "unit": "mrad"
+     },
+     {
+      "default": "gaussian",
+      "key": "distribution",
+      "label": "Shape",
+      "simple": false,
+      "unit": null
+     }
+    ],
+    "position_formats": [
+     {
+      "help": "Cartesian position",
+      "id": "xyz",
+      "label": "x, y, z"
+     },
+     {
+      "help": "Cylindrical position",
+      "id": "cylindrical",
+      "label": "r, \u03b8, z"
+     },
+     {
+      "help": "Position and angle per plane",
+      "id": "beam_envelope",
+      "label": "Beam envelope"
+     }
+    ],
+    "scalars": {
+     "dir_x": {
+      "label": "direction x",
+      "unit": null
+     },
+     "dir_y": {
+      "label": "direction y",
+      "unit": null
+     },
+     "dir_z": {
+      "label": "direction z",
+      "unit": null
+     },
+     "ke_ev": {
+      "label": "kinetic energy",
+      "unit": "eV"
+     },
+     "momentum_amu_mm_us": {
+      "label": "momentum",
+      "unit": "Da\u00b7mm/\u00b5s"
+     },
+     "r_mm": {
+      "label": "r",
+      "unit": "mm"
+     },
+     "speed_mm_per_us": {
+      "label": "speed",
+      "unit": "mm/\u00b5s"
+     },
+     "theta_deg": {
+      "label": "\u03b8",
+      "unit": "deg"
+     },
+     "tob_us": {
+      "label": "time of birth",
+      "unit": "\u00b5s"
+     },
+     "vx": {
+      "label": "vx",
+      "unit": "mm/\u00b5s"
+     },
+     "vy": {
+      "label": "vy",
+      "unit": "mm/\u00b5s"
+     },
+     "vz": {
+      "label": "vz",
+      "unit": "mm/\u00b5s"
+     },
+     "x_mm": {
+      "label": "x",
+      "unit": "mm"
+     },
+     "y_mm": {
+      "label": "y",
+      "unit": "mm"
+     },
+     "z_mm": {
+      "label": "z",
+      "unit": "mm"
+     }
+    },
+    "twiss_units": {
+     "alpha": null,
+     "beta": "mm",
+     "emittance": "mm\u00b7mrad"
+    },
+    "velocity_formats": [
+     {
+      "help": "vx, vy, vz",
+      "id": "velocity_vector",
+      "label": "Velocity"
+     },
+     {
+      "help": "A direction and a speed",
+      "id": "direction_speed",
+      "label": "Direction, speed"
+     },
+     {
+      "help": "A direction and a kinetic energy",
+      "id": "direction_ke",
+      "label": "Direction, energy"
+     },
+     {
+      "help": "A direction and a momentum",
+      "id": "direction_momentum",
+      "label": "Direction, momentum"
+     },
+     {
+      "help": "Position and angle per plane",
+      "id": "beam_envelope",
+      "label": "Beam envelope"
+     }
+    ]
+   }
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": "stack",
+    "edited": false,
+    "editing": "stack",
+    "flight": "toy gas stack (2-stage variant) [00:00:00]",
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant)",
+    "pipeline": {
+     "analyze": {
+      "reason": "the flight's Handoff counts (Analyze \u203a Handoff)",
+      "status": "fresh"
+     },
+     "fly": {
+      "reason": "the assembly flown as it stands",
+      "status": "fresh"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": true,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8917cb1aba7af371d7534d6b00314888bc1562f0d60c21773c6b714331e890e0",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

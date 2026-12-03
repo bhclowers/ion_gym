@@ -13,6 +13,8 @@ tracer_tdep fly through. This module holds no integrator.
 """
 
 import numpy as np
+
+from ion_gym.physics.symmetry import mirror_unfold, mirror_unfold_coords
 from numba import njit
 
 
@@ -22,8 +24,8 @@ def build_field(Z, U, phi, symmetry="cylindrical"):
     interpolator node-for-node."""
     if symmetry == "cylindrical":
         assert abs(U[0]) < 1e-12, "cylindrical grid must start at the axis"
-        Ue = np.concatenate([-U[:0:-1], U])
-        pe = np.concatenate([phi[:, :0:-1], phi], axis=1)
+        Ue = mirror_unfold_coords(U)
+        pe = mirror_unfold(phi, 1)
     else:
         Ue, pe = U.copy(), phi.copy()
     dpz, dpu = np.gradient(pe, Z, Ue)          # V/mm

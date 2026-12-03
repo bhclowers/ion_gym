@@ -45,6 +45,7 @@ __all__ = [
     "MissingPhysicsKey", "SCHEMA_VERSION",
     "set_pitch", "PitchChange",
     "check_recording_capacity", "min_rec_every", "flight_steps",
+    "strobe_period_ns", "non_strobe_rec_every",
     "BASE_CHANNELS", "OPTIONAL_CHANNELS", "RADIAL_CHANNELS",
     "build_travelling_wave", "retune_travelling_wave",
     "reverse_travelling_wave", "travelling_wave_groups",
@@ -57,27 +58,69 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 
 
-SCHEMA_VERSION = 1
+# The schema a saved deck declares. Version 2: station kind 'impact_plane'
+# stops ions crossing INSIDE its window, and the plate with an opening is
+# kind 'aperture_plate'. In version 1 'impact_plane' was that plate.
+SCHEMA_VERSION = 2
+# The deck schemas this ion_gym reads. A version 1 deck reads as before,
+# except a windowed impact_plane, which is refused (its meaning changed;
+# SimSpec.from_dict names the kind that keeps it).
+READ_SCHEMA_VERSIONS = (1, 2)
+# The first schema whose impact_plane stops ions inside its window.
+IMPACT_PLANE_STOPS_SCHEMA = 2
 
 
-def check_schema_version(d, what="SimSpec"):
+def check_schema_version(d, what="SimSpec", reads=READ_SCHEMA_VERSIONS):
     """Refuse a deck whose declared schema_version this version of
-    ion_gym does not read.
+    ion_gym does not read (`reads`), and return the version it is read
+    as.
 
     A deck written for a later schema may mean something different by
     the same keys, and saving it would relabel it as this version, so it
     is refused rather than loaded on trust. A deck that declares no
     version predates versioning and is read as version 1."""
     if "schema_version" not in d:
-        return          # pre-versioning deck: read as version 1
+        return 1        # pre-versioning deck: read as version 1
     v = d["schema_version"]
-    if type(v) is not int or v != SCHEMA_VERSION:
+    if type(v) is not int or v not in reads:
+        said = (str(reads[0]) if len(reads) == 1
+                else ", ".join(str(r) for r in reads[:-1])
+                + f" and {reads[-1]}")
         raise ValueError(
             f"{what}: schema_version {v!r} is not one this ion_gym reads "
-            f"(it reads {SCHEMA_VERSION}). A deck written for a different "
+            f"(it reads {said}). A deck written for a different "
             f"schema can mean something different by the same keys; load it "
             f"with the ion_gym that wrote it, or correct the declared "
-            f"version if the content is version {SCHEMA_VERSION}.")
+            f"version if the content is version {reads[-1]}.")
+    return v
+
+
+def old_impact_plane_errors(d, version):
+    """The refusal of a deck read at a schema before
+    IMPACT_PLANE_STOPS_SCHEMA whose station of kind 'impact_plane' has a
+    window: in that schema the window was the plate's opening (inside
+    passed, outside stopped); now an impact_plane stops ions INSIDE its
+    window. Loading it with the new meaning would invert its flights
+    without a word, so each such station is named, with the kind that
+    keeps the old behavior. An empty-window impact_plane was a wall and
+    still is one. [] when nothing is refused."""
+    if version >= IMPACT_PLANE_STOPS_SCHEMA:
+        return []
+    errs = []
+    for st in d.get("stations") or []:
+        if (isinstance(st, dict) and st.get("kind") == "impact_plane"
+                and st.get("window")):
+            errs.append(
+                f"station {st.get('name', '<unnamed>')!r}: kind "
+                f"'impact_plane' with a window CHANGED MEANING in "
+                f"schema_version {IMPACT_PLANE_STOPS_SCHEMA}. This deck "
+                f"(schema_version {version}) means a plate whose window is "
+                f"its opening (inside passes, outside stops); an "
+                f"impact_plane now stops ions crossing INSIDE its window. "
+                f"For the old behavior use kind 'aperture_plate'; for the "
+                f"new one declare schema_version "
+                f"{IMPACT_PLANE_STOPS_SCHEMA}. Update the deck.")
+    return errs
 
 # Builders whose geometry is NOT carried in the spec's electrodes. For these
 # the ElectrodeSpec is a VOLTAGE record (name/dc/rf_group/basis) and the
@@ -136,6 +179,19 @@ OPTIONAL_CHANNELS = {
     "wrap_passes": ("transporter passes", "count"),
 }
 BASE_CHANNELS = ["t", "x", "y", "z", "vx", "vy", "vz"]
+# units of the base record columns (the optional ones carry theirs above)
+BASE_CHANNEL_UNITS = {"t": "us", "x": "mm", "y": "mm", "z": "mm",
+                      "vx": "mm/us", "vy": "mm/us", "vz": "mm/us"}
+
+
+def channel_unit(name):
+    """The unit of a record channel, base or optional (e.g. 'mm/us',
+    'V/mm'), or None for a name neither table carries. THE unit every
+    axis label and export reads."""
+    if name in BASE_CHANNEL_UNITS:
+        return BASE_CHANNEL_UNITS[name]
+    entry = OPTIONAL_CHANNELS.get(name)
+    return entry[1] if entry else None
 
 
 # --------------------------------------------------------------- geometry
@@ -156,6 +212,19 @@ MAX_ELECTRODES = 255
 SOURCE_DISTRIBUTIONS = ("point", "disc", "line", "grid", "box", "gaussian",
                         "file")
 
+# The value sets validate() checks, each named once so the check and the
+# engine's command schemas (ion_gym.engine) read the same tuple.
+RF_WAVEFORMS = ("sin", "square", "table")       # RFGroupSpec.waveform
+RF_TABLE_INTERPS = ("hold", "linear")           # RFGroupSpec.interp (tables)
+DC_GROUP_MODES = ("set", "add")                 # DCGroupSpec.mode
+FIELD_METHODS = ("electrode_aware", "plain_gradient")  # geometry.field_method
+CHANNEL_DTYPES = ("float64", "float32")         # geometry.channel_dtype
+COLLISION_MODELS = ("hs", "sds")                # collisions.model
+STATION_KINDS = ("detect", "impact_plane",      # StationSpec.kind
+                 "aperture_plate")
+STATION_ON_HIT = ("pass", "splat")              # StationSpec.on_hit (detect)
+STATION_AXES = ("x", "y", "z")                  # StationSpec.axis, window keys
+
 
 def electrode_limit_error(n):
     """The refusal text for a deck with n electrodes, or None when n fits.
@@ -164,7 +233,7 @@ def electrode_limit_error(n):
         return None
     return (f"this deck has {n} electrodes; ion_gym supports at most "
             f"{MAX_ELECTRODES} (the solved-field cache stores electrode "
-            f"labels in 8 bits, so more would be mislabelled). Please "
+            f"labels in 8 bits, so more would be mislabeled). Please "
             f"contact the ion_gym developer to raise the limit.")
 
 
@@ -195,9 +264,38 @@ def nonfinite_numbers(obj, path=""):
 _NO_DEFAULT = object()
 
 
+class _NotStated:
+    """The default of a field whose value, when the deck or the caller
+    leaves it out, depends on another field (SourceSpec.ke_lo and ke_hi
+    depend on temperature_k). The class's __post_init__ resolves it, so a
+    built object never holds it. A distinct object, not None: an explicit
+    null is a value the caller gave, never "not stated". Copies and pickles
+    are the one instance, so an identity test holds everywhere."""
+    __slots__ = ()
+
+    def __repr__(self):
+        return "<not stated>"
+
+    def __copy__(self):
+        return self
+
+    def __deepcopy__(self, memo):
+        return self
+
+    def __reduce__(self):
+        return "_NOT_STATED"
+
+
+_NOT_STATED = _NotStated()
+
+
 def _field_default(cls, name):
     for f in fields(cls):
         if f.name == name:
+            if f.default is _NOT_STATED:
+                # the value a deck gets when it leaves the key out and the
+                # class's rule does not give it another (the class names it)
+                return cls._NOT_STATED_VALUES[name]
             if f.default is not MISSING:
                 return f.default
             if f.default_factory is not MISSING:
@@ -289,7 +387,7 @@ def _take_known(cls, d, checked=False):
 # SHAPE PARAM VOCABULARY — the schema authority for
 # per-type shape params, PINNED TO MEASURED CONSUMERS, not invented:
 # raster2d._rect_mask/_ellipse_mask/_polygon_mask, build_shapes3d
-# _shape_volume, edit/outline.shape_outline, edit/editor_panel._FIELDS.
+# _shape_volume, viz/authored.shape_outline, edit/editor_panel._FIELDS.
 # rotation_deg is RECT-ONLY (no ellipse/polygon consumer exists — a
 # rotated ellipse would silently not rotate, which is exactly what the
 # warning is for). cutout/group carry geometry in children, so a param
@@ -388,7 +486,7 @@ class _StrictAttrs:
 # is the two remaining axes in CYCLIC order, and the shape's own
 # x/y params read as the (first, second) in-plane coordinate.
 #   origin: this module's ShapeSpec extrude docstring (below);
-#   consumers: viz_core._CYCLIC (aliased), ion_gym.edit (viewer frame).
+#   consumers: viz_core._CYCLIC (aliased).
 EXTRUDE_INPLANE_AXES = {"x": ("y", "z"), "y": ("z", "x"),
                         "z": ("x", "y")}
 
@@ -628,6 +726,10 @@ class RFGroupSpec(_StrictAttrs):
                 (a ~40 kHz TW is NOT adiabatic; ions do not average it)
       None      default by waveform: sin -> 'pseudo',
                 square/table -> 'instant'.
+    A sin or square drive at 0 Hz is a CONSTANT (amplitude_v *
+    sin(phase), or the square's constant level): it has no envelope, so
+    it is always drawn as 'instant', its real static potential, whatever
+    pe_mode says. The tracers fly it as the constant it is.
     The SIMULATION always integrates the real time-varying field; the
     pseudopotential never enters the dynamics.
     """
@@ -658,6 +760,10 @@ class RFGroupSpec(_StrictAttrs):
         return ("amplitude_v", "frequency_hz")
 
     def resolved_pe_mode(self):
+        """'pseudo' or 'instant' for the PE surface. A 0 Hz sin or square
+        drive is a constant: 'instant' (its static potential), always."""
+        if self.waveform != "table" and float(self.frequency_hz) == 0.0:
+            return "instant"
         if self.pe_mode in ("pseudo", "instant"):
             return self.pe_mode
         return "pseudo" if self.waveform == "sin" else "instant"
@@ -666,7 +772,7 @@ class RFGroupSpec(_StrictAttrs):
         if not (0.0 < float(self.duty) < 1.0):
             raise ValueError(f"RF group {self.name!r}: duty {self.duty} "
                              f"outside (0, 1)")
-        if self.waveform not in ("sin", "square", "table"):
+        if self.waveform not in RF_WAVEFORMS:
             raise ValueError(f"RF group {self.name!r}: unknown waveform "
                              f"{self.waveform!r}")
         if self.waveform == "table":
@@ -679,7 +785,7 @@ class RFGroupSpec(_StrictAttrs):
                 raise ValueError(
                     f"RF group {self.name!r}: table_t_us must be strictly "
                     f"increasing")
-            if self.interp not in ("hold", "linear"):
+            if self.interp not in RF_TABLE_INTERPS:
                 raise ValueError(f"RF group {self.name!r}: interp must be "
                                  f"'hold' or 'linear'")
 
@@ -693,18 +799,91 @@ class RFGroupSpec(_StrictAttrs):
 
 def travelling_wave_groups(n, frequency_hz=5e5, amplitude_v=50.0,
                            phase_step_deg=None, prefix="TW",
-                           waveform="sin", duty=0.5, offset_v=0.0):
+                           waveform="sin", duty=0.5, offset_v=0.0,
+                           start_phase_deg=0.0):
     """Generate n RF groups at evenly stepped phases — a travelling wave.
     phase_step defaults to +360/n (one full wave across the n groups).
+    Group k's phase is start_phase_deg + k*step: the start shifts the wave
+    in time (where its wells sit at t = 0) and leaves its step and
+    direction unchanged; it matters for a slow wave, whose wells barely
+    move during a flight.
     DIRECTION (measured, Gate C): with w_k = base(om*t + k*step), higher-k
     electrodes cross EARLIER, so +360/n steps march the wave toward
     DECREASING electrode index (-x for cyclic k -> k%n assignment along +x).
     Pass phase_step_deg = -360/n for a wave toward +x."""
     step = phase_step_deg if phase_step_deg is not None else 360.0 / n
+    start = float(start_phase_deg)
     return [RFGroupSpec(name=f"{prefix}{k}", frequency_hz=frequency_hz,
-                        amplitude_v=amplitude_v, phase_deg=k * step,
+                        amplitude_v=amplitude_v, phase_deg=start + k * step,
                         waveform=waveform, duty=duty, offset_v=offset_v)
             for k in range(n)]
+
+
+# How close (deg) a phase step, taken modulo 360, may come to 0 or 180 and
+# still set a direction. Phases are written as k x step in floating point,
+# so a step meant as 180 can carry rounding; nothing a deck states is
+# nearer to 180 than this without meaning it.
+TW_HEADING_TOL_DEG = 1e-9
+
+
+def tw_heading(phase_step_deg, waveform="sin"):
+    """(heading, why): the way a traveling wave whose phase group k drives
+    waveform(w t + k x phase_step_deg) moves along its ladder (electrode j
+    in group j % n). heading is -1 (toward the FIRST ladder electrode, the
+    one in group 0), +1 (toward the LAST) or None, and why is None or the
+    reason there is no heading. waveform is the groups' shared waveform
+    (None when they differ): the rule holds for 'sin' and 'square', which
+    take the phase inside their argument (physics.waveform.wave_unit); a
+    'table' wave plays its breakpoints and never reads the phase.
+
+    THE direction rule, the convention travelling_wave_groups states (and
+    measured): a step between 0 and 180 degrees, modulo 360, makes the
+    higher-index electrodes cross earlier, so the wave moves toward
+    decreasing index; a step between 180 and 360 moves it toward
+    increasing index. Negating every phase (reverse_travelling_wave)
+    swaps the two. A step of 0 or 180 (modulo 360) drives the ladder in
+    phase or in antiphase: a standing pattern with no direction, so the
+    answer is None, never a guess. So is an unknown step (None)."""
+    if waveform is None:
+        return None, ("the phase groups' waveforms differ, so they are not "
+                      "one wave")
+    if waveform == "table":
+        return None, ("a 'table' waveform does not read the phase, so the "
+                      "phase step sets no direction")
+    if waveform not in ("sin", "square"):
+        raise ValueError(f"tw_heading: unknown waveform {waveform!r}; known: "
+                         f"{list(RF_WAVEFORMS)}")
+    if phase_step_deg is None:
+        return None, ("the phases do not advance by one step, so the "
+                      "wave has no single phase step")
+    s = float(phase_step_deg) % 360.0
+    for still, what in ((0.0, "in phase"), (180.0, "in antiphase"),
+                        (360.0, "in phase")):
+        if abs(s - still) <= TW_HEADING_TOL_DEG:
+            return None, (f"a phase step of {float(phase_step_deg):g} deg "
+                          f"drives neighboring groups {what}: a standing "
+                          f"pattern, which moves in neither direction")
+    return (-1 if s < 180.0 else +1), None
+
+
+def tw_step_first_to_last(n_phases):
+    """The phase step, +360/n or -360/n, of a wave that moves from its
+    first ladder electrode toward its last, chosen by tw_heading's rule
+    (the one direction convention), not assumed: group k drives
+    waveform(w t + start + k x step), so with a negative step each later
+    electrode lags the one before it and a crest reaches it later, which
+    is travel toward the last. For n = 2 both steps are 180 deg, a standing
+    pattern either way, and +180 is given (travelling_wave_groups' own
+    step)."""
+    step = 360.0 / int(n_phases)
+    heading, _why = tw_heading(step)
+    if heading == +1:
+        return step
+    if heading == -1:
+        return -step
+    # heading None: n = 2, where +-180 drive the ladder in antiphase and
+    # neither sign sets a direction; the core's own default step stands
+    return step
 
 
 def reverse_travelling_wave(spec, *, prefix="TW"):
@@ -738,7 +917,8 @@ def reverse_travelling_wave(spec, *, prefix="TW"):
 
 def retune_travelling_wave(spec, *, amplitude_v=None, frequency_hz=None,
                            waveform=None, duty=None, offset_v=None,
-                           phase_step_deg=None, prefix="TW"):
+                           phase_step_deg=None, prefix="TW",
+                           start_phase_deg=None):
     """Retune an EXISTING travelling-wave ladder from ONE set of values,
     fanning to every phase group at once (the TW drive
     is one physical wave, so amplitude/frequency should be a single knob,
@@ -747,9 +927,13 @@ def retune_travelling_wave(spec, *, amplitude_v=None, frequency_hz=None,
     Only the phase DIFFERS between the groups; amplitude, frequency,
     waveform, duty and offset are shared properties of the wave and are
     written to every TW group. The per-group phase is preserved unless
-    phase_step_deg is given, in which case the whole ladder is re-stepped
-    (group k -> k * step) in creation order — the same convention
-    travelling_wave_groups uses, so direction stays consistent.
+    phase_step_deg or start_phase_deg is given. phase_step_deg re-steps
+    the whole ladder in creation order (group k -> start + k * step, the
+    convention travelling_wave_groups uses, so direction stays
+    consistent), where start is start_phase_deg or, when that is None,
+    the first group's current phase: a re-step keeps where the wave's
+    wells sit at t = 0. start_phase_deg alone shifts every phase by one
+    angle so the first group's phase becomes it, keeping the steps.
 
     Every argument left None is unchanged. Mutates `spec` in place and
     returns the list of retuned group names. Raises (not a silent no-op)
@@ -776,6 +960,10 @@ def retune_travelling_wave(spec, *, amplitude_v=None, frequency_hz=None,
         return int(tail)
     tw_sorted = sorted(tw, key=_k)
     step = phase_step_deg
+    first = float(tw_sorted[0].phase_deg)
+    start = first if start_phase_deg is None else float(start_phase_deg)
+    shift = (start - first if step is None and start_phase_deg is not None
+             else None)
     for k, gr in enumerate(tw_sorted):
         if amplitude_v is not None:
             gr.amplitude_v = float(amplitude_v)
@@ -788,7 +976,9 @@ def retune_travelling_wave(spec, *, amplitude_v=None, frequency_hz=None,
         if offset_v is not None:
             gr.offset_v = float(offset_v)
         if step is not None:
-            gr.phase_deg = k * step
+            gr.phase_deg = start + k * step
+        elif shift is not None:
+            gr.phase_deg = float(gr.phase_deg) + shift
     return [gr.name for gr in tw_sorted]
 
 
@@ -842,7 +1032,7 @@ def build_travelling_wave(spec, electrode_names, n_phases, *,
                           frequency_hz=25e3, amplitude_v=50.0,
                           waveform="square", duty=0.5, offset_v=0.0,
                           phase_step_deg=None, prefix="TW",
-                          replace_existing=True):
+                          replace_existing=True, start_phase_deg=0.0):
     """One call to lay a travelling wave on an ORDERED list of electrodes
     (wiring
     n_phases stepped-phase drive groups and assigns the electrodes to them
@@ -855,6 +1045,8 @@ def build_travelling_wave(spec, electrode_names, n_phases, *,
     n_phases        : number of distinct phases (4 and 8 are common SLIM).
     waveform        : 'square' (classic stepped SLIM TW), 'sin', or 'table'.
     unipolar 0->V   : set amplitude_v=V/2, offset_v=V/2 (SLIM digital drive).
+    start_phase_deg : phase of group 0; group k gets start + k*step
+                      (travelling_wave_groups).
 
     Mutates `spec` in place and returns the list of created group names.
     Refuses (with a diagnostic) unknown electrode names or n_phases<2 rather
@@ -874,7 +1066,8 @@ def build_travelling_wave(spec, electrode_names, n_phases, *,
     groups = travelling_wave_groups(
         n, frequency_hz=frequency_hz, amplitude_v=amplitude_v,
         phase_step_deg=phase_step_deg, prefix=prefix,
-        waveform=waveform, duty=duty, offset_v=offset_v)
+        waveform=waveform, duty=duty, offset_v=offset_v,
+        start_phase_deg=start_phase_deg)
     names = [gr.name for gr in groups]
     if replace_existing:
         # drop any prior groups with this prefix + detach their members,
@@ -909,7 +1102,10 @@ class DCGroupSpec(_StrictAttrs):
     ORDER IS EXPLICIT. Membership carries a NUMBER (ElectrodeSpec.dc_index),
     not a name to be parsed and not a position in a list. "E10" sorting before
     "E9" is exactly the kind of silent mis-ordering that would put a monotonic
-    ramp out of order and still solve.
+    ramp out of order and still solve. A name is read only when a caller asks
+    to number a ladder by it (name_number_order: digits compared as whole
+    numbers, so E9 precedes E10, and a name with no number or two that tie
+    refused); what it gives is stored as numbers, like any other order.
 
     THE MEMBER dc IS DERIVED, NOT AUTHORED. resolve_dc_groups() recomputes it
     before every use. A group member whose dc is also written by hand is two
@@ -994,6 +1190,71 @@ def dc_group_member_values(grp, mem):
     return {e.name: float(grp.v_in)
             + (float(grp.v_out) - float(grp.v_in)) * (e.dc_index - lo) / span
             for e in mem}
+
+
+def name_pieces(name: str) -> tuple:
+    """A name cut into runs of the digits 0-9 and runs of everything else,
+    each digit run as its whole number (leading zeros do not count):
+    '003_E1' -> (3, '_E', 1), 'ring_02' -> ('ring_', 2)."""
+    out, run = [], ""
+    for ch in name:
+        if run and (ch in _DIGITS) != (run[0] in _DIGITS):
+            out.append(int(run) if run[0] in _DIGITS else run)
+            run = ""
+        run += ch
+    if run:
+        out.append(int(run) if run[0] in _DIGITS else run)
+    return tuple(out)
+
+
+_DIGITS = frozenset("0123456789")
+
+
+def _cmp_pieces(a: tuple, b: tuple) -> int:
+    """Compare two names' pieces from the left: two numbers as numbers,
+    anything else as text (a number as its digits without leading
+    zeros); the first piece that differs decides, then the shorter name
+    first."""
+    for x, y in zip(a, b):
+        if isinstance(x, int) and isinstance(y, int):
+            if x != y:
+                return -1 if x < y else 1
+            continue
+        sx, sy = str(x), str(y)
+        if sx != sy:
+            return -1 if sx < sy else 1
+    return (len(a) > len(b)) - (len(a) < len(b))
+
+
+def name_number_order(names) -> tuple:
+    """Order names by the numbers in them: (ordered, no_number, ties).
+
+    Names are compared piece by piece (name_pieces): digit runs as whole
+    numbers, other runs as written, so 003_E1 comes before 038_E36,
+    ring_02 before ring_10 and E9 before E10, and a number every name
+    shares (the 3 of Q3_seg_05) decides nothing. A DC ladder's order is a
+    number (ElectrodeSpec.dc_index), never parsed from a name on its own;
+    this reads names only when a caller asks to number a ladder by them,
+    and refuses rather than guesses: no_number lists the names with no
+    digit, ties the groups of names whose pieces are all equal (E01 and
+    E1), and ordered is None when either is non-empty."""
+    from functools import cmp_to_key
+    names = list(names)
+    no_number = [n for n in names
+                 if not any(isinstance(p, int) for p in name_pieces(n))]
+    ordered = sorted(names, key=cmp_to_key(
+        lambda a, b: _cmp_pieces(name_pieces(a), name_pieces(b))))
+    ties, run = [], ordered[:1]
+    for prev, cur in zip(ordered, ordered[1:]):
+        if _cmp_pieces(name_pieces(prev), name_pieces(cur)) == 0:
+            run.append(cur)
+            continue
+        if len(run) > 1:
+            ties.append(run)
+        run = [cur]
+    if len(run) > 1:
+        ties.append(run)
+    return (None if no_number or ties else ordered), no_number, ties
 
 
 @dataclass
@@ -1158,6 +1419,7 @@ SOURCE_CELLS_ADVISORY = 2.0
 
 AXES = ("x", "y", "z")
 KINDS = ("none", "mirror", "translational")
+COORDS = ("rz", "xyz")
 
 
 @dataclass
@@ -1201,30 +1463,45 @@ class SymmetrySpec(_StrictAttrs):
                                       if p.get(a, "none") != "none"})
 
     def validate(self):
+        return [text for _part, text in self.problems()]
+
+    def problems(self):
+        """validate's refusals as (part, text), the part of the declaration
+        each concerns: 'coords'; an axis name ('x', 'y', 'z') for that
+        axis's kind; ('plane_mm', axis) for a plane's location; or None
+        when the text names no part (an unknown axis)."""
         errs = []
-        if self.coords not in ("rz", "xyz"):
-            errs.append(f"coords must be 'rz' or 'xyz', got {self.coords!r}")
+        if self.coords not in COORDS:
+            errs.append(("coords", f"coords must be 'rz' or 'xyz', got "
+                                   f"{self.coords!r}"))
         for a, k in self.planes.items():
             if a not in AXES:
-                errs.append(f"unknown symmetry axis {a!r}")
+                errs.append((None, f"unknown symmetry axis {a!r}"))
             if k not in KINDS:
-                errs.append(f"axis {a}: kind must be one of {KINDS}, "
-                            f"got {k!r}")
-        # rz implies y is a radius (y>=0) — a mirror on y is the axis
-        # itself, handled by the r-z solver, so we don't allow declaring
-        # it as a foldable plane here.
-        if self.coords == "rz" and self.planes.get("y") == "mirror":
-            errs.append("rz coords: y is radius (axis at y=0) — the r-z "
-                        "solver already handles it; don't declare y mirror")
+                errs.append((a if a in AXES else None,
+                             f"axis {a}: kind must be one of {KINDS}, "
+                             f"got {k!r}"))
+        # rz implies y is a radius (y >= 0): its axis at y = 0 is the r-z
+        # solver's own boundary, not a declared plane, and no other
+        # symmetry along the radius is offered, so y takes no declaration.
+        if self.coords == "rz" and self.planes.get("y", "none") != "none":
+            errs.append(("y", f"rz coords: y is the radius, and the r-z "
+                              f"solver handles its axis at y = 0; y takes no "
+                              f"symmetry declaration in r-z (got "
+                              f"{self.planes.get('y')!r}), so leave it "
+                              f"'none'"))
         for a, v in self.plane_mm.items():
+            part = ("plane_mm", a) if a in AXES else None
             if a not in AXES:
-                errs.append(f"plane_mm: unknown axis {a!r}")
+                errs.append((None, f"plane_mm: unknown axis {a!r}"))
             elif self.planes.get(a, "none") == "none":
-                errs.append(f"plane_mm[{a!r}] declared but planes[{a!r}] "
-                            f"is 'none' — a location without an assertion "
-                            f"is meaningless; declare the kind too")
+                errs.append((part, f"plane_mm[{a!r}] declared but "
+                                   f"planes[{a!r}] is 'none' — a location "
+                                   f"without an assertion is meaningless; "
+                                   f"declare the kind too"))
             if not isinstance(v, (int, float)):
-                errs.append(f"plane_mm[{a!r}] must be a number, got {v!r}")
+                errs.append((part, f"plane_mm[{a!r}] must be a number, got "
+                                   f"{v!r}"))
         return errs
 
     def to_dict(self):
@@ -1413,31 +1690,47 @@ class GeometrySpec(_StrictAttrs):
 SYMMETRY_STRINGS = {"cylindrical": "rz", "planar": "xyz", "none": "xyz"}
 
 
+def create_temp_beside(path, suffix=".tmp"):
+    """(fd, temp path): a new, empty file open for writing in `path`'s
+    folder under a name no other writer uses (".<name>.<16 random
+    hex><suffix>"), for a write that ends in os.replace(temp, path).
+
+    It is created with O_EXCL and mode 0666, so the kernel applies the
+    process umask exactly as open() does for a plain write: the file gets
+    the mode the umask gives a new file, and the umask is never read.
+    (Reading it means setting it, os.umask, which is process-wide: another
+    thread creating a file in that window got the wrong mode.)
+    tempfile.mkstemp would make it 0600 instead. O_EXCL and O_NOFOLLOW make
+    a clash with an existing name or link a loud error, never a shared
+    file."""
+    import os
+    import secrets
+    path = Path(path)
+    tmp = path.parent / f".{path.name}.{secrets.token_hex(8)}{suffix}"
+    flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    return os.open(tmp, flags, 0o666), str(tmp)
+
+
 def write_text_atomic(path, text):
     """Write `text` to `path` so a failed write never leaves a truncated
     file: a temp file in the same folder, fsync, then os.replace (the
     field_io._atomic_savez rule). A full disk or a killed process used to
     leave a half-written deck under the good one's name (review F8). The
-    file keeps the mode an existing file had, else the umask default."""
+    file keeps the mode an existing file had; a new file gets the umask
+    default (create_temp_beside)."""
     import os
-    import tempfile
     path = Path(path)
-    folder = path.parent if str(path.parent) else Path(".")
-    if path.exists():
-        mode = path.stat().st_mode & 0o777
-    else:
-        umask = os.umask(0)
-        os.umask(umask)
-        mode = 0o666 & ~umask
-    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp",
-                               dir=folder)
+    keep = path.stat().st_mode & 0o777 if path.exists() else None
+    fd, tmp = create_temp_beside(path)
     done = False
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
-        os.chmod(tmp, mode)
+        if keep is not None:
+            os.chmod(tmp, keep)
         os.replace(tmp, path)
         done = True
     finally:
@@ -1452,6 +1745,23 @@ def _whole_number(v):
             and (isinstance(v, int)
                  or (isinstance(v, float) and math.isfinite(v)
                      and v.is_integer())))
+
+
+def scene_error(scene):
+    """The refusal for a deck's `scene` that is not the GeomScene inline
+    (a JSON object), else None (None: no scene). A string there was read as
+    a file path and opened, outside every check a server applies to the
+    files a deck names, so a deck could read any file; the geometry is
+    embedded (build_scene3d.simspec_from_scene), never referenced."""
+    if scene is None or isinstance(scene, dict):
+        return None
+    shown = repr(scene)
+    if len(shown) > 80:
+        shown = shown[:77] + "..."
+    return (f"scene = {shown} ({type(scene).__name__}): the scene is the "
+            f"GeomScene itself, inline as a JSON object; a path or text "
+            f"there is refused. Embed the scene "
+            f"(build_scene3d.simspec_from_scene) instead.")
 
 
 def charge_error(value, where):
@@ -1494,9 +1804,17 @@ class SourceSpec(_StrictAttrs):
                  MANDATORY truncation half-widths (trunc_mm) — see
                  gaussian_layout() for the refusal contract
       file     : births_file (csv with x,y,z,vx,vy,vz[,tob]) — e.g. an external
-    Kinematics: ke_lo..ke_hi (eV) directed along `direction`, OR
-    thermal at temperature_k; mass list flown as a mix; charge signed;
-    tob_span_us spreads birth times (RF phase sampling)."""
+    Kinematics: a directed beam, ke_lo..ke_hi (eV, the energy of the
+    beam's mean motion) along `direction`, and a thermal bath,
+    temperature_k (isotropic Maxwellian); when both are declared they ADD
+    (a beam at a temperature: a drifting Maxwellian), and a zero direction
+    drops the beam (directed_beam_applies). dv_fwhm_ms (a per-axis spread)
+    and v_drift_mm_us (a constant drift) add to them too. Energies left
+    out: 0 when temperature_k > 0 (thermal births), else the class values
+    (_NOT_STATED_VALUES); __post_init__ resolves them, so a built source
+    always holds both and a saved deck writes both. Mass list flown as a
+    mix; charge signed; tob_span_us spreads birth times (RF phase
+    sampling)."""
     n_ions: int = 100
     distribution: str = "disc"      # point|disc|line|grid|box|file
     x0_mm: float = 1.0
@@ -1510,9 +1828,11 @@ class SourceSpec(_StrictAttrs):
     # (ionspec-style volume source -- avoids the contrived single point)
     axis: str = "x"                 # disc normal / line direction
     direction: List[float] = field(default_factory=lambda: [1.0, 0.0, 0.0])
-    ke_lo: float = 0.1
-    ke_hi: float = 1.9
-    temperature_k: float = 0.0      # >0 overrides ke_* with thermal speeds
+    # Energy range (eV) of the directed beam's mean motion. Not stated:
+    # resolved in __post_init__ by the one rule (_resolve_energies).
+    ke_lo: float = _NOT_STATED
+    ke_hi: float = _NOT_STATED
+    temperature_k: float = 0.0      # >0 adds a thermal bath to the beam
     # ANISOTROPIC beam spreads.  A real
     # gas-cell/OA beam is NOT a single-temperature bath: the drift (z)
     # direction is damped by the cell's DC gradient to dKz < 0.5 eV, while
@@ -1573,6 +1893,61 @@ class SourceSpec(_StrictAttrs):
     # is the SEEDED option: bit-identical reruns / CRN comparisons. Decks
     # that declare "seed": <int> keep their declared reproducibility.
     seed: Optional[int] = None
+    # WHETHER THE SOURCE IS SET. False: the deck carries no ion source of
+    # its own yet (deck.from_meshes makes a deck this way: meshes say
+    # nothing about where ions are born, and nothing places a source for
+    # them); the fields above then hold the class's values, which are no
+    # deck's choice. A flight refuses until the source is set
+    # (unset_reason); views and solves read the deck as usual. Every setter of
+    # the source (source.set) sets it. True, the default, is every deck
+    # that states a source, so it is written to a deck file only when
+    # False and every existing deck saves byte-identically.
+    is_set: bool = True
+
+    UNSET_REASON = ("the ion source is not set (source.is_set is false): "
+                    "this deck states no ion source of its own, and nothing "
+                    "places one automatically")
+
+    # The beam energies (eV) a source gets for ke_lo / ke_hi when it does
+    # not state them and sets no temperature: one deck's operating point
+    # (the funnel's), which is why a deck file without a temperature must
+    # state them (_load_required). With temperature_k > 0 an energy not
+    # stated is 0 instead (_resolve_energies).
+    _NOT_STATED_VALUES = {"ke_lo": 0.1, "ke_hi": 1.9}
+
+    def __post_init__(self):
+        self._resolve_energies()
+
+    def _resolve_energies(self):
+        """The loader rule for beam energies, applied to every source when
+        it is built (a deck file through from_dict, or SourceSpec(...) in
+        code): an energy the caller did not state is 0 when temperature_k
+        > 0, so a source that states only a temperature has thermal births
+        (no directed beam), and otherwise the class value
+        (_NOT_STATED_VALUES). Each energy is resolved on its own; a stated
+        energy is always kept. A temperature that is not a number > 0
+        (validate() refuses a negative one) counts as none."""
+        t = self.temperature_k
+        thermal = (isinstance(t, (int, float)) and not isinstance(t, bool)
+                   and t > 0)
+        for key, class_value in self._NOT_STATED_VALUES.items():
+            if getattr(self, key) is _NOT_STATED:
+                setattr(self, key, 0.0 if thermal else class_value)
+
+    def unset_reason(self):
+        """Why this source cannot fly (UNSET_REASON) while it is not set,
+        else None. The one test of the state: the engine's flight refusals
+        and every display of it read this."""
+        return None if self.is_set else self.UNSET_REASON
+
+    def total_ions(self):
+        """(total, blocks): the ions a flight births and the mass blocks
+        they come in. n_ions is PER mass: one block of n_ions per listed
+        mass, and one block when the list is empty. The one rule
+        generate_births (and its births-file row check) and every display
+        of the total use, so the count shown is the count flown."""
+        blocks = max(1, len(self.mz_list))
+        return self.n_ions * blocks, blocks
 
     # one authority for the Gaussian beam's refusal contract:
     # validate() collects its message, generate_births consumes its
@@ -1645,7 +2020,11 @@ class SourceSpec(_StrictAttrs):
             return req
         req += ["x0_mm", "y0_mm", "z0_mm", "tob_span_us"]
         if not float(d.get("temperature_k") or 0.0) > 0.0:
-            req += ["ke_lo", "ke_hi"]     # thermal births ignore ke_*
+            # a deck with a temperature may leave ke_* out: an energy it does
+            # not state is then 0, so its ions are born thermal
+            # (_resolve_energies). Without a temperature the energies are
+            # one deck's operating point and must be stated.
+            req += ["ke_lo", "ke_hi"]
         if dist in cls._SIZE_KEY:
             req.append(cls._SIZE_KEY[dist])
         return req
@@ -1657,6 +2036,9 @@ class SourceSpec(_StrictAttrs):
         two-entry box_mm was padded with 0, a negative temperature gave
         the births of T = 0."""
         errs = []
+        if not isinstance(self.is_set, bool):
+            errs.append(f"source.is_set = {self.is_set!r}: true or false "
+                        f"(whether the deck states its ion source)")
         ce = charge_error(self.charge, "source.charge")
         if ce:
             errs.append(ce)
@@ -1689,7 +2071,7 @@ class SourceSpec(_StrictAttrs):
     def direction_error(self):
         """The refusal for a source.direction that is not a 3-vector of
         finite numbers, else None. One authority: validate() reports it,
-        and zero_direction_note() raises it."""
+        and zero_direction_note() and directed_beam_applies() raise it."""
         d = self.direction
         try:
             dv = [float(v) for v in d]
@@ -1702,30 +2084,120 @@ class SourceSpec(_StrictAttrs):
                 f"got {d!r} — e.g. [1.0, 0.0, 0.0] for +x (a scalar sign "
                 f"is not the contract; `axis` is a separate field)")
 
-    def zero_direction_note(self):
-        """WARNING text when a beam energy is declared with a zero
-        direction, else None. Such an energy has nowhere to point and is
-        IGNORED: ions are born at rest (plus any temperature_k or
-        dv_fwhm_ms spread). This is what every such deck has always flown
-        (births normalise the direction, and a zero vector left the
-        directed term at zero); it is said out loud, never silently.
-        A malformed direction raises ValueError (direction_error): there
-        is no note to give about a direction that is not a vector."""
+    def beam_energy_declared(self):
+        """True when a directed beam energy is declared (ke_lo > 0 or
+        ke_hi > 0). generate_births then draws one energy per ion, whether
+        or not the beam is added (directed_beam_applies): the draw keeps
+        the random stream, and every later birth, independent of the
+        direction."""
+        return self.ke_lo > 0 or self.ke_hi > 0
+
+    def directed_beam_applies(self):
+        """True when the directed beam is part of the births: an energy
+        is declared (beam_energy_declared) AND source.direction has a
+        nonzero length. The one rule for it: generate_births adds the beam
+        by it, zero_direction_note warns by it, and the hard-sphere step
+        advisory (collision3d.hs_collision_times) times the beam by it. A
+        zero direction drops the beam; a thermal bath (temperature_k) is
+        added either way. The length is numpy's norm of the direction,
+        the same number the births divide by, so a direction too small to
+        normalize counts as zero here too. A malformed direction raises
+        ValueError (direction_error)."""
+        import numpy as np
         err = self.direction_error()
         if err:
             raise ValueError(err)
-        zero = not any(float(v) != 0.0 for v in self.direction)
-        if not zero or not (self.ke_lo > 0 or self.ke_hi > 0):
+        if not self.beam_energy_declared():
+            return False
+        return float(np.linalg.norm(np.array(self.direction, float))) > 0.0
+
+    def birth_spread_sigmas(self):
+        """The dv_fwhm_ms spread as per-lab-axis Gaussian sigmas in mm/us
+        (FWHM m/s x 1e-3 / 2.3548), or None when the source declares none
+        (every entry 0). generate_births adds N(0, sigma) per axis with
+        these, and the hard-sphere step advisory times them: one reading of
+        the field for both. Refuses (ValueError) a list that is not three
+        entries or has a negative one: padding would put a spread on the
+        wrong axis, and a FWHM is a width."""
+        import numpy as np
+        dvf = list(self.dv_fwhm_ms or [])
+        if not any(x for x in dvf):
+            # no spread declared: nothing is drawn or timed for it
             return None
-        return (f"WARNING: source.direction is the zero vector, so "
-                f"ke_lo..ke_hi = {self.ke_lo:g}..{self.ke_hi:g} eV has "
-                f"nowhere to point and is IGNORED: ions are born at rest. "
-                f"Give the beam a direction (e.g. [1.0, 0.0, 0.0] for +x), "
-                f"declare ke_lo = ke_hi = 0 to state births at rest, or "
-                f"use temperature_k for a thermal spread.")
+        if len(dvf) != 3:
+            raise ValueError(
+                f"source: dv_fwhm_ms must be a 3-vector of per-axis "
+                f"velocity FWHM in m/s (x, y, z); got {self.dv_fwhm_ms!r} "
+                f"with {len(dvf)} entries. Silently padding would "
+                f"assign a spread to the wrong axis, and in a planar "
+                f"MRT the three axes are different physics.")
+        if any(x < 0 for x in dvf):
+            raise ValueError(
+                f"source: dv_fwhm_ms entries are FWHM widths and cannot "
+                f"be negative; got {self.dv_fwhm_ms!r}.")
+        # m/s -> mm/us is a factor 1e-3; FWHM -> sigma divides by 2.3548
+        return np.array(dvf, float) * 1e-3 / self._FWHM_PER_SIGMA
+
+    def birth_drift(self):
+        """The v_drift_mm_us drift as a lab-frame vector in mm/us, or None
+        when the source declares none (every entry 0). generate_births adds
+        it to every ion, and the hard-sphere step advisory adds it to the
+        beam: one reading for both. Refuses (ValueError) a list that is not
+        three entries: padding would put the drift on the wrong axis."""
+        import numpy as np
+        vd = list(getattr(self, "v_drift_mm_us", None) or [])
+        if not any(x for x in vd):
+            # no drift declared: nothing is added or timed for it
+            return None
+        if len(vd) != 3:
+            raise ValueError(
+                f"source: v_drift_mm_us must be a 3-vector of per-axis "
+                f"drift velocity in mm/us; got {vd!r} with {len(vd)} "
+                f"entries. Padding would put the drift on the wrong "
+                f"axis, and in a planar MRT the fold direction is one "
+                f"specific axis.")
+        return np.array(vd, float)
+
+    def zero_direction_note(self):
+        """WARNING text when a beam energy is declared with a zero
+        direction, else None. Such an energy has nowhere to point and is
+        IGNORED: the beam is dropped, and ions are born with only what
+        else the source declares (temperature_k, dv_fwhm_ms,
+        v_drift_mm_us), at rest when it declares none. This is what every
+        such deck has always flown (births normalize the direction, and a
+        zero vector left the directed term at zero); it is said out loud,
+        never silently. A malformed direction raises ValueError
+        (direction_error): there is no note to give about a direction
+        that is not a vector."""
+        applies = self.directed_beam_applies()  # raises if malformed
+        if applies or not self.beam_energy_declared():
+            # a beam that has a direction, or no beam declared: the
+            # direction drops nothing, so there is nothing to say
+            return None
+        left = []
+        if self.temperature_k > 0:
+            left.append(f"the {self.temperature_k:g} K thermal bath")
+        if any(self.dv_fwhm_ms or []):
+            left.append("the per-axis dv_fwhm_ms spread")
+        if any(getattr(self, "v_drift_mm_us", None) or []):
+            left.append("the v_drift_mm_us drift")
+        born = ("ions are born with only " + " and ".join(left)
+                if left else "ions are born at rest")
+        return (f"WARNING: source.direction is the zero vector, so the "
+                f"beam energy ke_lo..ke_hi = {self.ke_lo:g}..{self.ke_hi:g} "
+                f"eV has nowhere to point and is IGNORED: the beam is "
+                f"dropped, and {born}. Give the beam a direction (e.g. "
+                f"[1.0, 0.0, 0.0] for +x), declare ke_lo = ke_hi = 0 to "
+                f"state that no beam is meant, or use temperature_k for a "
+                f"thermal spread.")
 
     def to_dict(self):
-        return asdict(self)
+        d = asdict(self)
+        if d["is_set"] is True:
+            # written only when not set, so every deck that states its
+            # source saves byte-identically to before
+            del d["is_set"]
+        return d
 
     @classmethod
     def from_dict(cls, d):
@@ -2139,17 +2611,25 @@ class StationSpec(_StrictAttrs):
                             detect" — the detection event); outside
                             passes; empty window = full-plane
                             detector.
-      "impact_plane" -- PHYSICAL plate, the other kind that alters
-                  flight: the kernel terminates an ion crossing the
-                  plane OUTSIDE the window at the exact interpolated
-                  crossing (fate 5, "station impact plane"); inside
-                  the window it passes. Both crossing directions
+      "impact_plane" -- a plane that STOPS ions: the kernel
+                  terminates an ion crossing the plane INSIDE the
+                  window at the exact interpolated crossing (fate 7,
+                  "station impact plane"); outside the window it
+                  passes. An EMPTY window is the whole plane. Both
+                  crossing directions count.
+      "aperture_plate" -- PHYSICAL plate with an opening, the window:
+                  the kernel terminates an ion crossing the plane
+                  OUTSIDE the window at the exact interpolated
+                  crossing (fate 5, "station aperture plate"); inside
+                  the opening it passes. Both crossing directions
                   count (a plate has two faces). An EMPTY window is
                   a wall: every crossing splats. This is the "splat
                   window" bounds cannot express (bounding planes are
-                  whole-plane absolute kills). (Renamed from
-                  "aperture": an aperture is the
-                  OPENING; this kind is the plate.)
+                  whole-plane absolute kills).
+    Decks written before schema_version 2 called the plate with an
+    opening "impact_plane"; such a deck with a windowed impact_plane is
+    refused on load (SimSpec.from_dict) rather than read with the new
+    meaning.
 
     Stations are configuration-agnostic: any axis in the run's
     channel set is legal, windows may cover any subset of the other
@@ -2175,7 +2655,7 @@ class StationSpec(_StrictAttrs):
         errs = []
         if self.kind == "aperture":
             errs.append(f"{prefix}station {self.name!r}: kind "
-                        f"'aperture' was RENAMED 'impact_plane' "
+                        f"'aperture' was RENAMED 'aperture_plate' "
                         f"(an aperture is the opening; "
                         f"this kind is the plate). Update the deck.")
         elif self.kind == "record":
@@ -2185,7 +2665,7 @@ class StationSpec(_StrictAttrs):
                         f"without a difference). Use kind='detect' "
                         f"with on_hit='pass'.")
         elif self.kind == "detect":
-            if self.on_hit not in ("pass", "splat"):
+            if self.on_hit not in STATION_ON_HIT:
                 errs.append(f"{prefix}station {self.name!r}: "
                             f"kind='detect' requires on_hit='pass' "
                             f"(log, ion continues) or "
@@ -2197,17 +2677,25 @@ class StationSpec(_StrictAttrs):
             if self.on_hit is not None:
                 errs.append(f"{prefix}station {self.name!r}: "
                             f"on_hit={self.on_hit!r} on an "
-                            f"impact_plane — the plate's behavior "
-                            f"is fixed (aperture passes, plate "
+                            f"impact_plane — its behavior is fixed "
+                            f"(it stops every ion crossing inside its "
+                            f"window); on_hit is detect-only")
+        elif self.kind == "aperture_plate":
+            if self.on_hit is not None:
+                errs.append(f"{prefix}station {self.name!r}: "
+                            f"on_hit={self.on_hit!r} on an "
+                            f"aperture_plate — the plate's behavior "
+                            f"is fixed (the opening passes, the plate "
                             f"splats); on_hit is detect-only")
         else:
             errs.append(f"{prefix}station {self.name!r}: unknown kind "
-                        f"{self.kind!r} (detect|impact_plane)")
-        if self.axis not in ("x", "y", "z"):
+                        f"{self.kind!r} (detect|impact_plane|"
+                        f"aperture_plate)")
+        if self.axis not in STATION_AXES:
             errs.append(f"{prefix}station {self.name!r}: unknown axis "
                         f"{self.axis!r}")
         for ax, w in (self.window or {}).items():
-            if ax not in ("x", "y", "z") or ax == self.axis:
+            if ax not in STATION_AXES or ax == self.axis:
                 errs.append(f"{prefix}station {self.name!r}: window axis "
                             f"{ax!r} invalid for a {self.axis}-plane")
             elif (not hasattr(w, "__len__")) or len(w) != 2                     or not float(w[0]) < float(w[1]):
@@ -2443,6 +2931,14 @@ class SimSpec(_StrictAttrs):
     # Top level, NOT geometry: it is analysis, and geometry feeds the
     # field-cache keys -- declaring it must never force a re-solve.
     optic_axis: Optional[OpticAxisSpec] = None
+    # which ending counts as success: one word of
+    # ion_envelope.TRANSMITTED_FATE ("domain_exit", "held",
+    # "bounding_plane", "aperture_plate", "detector", "impact_plane").
+    # None -> the rule in
+    # stats.auto_transmitted_fate decides from the deck's terminating
+    # geometry. Top level, not geometry: it is analysis and must never
+    # force a re-solve.
+    transmitted: Optional[str] = None
     view: ViewSpec = field(default_factory=ViewSpec)
     name: str = "simulation"
     notes: str = ""
@@ -2463,6 +2959,42 @@ class SimSpec(_StrictAttrs):
         if name == "optic_axis" and isinstance(value, dict):
             value = OpticAxisSpec.from_dict(value)
         super().__setattr__(name, value)
+
+    def _transmitted_errors(self):
+        """A declared `transmitted` must name a fate this deck can end
+        on: a word of ion_envelope.TRANSMITTED_FATE, and for the three
+        that need declared geometry, that geometry present. A deck that
+        counts detector hits with no detector would score zero and look
+        like a physics result."""
+        t = self.transmitted
+        if t is None:
+            return []
+        from ion_gym.physics.ion_envelope import TRANSMITTED_FATE
+        if not isinstance(t, str) or t not in TRANSMITTED_FATE:
+            return [f"transmitted {t!r} must be one of "
+                    f"{sorted(TRANSMITTED_FATE)}"]
+        st = self.stations or []
+        b = self.bounds
+        need = {
+            "bounding_plane": (
+                any(getattr(b, f"{a}_{s}_on", False)
+                    for a in ("x", "y", "z") for s in ("min", "max")),
+                "no bounding plane is enabled (bounds.*_on)"),
+            "detector": (
+                any(x.kind == "detect" and x.on_hit == "splat" for x in st),
+                "no station is a detector that stops ions "
+                "(kind 'detect', on_hit 'splat')"),
+            "impact_plane": (
+                any(x.kind == "impact_plane" for x in st),
+                "no station is an impact_plane"),
+            "aperture_plate": (
+                any(x.kind == "aperture_plate" for x in st),
+                "no station is an aperture_plate"),
+        }
+        if t in need and not need[t][0]:
+            return [f"transmitted {t!r}: {need[t][1]}, so no ion can end "
+                    f"that way"]
+        return []
 
     def radial_frame(self):
         """THE axis the radial channels (RADIAL_CHANNELS) are measured
@@ -2546,14 +3078,26 @@ class SimSpec(_StrictAttrs):
         else:
             # unknown distribution: describe() reports; validate() refuses
             ext = f"'{d}' distribution (unrecognized here)"
-        L.append(f"  source: {s.n_ions} ion(s), {ext}, centred {pos}")
+        L.append(f"  source: {s.n_ions} ion(s), {ext}, centered {pos}")
         kin = []
-        if s.ke_lo > 0 or s.ke_hi > 0:
-            kin.append(f"beam KE {s.ke_lo:g}..{s.ke_hi:g} eV along "
-                       f"{list(s.direction)}")
-        if s.temperature_k > 0:
+        if s.beam_energy_declared():
+            if s.direction_error() is None and not s.directed_beam_applies():
+                kin.append(f"beam KE {s.ke_lo:g}..{s.ke_hi:g} eV declared "
+                           f"but dropped: the direction is the zero vector")
+            else:
+                # a direction to point along, or a malformed one that
+                # validate() refuses by name: the deck's words as given
+                kin.append(f"beam KE {s.ke_lo:g}..{s.ke_hi:g} eV along "
+                           f"{list(s.direction)}")
+        if s.temperature_k > 0 and not s.beam_energy_declared():
+            # ke_lo = ke_hi = 0, stated or left out (the loader rule): the
+            # same births either way, so the same words
+            kin.append(f"thermal births at {s.temperature_k:g} K, no "
+                       f"directed beam (isotropic Maxwell-Boltzmann; "
+                       f"ke_lo = ke_hi = 0)")
+        elif s.temperature_k > 0:
             kin.append(f"thermal bath {s.temperature_k:g} K (isotropic "
-                       "Maxwell-Boltzmann, superposed)")
+                       "Maxwell-Boltzmann, added to the beam)")
         else:
             kin.append("T 0 K (idealized cold beam: no thermal spread, "
                        "no TOF turn-around term)")
@@ -2597,6 +3141,8 @@ class SimSpec(_StrictAttrs):
         if self.stations:
             L.append(f"  stations ({len(self.stations)}): "
                      + ", ".join(st.name for st in self.stations))
+        if self.transmitted is not None:
+            L.append(f"  transmitted: {self.transmitted}")
         if self.transporter is not None:
             L.append(f"  periodic transporter: {self.transporter.to_dict()}")
         _fr = self.radial_frame()
@@ -2619,17 +3165,48 @@ class SimSpec(_StrictAttrs):
         return BASE_CHANNELS + opt
 
     # -------------------------------------------------------- dt policy
+    def active_rf_frequencies(self) -> list:
+        """Frequencies (Hz) of the RF drives that act: groups with a
+        positive frequency AND a nonzero amplitude. The one rule for every
+        use that needs 'the RF drive': the dt advice, auto-dt and its
+        advisory, and the RF period of the secular/micromotion split. A
+        zero-amplitude group drives nothing and a zero-frequency group is
+        DC, so neither sets a period."""
+        return [float(g.frequency_hz) for g in self.geometry.rf_groups
+                if g.frequency_hz and g.frequency_hz > 0 and g.amplitude_v]
+
     def derive_dt_ns(self) -> float:
         """dt as a DRIVE property: fastest active
         drive period / RF_RECOMMENDED_STEPS_PER_PERIOD; 1.0 ns for
         drive-less (pure DC) specs."""
-        fs = [g.frequency_hz for g in self.geometry.rf_groups
-              if g.frequency_hz and g.amplitude_v]
+        fs = self.active_rf_frequencies()
         if not fs:
             return 1.0
         return 1e9 / (max(fs) * RF_RECOMMENDED_STEPS_PER_PERIOD)
 
     # ------------------------------------------------------------ validate
+    def dc_ladder_gradient(self, v_first, v_last, mask_first, mask_last):
+        """Axial field of a DC ladder from its end members: (v_first -
+        v_last) / axial span, in V/cm, the span measured between the end
+        electrodes' solve masks along the declared axial axis
+        (lattice.axial_mask_axis). Returns dict(v_per_cm, span_mm, axis).
+        Refuses (ValueError, naming why) a planar cross-section, which has
+        no axial axis, and end members at the same axial station."""
+        from ion_gym.io.lattice import axial_mask_axis, mask_axial_center_mm
+        g = self.geometry
+        ax = axial_mask_axis(g.coords, mask_first.ndim)
+        if ax is None:
+            raise ValueError("no axial gradient: this is a 2-D x-y "
+                             "cross-section; z is the uniform direction")
+        z0 = mask_axial_center_mm(mask_first, g.coords, g.mm_per_gu)
+        z1 = mask_axial_center_mm(mask_last, g.coords, g.mm_per_gu)
+        span_mm = abs(z1 - z0)
+        if span_mm <= 0:
+            raise ValueError("no axial gradient: both ends of the ladder "
+                             "sit at the same axial station")
+        return dict(v_per_cm=(float(v_first) - float(v_last)) / span_mm * 10,
+                    span_mm=span_mm, axis=ax)
+
     def resolve_dc_groups(self):
         """Write each ladder member's derived dc. Call BEFORE any build.
 
@@ -2685,8 +3262,92 @@ class SimSpec(_StrictAttrs):
                if e.dc_group == grp.name]
         return base + dc_group_member_values(grp, mem)[el.name]
 
+    def dc_ladder_errors(self):
+        """validate()'s refusals of the DC groups and their members: an
+        unknown interp or mode, a member naming no defined group, a ladder
+        member with no dc_index (linear) or dc_weight (weights), two
+        members on one dc_index, a ladder with fewer than two members.
+        Empty when every group resolves (resolve_dc_groups), which
+        from_dict relies on."""
+        errs = []
+        g = self.geometry
+        names = {gr.name for gr in g.dc_groups}
+        for gr in g.dc_groups:
+            if gr.interp not in ("linear", "weights"):
+                errs.append(f"dc_group {gr.name}: interp must be "
+                            f"'linear'|'weights', got {gr.interp!r}")
+            if getattr(gr, "mode", "set") not in DC_GROUP_MODES:
+                errs.append(f"dc_group {gr.name}: mode must be "
+                            f"'set' (group owns member dc) or 'add' "
+                            f"(float rail added to authored dc), got "
+                            f"{gr.mode!r}")
+        seen = {}
+        for e in g.electrodes:
+            if e.dc_group is None:
+                continue
+            if e.dc_group not in names:
+                errs.append(f"electrode {e.name}: dc_group "
+                            f"{e.dc_group!r} is not defined")
+                continue
+            grp = next(x for x in g.dc_groups if x.name == e.dc_group)
+            if grp.uniform:
+                # ONE AUTHORITY: resolve_dc_groups() short-circuits a
+                # uniform group before either ladder branch and writes
+                # v_in to every member, consulting neither dc_index nor
+                # dc_weight. validate() demanding them anyway made the
+                # two disagree: a deck that resolves perfectly was
+                # refused at load. That is a defect of THIS check for
+                # every uniform group in every deck (the flag is a
+                # first-class DCGroupSpec field, not a device option) —
+                # it is not scoped to the geometry that exposed it, and
+                # the member-count check twenty lines below already
+                # treats uniform as its own kind.
+                #
+                # A member that DOES carry dc_index is NOT refused here,
+                # and that is deliberate rather than an oversight. The
+                # shipped fleet uses the index on uniform members as a
+                # stable member ordinal — mirror pairs numbered L_* 0..2
+                # against R_* 100..102 in the planar MRTOF and xevo
+                # decks, plate ordinals in the OA decks — while the
+                # group itself carries v_in == v_out. Refusing it here
+                # rejects 19 decks in this tree that an earlier release
+                # accepts and that resolve to exactly the same voltages
+                # either way. An unused ordinal is not a contradiction;
+                # the voltage the deck declares is the voltage the
+                # solver receives, which is the invariant that matters.
+                continue
+            if grp.interp == "linear":
+                if e.dc_index is None:
+                    errs.append(f"electrode {e.name}: in dc_group "
+                                f"{e.dc_group!r} but has no dc_index — the "
+                                f"ladder order must be a NUMBER, never "
+                                f"inferred from the name")
+                    continue
+                key = (e.dc_group, e.dc_index)
+                if key in seen:
+                    errs.append(f"dc_group {e.dc_group!r}: dc_index "
+                                f"{e.dc_index} used by both {seen[key]} and "
+                                f"{e.name} — the ladder order is ambiguous")
+                seen[key] = e.name
+            elif e.dc_weight is None:
+                errs.append(f"electrode {e.name}: dc_group {e.dc_group!r} "
+                            f"uses interp='weights' but it has no dc_weight")
+        for gr in g.dc_groups:
+            mem = [e for e in g.electrodes if e.dc_group == gr.name]
+            # uniform groups put ONE voltage on every member -> 1 is fine;
+            # only ladders need >=2 to interpolate v_in..v_out.
+            if not gr.uniform and len(mem) < 2:
+                errs.append(f"dc_group {gr.name}: ladder needs >=2 members to "
+                            f"distribute v_in..v_out, has {len(mem)} "
+                            f"(use a uniform group for a single-voltage set)")
+        return errs
+
     def validate(self):
         errs = []
+        # the scene is the GeomScene itself, never a file to open
+        _scene_err = scene_error(self.scene)
+        if _scene_err:
+            errs.append(_scene_err)
         # NON-FINITE NUMBERS. The JSON loader accepts NaN and Infinity and
         # no flight kernel checks for them, so a NaN voltage, frequency,
         # amplitude or mass flew every ion to t_max and came back as an
@@ -2743,7 +3404,7 @@ class SimSpec(_StrictAttrs):
         # "hs1" (the legacy spelling of "hs") is normalized at INGEST, in
         # CollisionSpec.__post_init__; validate() checks and never
         # mutates.
-        _KNOWN_MODELS = ("hs", "sds")
+        _KNOWN_MODELS = COLLISION_MODELS
         _model = str(getattr(self.collisions, "model", "hs") or "").lower()
         if _model not in _KNOWN_MODELS:
             _hint = ("  Did you mean collisions.enabled: false? `model` "
@@ -2782,6 +3443,7 @@ class SimSpec(_StrictAttrs):
                     f"optic_axis {self.optic_axis.to_dict()} on an r-z "
                     f"deck: the r-z axis is built into the route "
                     f"({RZ_OPTIC_AXIS.to_dict()}); remove the declaration")
+        errs.extend(self._transmitted_errors())
         _radial = [c for c in (self.integration.record_channels or [])
                    if c in RADIAL_CHANNELS]
         if _radial and self.radial_frame() is None:
@@ -2967,10 +3629,10 @@ class SimSpec(_StrictAttrs):
                 # all: it is verified after every mirrored build by
                 # physics.symmetry.assert_mirror_field_symmetry, which
                 # refuses the build if it does not hold.
-        if g.field_method not in ("electrode_aware", "plain_gradient"):
+        if g.field_method not in FIELD_METHODS:
             errs.append(f"field_method must be 'electrode_aware' or "
                         f"'plain_gradient', got {g.field_method!r}")
-        if g.channel_dtype not in ("float64", "float32"):
+        if g.channel_dtype not in CHANNEL_DTYPES:
             errs.append(f"channel_dtype must be 'float64' or 'float32', "
                         f"got {g.channel_dtype!r}")
         # external-geometry builders carry masks from a file, not inline
@@ -2984,75 +3646,7 @@ class SimSpec(_StrictAttrs):
             for _i, _s in enumerate(e.shapes or []):
                 errs.extend(_s.size_errors(f"electrode {e.name}: shape #{_i}"))
         # ---- DC ladders ------------------------------------------------
-        names = {gr.name for gr in g.dc_groups}
-        for gr in g.dc_groups:
-            if gr.interp not in ("linear", "weights"):
-                errs.append(f"dc_group {gr.name}: interp must be "
-                            f"'linear'|'weights', got {gr.interp!r}")
-            if getattr(gr, "mode", "set") not in ("set", "add"):
-                errs.append(f"dc_group {gr.name}: mode must be "
-                            f"'set' (group owns member dc) or 'add' "
-                            f"(float rail added to authored dc), got "
-                            f"{gr.mode!r}")
-        seen = {}
-        for e in g.electrodes:
-            if e.dc_group is None:
-                continue
-            if e.dc_group not in names:
-                errs.append(f"electrode {e.name}: dc_group "
-                            f"{e.dc_group!r} is not defined")
-                continue
-            grp = next(x for x in g.dc_groups if x.name == e.dc_group)
-            if grp.uniform:
-                # ONE AUTHORITY: resolve_dc_groups() short-circuits a
-                # uniform group before either ladder branch and writes
-                # v_in to every member, consulting neither dc_index nor
-                # dc_weight. validate() demanding them anyway made the
-                # two disagree: a deck that resolves perfectly was
-                # refused at load. That is a defect of THIS check for
-                # every uniform group in every deck (the flag is a
-                # first-class DCGroupSpec field, not a device option) —
-                # it is not scoped to the geometry that exposed it, and
-                # the member-count check twenty lines below already
-                # treats uniform as its own kind.
-                #
-                # A member that DOES carry dc_index is NOT refused here,
-                # and that is deliberate rather than an oversight. The
-                # shipped fleet uses the index on uniform members as a
-                # stable member ordinal — mirror pairs numbered L_* 0..2
-                # against R_* 100..102 in the planar MRTOF and xevo
-                # decks, plate ordinals in the OA decks — while the
-                # group itself carries v_in == v_out. Refusing it here
-                # rejects 19 decks in this tree that an earlier release
-                # accepts and that resolve to exactly the same voltages
-                # either way. An unused ordinal is not a contradiction;
-                # the voltage the deck declares is the voltage the
-                # solver receives, which is the invariant that matters.
-                continue
-            if grp.interp == "linear":
-                if e.dc_index is None:
-                    errs.append(f"electrode {e.name}: in dc_group "
-                                f"{e.dc_group!r} but has no dc_index — the "
-                                f"ladder order must be a NUMBER, never "
-                                f"inferred from the name")
-                    continue
-                key = (e.dc_group, e.dc_index)
-                if key in seen:
-                    errs.append(f"dc_group {e.dc_group!r}: dc_index "
-                                f"{e.dc_index} used by both {seen[key]} and "
-                                f"{e.name} — the ladder order is ambiguous")
-                seen[key] = e.name
-            elif e.dc_weight is None:
-                errs.append(f"electrode {e.name}: dc_group {e.dc_group!r} "
-                            f"uses interp='weights' but it has no dc_weight")
-        for gr in g.dc_groups:
-            mem = [e for e in g.electrodes if e.dc_group == gr.name]
-            # uniform groups put ONE voltage on every member -> 1 is fine;
-            # only ladders need >=2 to interpolate v_in..v_out.
-            if not gr.uniform and len(mem) < 2:
-                errs.append(f"dc_group {gr.name}: ladder needs >=2 members to "
-                            f"distribute v_in..v_out, has {len(mem)} "
-                            f"(use a uniform group for a single-voltage set)")
+        errs += self.dc_ladder_errors()
 
         # An empty m/z list flies no ion: refused here, for every route (on
         # r-z it was only caught by a stray `mz_list[0]` expression in
@@ -3115,7 +3709,8 @@ class SimSpec(_StrictAttrs):
         out = []
         g = self.geometry
         _it = self.integration
-        # a beam energy with a zero direction is ignored (births at rest)
+        # a beam energy with a zero direction is ignored (the beam is
+        # dropped; any thermal spread is still added)
         _zd = self.source.zero_direction_note()
         if _zd:
             out.append(_zd)
@@ -3145,8 +3740,7 @@ class SimSpec(_StrictAttrs):
                 "meaningless for a table, and can choose a step that "
                 "destroys the integration -- pin dt_ns explicitly "
                 "(the time-lag example uses 1.0).")
-        _rf_f = [gr.frequency_hz for gr in g.rf_groups
-                 if gr.frequency_hz and gr.amplitude_v]
+        _rf_f = self.active_rf_frequencies()
         # the step the run WILL use; read, never written back -- an
         # advisory reports and must not change the spec (the
         # resolution itself lives in from_dict and sim_build.build_run)
@@ -3165,7 +3759,9 @@ class SimSpec(_StrictAttrs):
         # transmission and positions are dt-robust (measured: 500/500
         # fates at 4 ns; plate |y| shift 1.1 um << SE). Warn-not-refuse
         # convention: optimizer loops/sweeps (relative rankings) and
-        # fate/position work are legitimate at coarse dt.
+        # fate/position work are legitimate at coarse dt. Those studies
+        # are not in a shipped notebook, so the advisory itself quotes
+        # notebook V06's hard-sphere dt ladder only.
         # VOXEL-SURFACE TERM (validation spec
         # V12): voxelized CURVED metal displaces near-surface
         # observables (impact positions, near-electrode trajectories) by
@@ -3253,7 +3849,7 @@ class SimSpec(_StrictAttrs):
                     + f" at mm_per_gu={_h:g} mm. Field sampling between "
                     f"nodes is linear WITHIN a cell, so any derivative "
                     f"measured across the packet on those axes (aberration "
-                    f"coefficients, lever sensitivities, optimisation "
+                    f"coefficients, lever sensitivities, optimization "
                     f"gradients) is dominated by the interpolation "
                     f"stencil, not the solved field. Measured precedent: a "
                     f"0.19-cell packet reported an aberration 5x its "
@@ -3269,15 +3865,24 @@ class SimSpec(_StrictAttrs):
                     f"{_h:g} mm lattice from the spec alone. Measure the "
                     f"flown spread in cells before trusting a derivative "
                     f"across the packet.")
-        if self.collisions.enabled and _dt >= 0.5:
+        # the hard-sphere step bias, as notebook V06 measures it (its dt
+        # ladder, seed 11, 2048 ions): the text states only that
+        # measurement, so it is given only under HS (no notebook measures
+        # a step bias for SDS)
+        if (self.collisions.enabled
+                and str(self.collisions.model).lower() == "hs"
+                and _dt >= 0.5):
             out.append(
-                f"collisions: gas-phase transport at dt_ns="
-                f"{_dt:g} carries an O(dt) FAST bias on TIMING "
-                f"observables (~1.5-3%/ns measured; fates/positions "
-                f"are dt-robust). For certified timing, demonstrate a "
-                f"dt plateau (the adopted convention) or quote "
-                f"the bias inline; dt_ns <= 0.25 reached the plateau "
-                f"on both measured devices.")
+                f"collisions: hard-sphere transport at dt_ns={_dt:g} "
+                f"undercounts collisions (at most one per step), so ions "
+                f"come out too mobile and drift times short. Notebook V06 "
+                f"measures the mobility of an m/z 100 ion in N2 at 2 Torr "
+                f"above the Chapman-Enskog value by 16.6% at dt 5 ns, "
+                f"6.3% at 2 ns, 3.1% at 1 ns and 1.4% at 0.5 ns, each "
+                f"within about 0.5% (2048 ions): 1 ns has not converged. "
+                f"For certified timing, demonstrate a "
+                f"dt plateau (the adopted convention) or quote the bias "
+                f"inline.")
         if _rf_f and _dt > 0:
             _per_ns = 1e9 / max(_rf_f)
             _steps = _per_ns / _dt
@@ -3292,26 +3897,24 @@ class SimSpec(_StrictAttrs):
                     f"({RF_RECOMMENDED_STEPS_PER_PERIOD} steps/period, "
                     f"the stock-example convention).")
             _samp = _dt * max(1, int(_it.rec_every))
-            if _samp >= 0.5 * _per_ns:
-                _m = _samp % _per_ns
-                _off = min(_m, _per_ns - _m) / _per_ns
-                if _off < STROBE_WINDOW_FRAC:
-                    out.append(
-                        f"integration: recording every {_samp:g} ns is "
-                        f"commensurate with the {_per_ns:g} ns RF period "
-                        f"(within {STROBE_WINDOW_FRAC:.0%}) — "
-                        f"stroboscopic sampling records ONE drive phase "
-                        f"and biases velocity statistics. Change "
-                        f"rec_every so the sampling interval is not an "
-                        f"integer multiple of the period.")
-        # SDS OUTSIDE ITS RF REGIME: warn, not refuse.
+            _bad = strobe_period_ns(_samp, _rf_f)
+            if _bad is not None:
+                _fix = non_strobe_rec_every(int(_it.rec_every), _dt, _rf_f)
+                out.append(
+                    f"integration: recording every {_samp:g} ns is "
+                    f"commensurate with the {_bad:g} ns RF period "
+                    f"(within {STROBE_WINDOW_FRAC:.0%}) — "
+                    f"stroboscopic sampling records ONE drive phase "
+                    f"and biases velocity statistics. rec_every {_fix} "
+                    f"(every {_fix * _dt:g} ns) is the nearest clear "
+                    f"stride (sim_spec.non_strobe_rec_every).")
+        # SDS WITH AN RF DRIVE: outside the method's scope; warn, not refuse.
         # Carried as an advisory so it reaches every place advisories go:
-        # build_run's console print AND the app's status line -- it used to
-        # be printed by build_run only, so a UI user never saw it.
-        from ion_gym.physics.sds import (rf_regime_note, sds_active,
+        # build_run's console print AND the app's status line.
+        from ion_gym.physics.sds import (rf_scope_note, sds_active,
                                          species_notes,
                                          SDS_NO_COLLISION_COUNT)
-        _sds_note = rf_regime_note(self)
+        _sds_note = rf_scope_note(self)
         if _sds_note:
             out.append(_sds_note)
         # the SDS mobility each species flies, and any converted between
@@ -3367,6 +3970,8 @@ class SimSpec(_StrictAttrs):
             d["transporter"] = self.transporter.to_dict()
         if self.optic_axis is not None:            # only when declared
             d["optic_axis"] = self.optic_axis.to_dict()
+        if self.transmitted is not None:           # only when declared
+            d["transmitted"] = self.transmitted
         return d
 
     def drive_summary(self) -> str:
@@ -3409,7 +4014,9 @@ class SimSpec(_StrictAttrs):
         _kind = sniff(d)
         if _kind in _OTHER_DOCUMENT_LOADERS:
             raise ValueError(f"SimSpec: this is {_OTHER_DOCUMENT_LOADERS[_kind]}")
-        check_schema_version(d, "SimSpec")
+        _old = old_impact_plane_errors(d, check_schema_version(d, "SimSpec"))
+        if _old:
+            raise ValueError("SimSpec: " + "; ".join(_old))
         _known_top = {f.name for f in fields(cls)}
         # sanctioned metadata (documented allowlist): these
         # ride in spec files by design — _display_name is read by the
@@ -3441,6 +4048,9 @@ class SimSpec(_StrictAttrs):
             warnings.warn("SimSpec: cosmetic key(s) not in the deck, "
                           "loaded at their defaults: name='simulation'",
                           stacklevel=3)
+        _scene_err = scene_error(d.get("scene"))
+        if _scene_err:
+            raise ValueError(f"SimSpec: {_scene_err}")
         spec = cls(
             geometry=GeometrySpec.from_dict(d["geometry"]),
             source=SourceSpec.from_dict(d["source"]),
@@ -3455,6 +4065,7 @@ class SimSpec(_StrictAttrs):
                          if d.get("transporter") is not None else None),
             optic_axis=(OpticAxisSpec.from_dict(d["optic_axis"])
                         if d.get("optic_axis") is not None else None),
+            transmitted=d.get("transmitted"),
             view=ViewSpec.from_dict(d.get("view", {})),
             name=d.get("name", "simulation"), notes=d.get("notes", ""),
             builder=d.get("builder", ""),
@@ -3472,6 +4083,21 @@ class SimSpec(_StrictAttrs):
             spec._extras = {k: d[k] for k in _keep}
         if spec.integration.dt_ns is None:
             spec.integration.set_derived_dt(spec.derive_dt_ns())
+        # A DC ladder member's dc is derived too (resolve_dc_groups), and
+        # build_run writes it before every build. Resolved here as well, so
+        # the deck as loaded already holds the voltages a build writes: a
+        # file written by another tool can carry a rung that differs in its
+        # last bit (an 18-rung ladder's 71.1764705882353 V against the
+        # derived 71.17647058823529 V), and a build rewriting it made the
+        # deck read as edited against the file it came from. A deck whose
+        # ladders do not resolve keeps its members' dc as written:
+        # validate() refuses that deck, naming the member and the field.
+        if not spec.dc_ladder_errors():
+            spec.resolve_dc_groups()
+        else:
+            # deliberately left unresolved: resolve_dc_groups would raise on
+            # the same member validate() names, and the deck never builds
+            pass
         return spec
 
     @classmethod
@@ -3548,6 +4174,52 @@ class PitchChange(_StrictAttrs):
             t += (f", origin {self.old_origin_mm:g} -> "
                   f"{self.new_origin_mm:g} mm ({why})")
         return t
+
+
+def strobe_period_ns(interval_ns, rf_freqs_hz):
+    """The RF period (ns) that a recording interval is commensurate with,
+    or None. THE stroboscopic-sampling rule, shared by SimSpec's advisory
+    and non_strobe_rec_every: an interval of at least half a period that
+    falls within STROBE_WINDOW_FRAC of an integer multiple of the period
+    samples one drive phase. Every RF frequency is checked, so a deck
+    with two drive frequencies is held to both."""
+    for f in sorted({float(f) for f in rf_freqs_hz if f}, reverse=True):
+        per = 1e9 / f
+        if interval_ns < 0.5 * per:
+            continue
+        m = interval_ns % per
+        if min(m, per - m) / per < STROBE_WINDOW_FRAC:
+            return per
+    return None
+
+
+def non_strobe_rec_every(rec_every, dt_ns, rf_freqs_hz):
+    """The stride nearest `rec_every` whose interval (stride x dt_ns) is
+    clear of every RF period's stroboscopic window (strobe_period_ns).
+    Returns rec_every itself when it is already clear, so a caller can
+    pass every stride through it without changing one that was fine. A
+    tie goes to the longer stride (fewer records). Searches at most one
+    period's worth of steps either way and refuses past that, which a
+    window of STROBE_WINDOW_FRAC cannot reach unless dt_ns is itself
+    commensurate with a period."""
+    rec_every = int(rec_every)
+    dt_ns = float(dt_ns)
+    if rec_every < 1 or dt_ns <= 0:
+        raise ValueError(f"non_strobe_rec_every: rec_every {rec_every} "
+                         f"and dt_ns {dt_ns:g} must be positive")
+    freqs = [float(f) for f in rf_freqs_hz if f]
+    if strobe_period_ns(rec_every * dt_ns, freqs) is None:
+        return rec_every
+    reach = int(max(1e9 / f for f in freqs) / dt_ns) + 1
+    for k in range(1, reach + 1):
+        for cand in (rec_every + k, rec_every - k):
+            if cand >= 1 and strobe_period_ns(cand * dt_ns, freqs) is None:
+                return cand
+    raise ValueError(
+        f"non_strobe_rec_every: no stride within {reach} steps of "
+        f"{rec_every} clears the stroboscopic window at dt_ns {dt_ns:g} "
+        f"for RF {sorted(freqs)} Hz; the step itself is commensurate "
+        f"with the drive, so change dt_ns")
 
 
 def min_rec_every(integ):

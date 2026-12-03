@@ -1,0 +1,297 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "color_by": "one",
+    "slot": 1
+   },
+   "name": "view.paths"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.paths",
+  "history_length": 18,
+  "ok": true,
+  "result": {
+   "channels": {
+    "x": 0,
+    "y": 1,
+    "z": 2
+   },
+   "color_by": "one",
+   "color_channels": [
+    {
+     "id": "speed",
+     "label": "Speed",
+     "phrase": "speed",
+     "unit": "mm/us"
+    },
+    {
+     "id": "ke_ev",
+     "label": "Kinetic energy",
+     "phrase": "kinetic energy",
+     "unit": "eV"
+    },
+    {
+     "id": "e_field",
+     "label": "|E| total",
+     "phrase": "|E| total",
+     "unit": "V/mm"
+    },
+    {
+     "id": "t",
+     "label": "Time",
+     "phrase": "time",
+     "unit": "us"
+    }
+   ],
+   "color_phrase": "one color",
+   "decimation": {
+    "first_and_last_kept": true,
+    "max_paths": 5000,
+    "max_points": 1000000,
+    "note": "1,745 of 1,745 points (every record); every path",
+    "path_rule": "every path",
+    "path_stride": 1,
+    "paths_sent": 3,
+    "paths_total": 3,
+    "points_sent": 1745,
+    "points_total": 1745,
+    "rule": "Every record is sent while a run fits 1,000,000 points; past that, every k-th record of each path with its first and last kept, and every j-th ion past 5,000 paths. The note says which.",
+    "stride": 1
+   },
+   "deck_kind": "rz",
+   "derived": {},
+   "drawable": true,
+   "end_marks": {
+    "3": "dot"
+   },
+   "fate": [
+    3,
+    3,
+    3
+   ],
+   "fate_names": {
+    "3": "bounding plane"
+   },
+   "field_key": "3c1b0902a225673a",
+   "geometry_key": "3c1b0902a225673a",
+   "ion": [
+    0,
+    1,
+    2
+   ],
+   "legend_title": "Paths, one color",
+   "mass": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "n_paths": 3,
+   "offsets": [
+    0,
+    582,
+    1163,
+    1745
+   ],
+   "one_color": {
+    "color": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#00f0ff",
+     "dark": "#3987e5",
+     "github_light_colorblind": "#0969da",
+     "gruvbox_dark_hard": "#83a598",
+     "gruvbox_light_hard": "#076678",
+     "kicad_2020": "#840000",
+     "light": "#2a78d6",
+     "monokai": "#66d9ef",
+     "outrun_dark": "#66b0ff",
+     "paper": "#2a78d6",
+     "slate": "#3987e5",
+     "solarized_dark": "#268bd2"
+    },
+    "contrast": {
+     "blueprint": 8.3,
+     "bugaloo": 14.75,
+     "dark": 4.79,
+     "github_light_colorblind": 5.19,
+     "gruvbox_dark_hard": 6.09,
+     "gruvbox_light_hard": 6.0,
+     "kicad_2020": 1.8,
+     "light": 4.3,
+     "monokai": 9.01,
+     "outrun_dark": 8.92,
+     "paper": 4.12,
+     "slate": 4.09,
+     "solarized_dark": 4.08
+    },
+    "note": "ion_gym slot 1 (its dark value in the dark theme). On the light surface 4.30:1, on the dark 4.79:1, on the Electric Bugaloo 14.75:1, on the Slate CAD 4.09:1, on the Blueprint 8.30:1, on the Paper 4.12:1, on the KiCad 2020 1.80:1, on the Outrun Dark 8.92:1, on the Gruvbox Dark Hard 6.09:1, on the Monokai 9.01:1, on the Solarized Dark 4.08:1, on the GitHub Light Colorblind 5.19:1, on the Gruvbox Light Hard 6.00:1: under 3:1 on the KiCad 2020 surface: thin paths will be hard to see.",
+    "slot": 1,
+    "source": "slot",
+    "surface": {
+     "blueprint": "#0d2b52",
+     "bugaloo": "#05000a",
+     "dark": "#1a1a19",
+     "github_light_colorblind": "#ffffff",
+     "gruvbox_dark_hard": "#1d2021",
+     "gruvbox_light_hard": "#f9f5d7",
+     "kicad_2020": "#001023",
+     "light": "#fcfcfb",
+     "monokai": "#272822",
+     "outrun_dark": "#00002a",
+     "paper": "#f6f7f9",
+     "slate": "#212830",
+     "solarized_dark": "#002b36"
+    },
+    "warn_below": 3.0,
+    "warning": "under 3:1 on the KiCad 2020 surface: thin paths will be hard to see"
+   },
+   "positions": {
+    "$array": "a95",
+    "dtype": "f4",
+    "shape": [
+     1745,
+     3
+    ],
+    "unit": "mm"
+   },
+   "radial": "signed",
+   "reason": null,
+   "run": "toy r-z lens [00:00:00]",
+   "scheme": "ion_gym",
+   "series": [
+    0,
+    0,
+    0
+   ],
+   "series_info": [
+    {
+     "color": {
+      "blueprint": "#4fd8e8",
+      "bugaloo": "#00f0ff",
+      "dark": "#3987e5",
+      "github_light_colorblind": "#0969da",
+      "gruvbox_dark_hard": "#83a598",
+      "gruvbox_light_hard": "#076678",
+      "kicad_2020": "#840000",
+      "light": "#2a78d6",
+      "monokai": "#66d9ef",
+      "outrun_dark": "#66b0ff",
+      "paper": "#2a78d6",
+      "slate": "#3987e5",
+      "solarized_dark": "#268bd2",
+      "token": "ion_gym.0"
+     },
+     "key": "all",
+     "label": "All ions"
+    }
+   ],
+   "times": {
+    "$array": "a96",
+    "dtype": "f4",
+    "shape": [
+     1745
+    ],
+    "unit": "us"
+   },
+   "units": {
+    "mass": "Da",
+    "positions": "mm",
+    "r": "mm",
+    "times": "us"
+   },
+   "views": {
+    "3d": {
+     "x": "x",
+     "y": "y",
+     "z": "z"
+    },
+    "xy": {
+     "h": "y",
+     "v": "z"
+    },
+    "zr": {
+     "h": "x",
+     "v": "y"
+    }
+   }
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 18,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

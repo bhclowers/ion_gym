@@ -124,6 +124,15 @@ def default_workers() -> int:
     return max(1, (os.cpu_count() or 2) - 2)
 
 
+def max_workers() -> int:
+    """The most worker threads a front end may ask for: this machine's
+    logical cores (floor one). The kernels are CPU-bound and release the
+    GIL, so threads beyond the cores fly no faster, and a count far beyond
+    them can exhaust the process's threads (fly.run refuses above it)."""
+    import os
+    return max(1, os.cpu_count() or 1)
+
+
 def _iter_batches(
     n_ions: int,
     fly_fn: Callable[[int], tuple],
@@ -271,11 +280,30 @@ def _iter_batches_parallel(
             except BaseException as e:    # noqa: BLE001 -- carried + re-raised
                 done_q.put((i, None, None, e))
 
-    threads = [threading.Thread(target=_worker_loop, daemon=True,
-                                name=f"ion-worker-{k}")
-               for k in range(n_workers)]
-    for t in threads:
-        t.start()
+    threads = []
+    try:
+        for k in range(n_workers):
+            t = threading.Thread(target=_worker_loop, daemon=True,
+                                 name=f"ion-worker-{k}")
+            t.start()
+            threads.append(t)
+    except BaseException as e:
+        # A thread that cannot start (the process is out of threads)
+        # leaves the ones already started waiting on the work queue for
+        # good: each takes its sentinel and is joined before the error goes
+        # on, so a failed start leaves no thread behind and the next
+        # flight can start its own.
+        for _ in threads:
+            work.put(None)
+        for t in threads:
+            t.join()
+        if not isinstance(e, Exception):
+            raise                       # an interrupt goes on as it came
+        raise RuntimeError(
+            f"ensemble driver: worker thread {len(threads) + 1} of "
+            f"{n_workers} could not start ({type(e).__name__}: {e}); the "
+            f"{len(threads)} already started were stopped and joined, and "
+            f"no ion was flown") from e
 
     def _bank(i, traj, summary):
         nonlocal n_term
@@ -375,6 +403,9 @@ def _iter_batches_parallel(
         # generator is abandoned mid-flight the sentinels still land
         # and any ion mid-integration finishes into a queue nobody
         # reads — harmless, and at process exit daemon threads vanish.
+        # halt first, so an ion still queued ahead of the sentinels is
+        # skipped, not flown for no one (a finished run has none queued)
+        halt.set()
         for _ in threads:
             work.put(None)
 

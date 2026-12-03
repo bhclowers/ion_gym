@@ -18,8 +18,8 @@ Gates:
        PE(m/z 200) at any off-axis probe (pure-RF device).
   PE-5 FUNNEL WALL: the funnel's pseudopotential forms an RF wall — PE
        near the ring bore is far above PE on the axis.
-  PE-6 APP RENDER: the app's PE mode draws a heatmap + the adiabatic
-       annotation for the quad without error.
+  PE-6 ENGINE RENDER: the engine's PE surface (physics.pe_surface) for
+       the quad draws a sheet and states the adiabatic caveat once.
 """
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 
@@ -175,39 +175,27 @@ def main():
     print(f"PE-5 funnel RF wall (pseudo only): axis {p_axis:.3f} eV vs "
           f"wall {p_wall:.1f} eV  ->  {'PASS' if g5 else 'FAIL'}")
 
-    # PE-6 app render (quad, PE mode)
-    # BY PATH, not by menu label. This read
-    # _example_specs()["quadrupole — STL rods (transport)"], a CURATED
-    # DISPLAY NAME; the deck's _display_name is now "Quadrupole #2 (3D,
-    # STL)" and the gate died with a KeyError before reaching its own
-    # assertion -- reported as a gate failure when nothing it tests had
-    # changed. A menu label is presentation and may be re-worded at any
-    # time; the file path is the deck's identity, and the loader is the
-    # same one the menu uses.
-    from ion_gym.io.paths import repo_root
-    from ion_gym.io.sim_spec import SimSpec
-    from ion_gym.ui.sim_app import SimApp
-    app = SimApp()
-    app.spec = SimSpec.from_json(str(Path(repo_root()) / "examples" /
-                                     "quadrupole_stl_rods_transport.json"))
-    app._build_controls()
-    app._model, app._cols = qm, qc
-    app.w_showfield.value = True
-    app.w_fieldmode.value = "PE surface (effective)"
-    # The PE ion-mass widget (w_mz, mass in Da) lives on the PE tab. A second copy on the
-    # Display tab was removed as a duplicate, and app.w_pe_mz went
-    # with it; the draw path reads self._pe_tab.w_mz, so the gate
-    # sets the SAME widget the renderer reads.
-    app._pe_tab.w_mz.value = 100.0
-    app.w_plane.value = "xy"
-    fig = app._base_figure(qm)
-    heat = sum(1 for t in fig.data if t.type == "heatmap")
-    notes = [a for a in (fig.layout.annotations or [])
-             if "adiabatic" in str(a.text)]
-    g6 = heat >= 1 and len(notes) == 1
+    # PE-6 engine render (quad, effective PE at m/z 100 on the x-y plane):
+    # the engine's physics.pe_surface, which every front end draws, gives
+    # a sheet with drawn nodes and states the adiabatic caveat exactly
+    # once. The deck is the PE-2..4 quad fixture, loaded BY PATH (its
+    # meshes resolve against its own folder), solved through the engine.
+    from ion_gym.engine import Session
+    from ion_gym.viz.viz_core import mz_key
+    s = Session()
+    s.execute("deck.load", {"path": str(_P(__file__).resolve().parent
+                                        / "fixtures" / "stl_quad"
+                                        / "quad_stl_transport.json")})
+    s.execute("field.solve", {})
+    r = s.call("physics.pe_surface", {"species": mz_key(100.0),
+                                      "component": "effective",
+                                      "plane": "xy", "drape": False})
+    drawn = int(np.isfinite(np.asarray(r["pe"], float)).sum())
+    notes = [c for c in r["conventions"] if "adiabatic" in c]
+    g6 = drawn >= 1 and len(notes) == 1
     ok &= g6
-    print(f"PE-6 app render: {heat} heatmap, adiabatic note present: "
-          f"{len(notes) == 1}  ->  {'PASS' if g6 else 'FAIL'}")
+    print(f"PE-6 engine render: {drawn} drawn nodes, adiabatic note "
+          f"present: {len(notes) == 1}  ->  {'PASS' if g6 else 'FAIL'}")
 
     print("\nPE SURFACE (EFFECTIVE POTENTIAL):",
           "ALL PASS" if ok else "FAIL")

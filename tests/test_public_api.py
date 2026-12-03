@@ -66,7 +66,10 @@ def test_every_subpackage_the_docstring_names_imports():
     names = [s.strip() for s in m.group(1).split(",")]
     assert names
     for sub in names:
-        importlib.import_module(f"ion_gym.{sub}")
+        mod = importlib.import_module(f"ion_gym.{sub}")
+        # A leftover folder (a stale __pycache__) imports as a namespace
+        # package with no __file__; that must not pass for a subpackage.
+        assert mod.__file__ is not None, f"ion_gym.{sub} is not a package"
 
 
 @pytest.mark.parametrize("name", MODULES)
@@ -86,7 +89,7 @@ def test_no_public_function_needs_the_development_tree(name):
 
 def test_every_documented_command_exists():
     cmds = set(re.findall(r"^ion-gym (\w+)", DOC.read_text(), flags=re.M))
-    assert {"dashboard", "validate", "edit"} <= cmds
+    assert {"ui", "mcp", "run", "validate"} <= cmds
     for c in cmds:
         with pytest.raises(SystemExit) as e:
             cli.main([c, "--help"])

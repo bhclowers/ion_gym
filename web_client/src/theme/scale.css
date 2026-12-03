@@ -1,0 +1,36 @@
+/* The text scale. Every size the shell draws with (type, control heights,
+   spacing, column widths) is a generated size token times --ig-ui-scale,
+   which the Text size preference sets on the root element (0.8 to 1.5).
+   CSS zoom is not used: it would break pointer mapping in the Plotly and
+   three.js canvases. Hairlines, focus rings and radii do not scale. A
+   control never drops below the 24 px pointer target (WCAG 2.2), whatever
+   the scale. */
+
+:root {
+  --ig-ui-scale: 1;
+  --target-min: calc(var(--ig-ui-space) * 6);
+  --sc-space: calc(var(--ig-ui-space) * var(--ig-ui-scale));
+  --sc-panel-padding: calc(var(--ig-ui-panel-padding) * var(--ig-ui-scale));
+  --sc-rail-width: calc(var(--ig-ui-rail-width) * var(--ig-ui-scale));
+  --sc-inspector-width: calc(var(--ig-ui-inspector-width) * var(--ig-ui-scale));
+  --sc-size-xs: calc(var(--ig-ui-size-xs) * var(--ig-ui-scale));
+  --sc-size-sm: calc(var(--ig-ui-size-sm) * var(--ig-ui-scale));
+  --sc-size-md: calc(var(--ig-ui-size-md) * var(--ig-ui-scale));
+  --sc-size-lg: calc(var(--ig-ui-size-lg) * var(--ig-ui-scale));
+  --sc-control-sm: max(var(--target-min), calc(var(--ig-ui-control-sm) * var(--ig-ui-scale)));
+  --sc-control-md: max(var(--target-min), calc(var(--ig-ui-control-md) * var(--ig-ui-scale)));
+  --sc-control-lg: max(var(--target-min), calc(var(--ig-ui-control-lg) * var(--ig-ui-scale)));
+}
+
+/* Plot and view text. The text drawn in a view (tick
+   labels, axis names, mark and station labels, the caption's text, the
+   legend row) and in the PE surface's map is the same size tokens times
+   --ig-plot-scale, which the Plot and view text preference sets on the root
+   (0.8 to 2.0). It is never multiplied by --ig-ui-scale, and no size drops
+   under the engine's smallest (--ig-plot-size-min). Controls and panels in
+   a view (its buttons, hover and picked cards) keep the Text size. */
+:root {
+  --ig-plot-scale: 1;
+  --sc-plot-xs: max(var(--ig-plot-size-min), calc(var(--ig-ui-size-xs) * var(--ig-plot-scale)));
+  --sc-plot-sm: max(var(--ig-plot-size-min), calc(var(--ig-ui-size-sm) * var(--ig-plot-scale)));
+}

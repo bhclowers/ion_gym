@@ -1,0 +1,68 @@
+{
+ "id": "solarized_dark",
+ "label": "Solarized Dark",
+ "order": 105,
+ "base": "dark",
+ "system": null,
+ "source": {
+  "name": "Solarized Dark (Base16/Tinted Theming)",
+  "author": "Ethan Schoonover (modified by aramisgithub)",
+  "license": "MIT"
+ },
+ "colors": {
+  "surface": "#002b36",
+  "ui": {
+   "panel": "#002b36",
+   "on_accent": "#002b36",
+   "bg": "#073642",
+   "raised": "#073642",
+   "fresh_bg": "#073642",
+   "stale_bg": "#073642",
+   "error_bg": "#073642",
+   "border": "#586e75",
+   "accent_soft": "#586e75",
+   "faint": "#657b83",
+   "border_strong": "#657b83",
+   "grid_dot": "#657b83",
+   "muted": "#839496",
+   "border_control": "#839496",
+   "text": "#93a1a1",
+   "error_fg": "#dc322f",
+   "stale_fg": "#b58900",
+   "fresh_fg": "#859900",
+   "accent": "#268bd2",
+   "accent_text": "#268bd2",
+   "focus": "#268bd2"
+  },
+  "grid": "#586e75",
+  "semantic": {
+   "unknown": "#657b83",
+   "error": "#dc322f",
+   "lost": "#dc322f",
+   "warning": "#b58900",
+   "detected": "#859900"
+  },
+  "axis": "#839496",
+  "text": "#93a1a1",
+  "categorical": [
+   "#268bd2",
+   "#cb4b16",
+   "#859900",
+   "#b58900",
+   "#6c71c4",
+   "#2aa198",
+   "#dc322f",
+   "#d33682"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "base16/solarized-dark.yaml",
+  "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+ }
+}

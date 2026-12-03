@@ -1,0 +1,67 @@
+{
+ "id": "light",
+ "label": "Light",
+ "order": 1,
+ "base": null,
+ "system": "light",
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later"},
+ "colors": {
+  "surface": "#fcfcfb",
+  "text": "#1f1f1e",
+  "axis": "#52514e",
+  "grid": "#e4e3df",
+  "metal": "#c8c8c8",
+  "categorical": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100",
+                  "#e87ba4", "#008300", "#6250d6", "#e34948"],
+  "groups": ["#02948c", "#d35d31", "#ac43a5", "#8c8c06",
+             "#ba73ea", "#a06604", "#03a14a", "#d74c82"],
+  "electrode": {"neutral": "#484844"},
+  "stations": {"detect": "#2ca02c", "impact_plane": "#17becf",
+               "aperture_plate": "#bcbd22"},
+  "field": {"contour": "#1f1f1e", "path_casing": "#ffffff",
+            "cut_frame": "#52514e", "stale_hatch": "#6b4b00"},
+  "semantic": {
+   "detected": "#0ca30c",
+   "lost": "#d03b3b",
+   "unknown": "#8a8984",
+   "kill_bound": "#52514e",
+   "grid_electrode": "#8a8984",
+   "rf_electrode": "#6250d6",
+   "dc_electrode": "#8a8984",
+   "warning": "#fab219",
+   "error": "#d03b3b"
+  },
+  "ui": {
+   "bg": "#f4f4f2", "panel": "#fcfcfb", "raised": "#ffffff",
+   "border": "#e4e3df", "border_strong": "#c8c8c8",
+   "border_control": "#8b8a86",
+   "text": "#1f1f1e", "muted": "#52514e", "faint": "#8a8984",
+   "accent": "#2672cd", "accent_text": "#1f5fae", "accent_soft": "#e8f0fb",
+   "on_accent": "#ffffff", "focus": "#2672cd",
+   "fresh_bg": "#e6f4e6", "fresh_fg": "#075e07",
+   "stale_bg": "#fdf1d2", "stale_fg": "#6b4b00",
+   "error_bg": "#fbe9e9", "error_fg": "#a52a2a",
+   "grid_dot": "#b9b8b3"
+  }
+ },
+ "lighting_3d": {"metal": {"ambient": 0.45, "key": 0.6}},
+ "scales": {
+  "dc_voltage_versions": {"anchors": ["#02948c", "neutral", "#d35d31"]},
+  "hotspot": {"cmap": "inferno", "to": 0.75}
+ },
+ "pe_sheet": "topo",
+ "ui": {"glow": {"px": 0}},
+ "theme_checks": {
+  "noted": false,
+  "band": [0.43, 0.77],
+  "electrode_fills": {"stated_misses": "the paler neutrals offered (Pale gray, Mid gray, Sand) and their middle DC stops keep an edge in the axis ink"}
+ },
+ "electrode_neutrals": {"order": ["pale", "mid", "sand", "taupe", "graphite"],
+                        "default": "graphite",
+                        "choices": {"pale": {"label": "Pale gray", "hex": "#bdbcb7"},
+                                    "mid": {"label": "Mid gray", "hex": "#a5a5a0"},
+                                    "sand": {"label": "Sand", "hex": "#baac96"},
+                                    "taupe": {"label": "Taupe", "hex": "#5c5048"},
+                                    "graphite": {"label": "Graphite", "hex": "#484844"}}},
+ "electrode_schemes": true
+}

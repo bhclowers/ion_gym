@@ -1,0 +1,199 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "ion": 0,
+    "subject": "assembly"
+   },
+   "name": "view.ion"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.ion",
+  "history_length": 3,
+  "ok": true,
+  "result": {
+   "born": {
+    "stage": "stack",
+    "t": 0.0,
+    "text": "t 0 us at z 1, x 0.6314 mm (world), in 1 stack",
+    "x": 1.0,
+    "y": 0.6313998492550713,
+    "z": -0.4758462955254986
+   },
+   "ended": {
+    "stage": "lens2",
+    "t": 8.82659263172336,
+    "text": "t 8.827 us at z 36.99, x 0.1882 mm (world), in 2 lens2",
+    "x": 36.98593987380166,
+    "y": 0.18820878806040023,
+    "z": -0.14184110859314852
+   },
+   "fate": {
+    "code": 6,
+    "name": "station detect",
+    "why": "detected in 2 lens2"
+   },
+   "ion": 0,
+   "note": null,
+   "records": 1106,
+   "rows": [
+    {
+     "label": "Born",
+     "text": "t 0 us at z 1, x 0.6314 mm (world), in 1 stack"
+    },
+    {
+     "label": "Ended",
+     "text": "t 8.827 us at z 36.99, x 0.1882 mm (world), in 2 lens2"
+    },
+    {
+     "label": "Fate",
+     "text": "detected in 2 lens2 (fate 6, station detect)"
+    },
+    {
+     "label": "Stages",
+     "text": "1 stack \u2192 2 lens2"
+    },
+    {
+     "label": "Records",
+     "text": "1,106 recorded"
+    },
+    {
+     "label": "Run",
+     "text": "toy gas stack (2-stage variant) [00:00:00]"
+    }
+   ],
+   "run": "toy gas stack (2-stage variant) [00:00:00]",
+   "species": "100 Da, 1+",
+   "stage": "lens2",
+   "status": "view.ion: ion 0 of the assembly flight 'toy gas stack (2-stage variant) [00:00:00]', 100 Da, 1+, ended in 2 lens2: detected in 2 lens2",
+   "struck": null,
+   "title": "Ion 0",
+   "units": {
+    "t": "us"
+   }
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": "stack",
+    "edited": false,
+    "editing": "stack",
+    "flight": "toy gas stack (2-stage variant) [00:00:00]",
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant)",
+    "pipeline": {
+     "analyze": {
+      "reason": "the flight's Handoff counts (Analyze \u203a Handoff)",
+      "status": "fresh"
+     },
+     "fly": {
+      "reason": "the assembly flown as it stands",
+      "status": "fresh"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": true,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 3,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8917cb1aba7af371d7534d6b00314888bc1562f0d60c21773c6b714331e890e0",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

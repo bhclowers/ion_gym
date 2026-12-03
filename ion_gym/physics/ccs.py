@@ -8,7 +8,10 @@ adjustable for the run), and its default of 2.27e-18 m^2 is, by its own
 comment, He with a roughly 200 amu ion. ion_gym inherited both.
 
 `ion_sigma_m2(collisions, mz, charge)` is now the one place a kernel's
-cross section comes from. `collisions.sigma_model` selects:
+cross section comes from. It is `flown_sigma`, the rule itself (the value,
+the fallback reason, the extrapolated flag and the fit row, raising no
+warning), plus the [CCS] console warnings a flight raises; readouts and
+step checks read `flown_sigma`. `collisions.sigma_model` selects:
 
   "fixed"    `collisions.sigma_m2` for every ion. A deck states this
              when it means one cross section for every ion.
@@ -57,6 +60,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 from ion_gym.advisories import advise
 
@@ -154,42 +158,72 @@ def _warn_extrapolation(mz, fit_class, row, ccs):
            f"error outside it.", stacklevel=2)
 
 
-def ion_sigma_m2(collisions, mz, charge):
-    """THE hard-sphere cross section (m^2) for one ion.
+class FlownSigma(NamedTuple):
+    """One ion's hard-sphere cross section and how the rule reached it
+    (flown_sigma)."""
+    sigma_m2: float          # the cross section the kernel flies, m^2
+    source: str              # "vacuum", "fixed", "fallback" or "fit"
+    reason: str | None       # why the CCS fit does not apply, or None
+    extrapolated: bool       # the fit is evaluated outside its m/z range
+    row: dict | None         # the fit row flown, or None (no fit flown)
+    ccs_A2: float | None     # the fit's CCS in A^2, or None (no fit flown)
 
-    collisions : CollisionSpec (or None for vacuum, returns 0.0, which
-                 the kernels never read because collisions are off).
+
+def flown_sigma(collisions, mz, charge):
+    """THE rule for one ion's hard-sphere cross section, raising no
+    warning: a FlownSigma with the cross section in m^2, its source, the
+    fallback reason (or None), the extrapolated flag, and the fit row and
+    CCS when the fit is flown.
+
+    collisions : CollisionSpec (or None for vacuum: 0.0, which the kernels
+                 never read because collisions are off).
     mz         : the ion's MASS in Da (source.mz_list). The fit, made of
                  singly charged ions, is evaluated at this mass for every
                  charge (see the module notes and charge_note).
     charge     : the ion's signed charge state.
-    """
+
+    ion_sigma_m2 is this rule plus the [CCS] console warnings a flight
+    raises; a readout or a step check (physics.cross_sections,
+    collision3d.hs_collision_times) reads this one and states the case in
+    its own words. Refuses (CCSModelRefused) an unknown sigma model, an
+    unknown fit class and a non-positive m/z under the fit."""
     if collisions is None or not getattr(collisions, "enabled", True):
         # vacuum: the kernels read no cross section (P = 0), and 0.0 is
         # what gas_kernel_scalars handed them before this module existed,
         # so vacuum flights stay bit-identical
-        return 0.0
+        return FlownSigma(0.0, "vacuum", None, False, None, None)
     model = str(getattr(collisions, "sigma_model", SIGMA_MODEL_DEFAULT))
     if model == "fixed":
-        return float(collisions.sigma_m2)
+        return FlownSigma(float(collisions.sigma_m2), "fixed", None, False,
+                          None, None)
     elif model == "ccs_fit":
         reason = fit_domain_reason(collisions, charge)
         if reason is not None:
-            # warned only where a hard-sphere sigma is flown: the planar
-            # and r-z builders ask for it under SDS too, which never reads
-            # it (SDS in He once refused there, at flight, and not on 3-D)
-            if _hs_sigma_in_play(collisions):
-                _warn_fallback(reason, collisions.sigma_m2)
-            return float(collisions.sigma_m2)
-        fit_class = str(collisions.ccs_fit_class)
-        ccs, extrapolated, row = ccs_fit_A2(mz, fit_class)
-        if extrapolated:
-            _warn_extrapolation(mz, fit_class, row, ccs)
-        return ccs * A2_TO_M2
+            return FlownSigma(float(collisions.sigma_m2), "fallback", reason,
+                              False, None, None)
+        ccs, extrapolated, row = ccs_fit_A2(mz, str(collisions.ccs_fit_class))
+        return FlownSigma(ccs * A2_TO_M2, "fit", None, extrapolated, row, ccs)
     else:
         raise CCSModelRefused(
             f"collisions.sigma_model {model!r} is unknown. Known models: "
             f"{SIGMA_MODELS}")
+
+
+def ion_sigma_m2(collisions, mz, charge):
+    """THE hard-sphere cross section (m^2) a flight flies for one ion:
+    flown_sigma's value, with the [CCS] console warnings (the fallback,
+    and an extrapolated fit). Arguments as flown_sigma."""
+    s = flown_sigma(collisions, mz, charge)
+    if s.source == "fallback":
+        # warned only where a hard-sphere sigma is flown: the planar
+        # and r-z builders ask for it under SDS too, which never reads
+        # it (SDS in He once refused there, at flight, and not on 3-D)
+        if _hs_sigma_in_play(collisions):
+            _warn_fallback(s.reason, collisions.sigma_m2)
+    elif s.extrapolated:
+        _warn_extrapolation(mz, str(collisions.ccs_fit_class), s.row,
+                            s.ccs_A2)
+    return s.sigma_m2
 
 
 def _hs_sigma_in_play(collisions):

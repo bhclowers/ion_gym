@@ -1,10 +1,10 @@
 # rods: the four-rod quadrupole, exported one part at a time
 
-These four files are the same rods as `examples/quad_assembly/`, exported from CAD one part at a time instead of from the assembly. Each export used its own part frame, so the placement the rods had in the assembly was lost. Imported together, the four rods land almost on top of one another. Their centres sit within 1.5 mm of each other, while each rod is 8.67 mm across. They are not a working example of STL import. They are kept to show what this export mistake looks like and to check that ion_gym refuses it.
+These four files are the same rods as `examples/quad_assembly/`, exported from CAD one part at a time instead of from the assembly. Each export used its own part frame, so the placement the rods had in the assembly was lost. Imported together, the four rods land almost on top of one another. Their centers sit within 1.5 mm of each other, while each rod is 8.67 mm across. They are not a working example of STL import. They are kept to show what this export mistake looks like and to check that ion_gym refuses it.
 
 ## The meshes
 
-| File | Centre (x, y) as exported | RF pairing |
+| File | Center (x, y) as exported | RF pairing |
 |---|---|---|
 | `Rod_1.STL` | (4.33, 5.71) mm | with rod 3 |
 | `Rod_2.STL` | (5.81, 5.71) mm | with rod 4 |

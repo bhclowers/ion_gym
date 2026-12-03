@@ -13,7 +13,7 @@ R2 fly: build_planar_run + the model's fly fn on the certified births;
    transmission through the stack (reaching the x_max exit bound) must
    be >= 95%, mean exit KE ~ 4.17 keV class.
 
-Run: python test_reproducible_fly.py     (~2-3 min incl solve)
+Run: python test_reproducible_fly.py     (under a second on the toy deck)
 """
 import _bootstrap  # noqa: F401  -- repo root on sys.path
 import time
@@ -23,24 +23,21 @@ import numpy as np
 from ion_gym.io import sim_spec as S
 from ion_gym.physics import sim_build as SB
 
-# The reproducibility gate flies a SHIPPED example deck (
-# external review): the old certified spec lived only on the
-# certifying machine, so a public checkout turned this gate into a
-# reported no-op — a gate an outsider cannot run is not evidence. The
-# gate now asserts GENERIC reproducibility properties that hold for any
-# valid deck (seeded births identical across draws, twin builds served
-# by the cache, twin flights bit-identical), on a deck that ships.
-# Absence of the deck is a FAILURE, not a skip.
-SPEC = "examples/einzel_round_r-z.json"
+from tests.support import toy_decks
+
+# The old certified spec lived only on the certifying machine, so a
+# public checkout turned this gate into a reported no-op -- a gate an
+# outsider cannot run is not evidence (external review). The gate asserts
+# GENERIC reproducibility properties that hold for any valid deck (seeded
+# births identical across draws, twin builds bit-identical, twin flights
+# bit-identical), so it runs on the toy r-z lens, built in code in the
+# tree (tests/support/toy_decks.py): it ships with the gate and solves in
+# well under a second.
 
 
 def main():
-    print("R-GATES -- stock-ion_gym reproducibility (shipped deck)")
-    import os
-    assert os.path.exists(SPEC), (
-        f"shipped deck {SPEC!r} missing from this checkout -- the "
-        f"reproducibility gate has nothing to certify (FAIL, not skip)")
-    sim = S.SimSpec.from_json(SPEC)
+    print("R-GATES -- stock-ion_gym reproducibility (toy r-z lens)")
+    sim = S.SimSpec.from_dict(toy_decks.deck("rz"))
     errs = sim.validate()
     assert not errs, errs
     sim.source.seed = 0                    # the gate certifies SEEDED runs
@@ -72,7 +69,7 @@ def main():
         "twin flights of the same birth are not bit-identical"
     print(f"R2 fly: ion 0 twice -> bit-identical trajectory "
           f"({tr1.shape[0]} records, fate {s1['kind']})  PASS")
-    print("ALL R-GATES PASS -- shipped deck is reproducible in "
+    print("ALL R-GATES PASS -- the deck is reproducible in "
           "stock ion_gym")
 
 

@@ -33,8 +33,10 @@ DECK = "einzel_round_r-z.json"  # the included example, unmodified
 SEED = 0                 # pinned run seed, the same the Results figure flies
 V_BOUNDS = (5.0, 90.0)   # the optimizer's search interval [V]
 N_COARSE = 25            # panel A: points across the full interval
-FINE_STEP_V = 1.0        # panel B: step around the coarse minimizer [V]
-FINE_HALF_SPAN_V = 10.0  # panel B: half span around the coarse minimizer [V]
+FINE_STEP_V = 0.1        # panel B: step around the coarse minimizer [V];
+                         # the basin is ~0.4 V wide, so 1 V steps put at most
+                         # one point inside it
+FINE_HALF_SPAN_V = 2.0   # panel B: half span around the coarse minimizer [V]
 FONT_PT = 12.0           # page-width legibility
 OPT_RECORD_PARTS = ("manuscript_examples", "einzel", "fig_einzel_opt.json")  # the banked search
 
@@ -111,7 +113,7 @@ def main():
         for ax, letter, vv, rr in panels:
             ax.semilogy(vv, rr, marker="o", color="#0072B2")
             ax.axvline(v_stated, ls="--", color="#E69F00",
-                       label=f"stated {v_stated:+.0f} V")
+                       label=f"stated {v_stated:+.1f} V")
             ax.axvline(v_returned, ls=":", color="#009E73",
                        label=f"returned {v_returned:+.1f} V")
             ax.set_xlabel(r"$V_2$ (V)")

@@ -1,0 +1,150 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "physics.cross_sections"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "physics.cross_sections",
+  "history_length": 6,
+  "ok": true,
+  "result": {
+   "columns": {
+    "ccs_A2": "CCS",
+    "sigma_m2": "Flown",
+    "source": "Source",
+    "species": "Species"
+   },
+   "fit": {
+    "A_A2": 14.173603543961331,
+    "B": 0.4385870835453894,
+    "T_k": 300.0,
+    "fit_class": "all",
+    "gas": "N2",
+    "mz_max": 2833.872600000001,
+    "mz_min": 89.02389999999997,
+    "n": 3357,
+    "scatter": 0.09894598713462217
+   },
+   "foot": "Extrapolated: outside the fitted m/z 89 to 2834, where nothing bounds the error. Cross section above (2.27e-18 m^2) is not flown under the fit. Flown = CCS \u00d7 1e-20 m^2 per A^2: for a hard sphere the momentum-transfer cross section is the geometric one.",
+   "head": "From the CCS fit in N2, class all: CCS = 14.174 \u00d7 (m/z)^0.4386, fitted m/z 89 to 2834, scatter 9.9 %, room-temperature data used at 300 K.",
+   "kind": "fit",
+   "legacy_default": false,
+   "reason": null,
+   "species": [
+    {
+     "ccs_A2": 106.82046098641503,
+     "charge": 1,
+     "extrapolated": false,
+     "label": "100 Da, 1+",
+     "mass_da": 100.0,
+     "sigma_m2": 1.0682046098641502e-18,
+     "source": "fit"
+    },
+    {
+     "ccs_A2": 144.77124715113365,
+     "charge": 1,
+     "extrapolated": false,
+     "label": "200 Da, 1+",
+     "mass_da": 200.0,
+     "sigma_m2": 1.4477124715113364e-18,
+     "source": "fit"
+    },
+    {
+     "ccs_A2": 594.0195618094675,
+     "charge": 1,
+     "extrapolated": true,
+     "label": "5000 Da, 1+",
+     "mass_da": 5000.0,
+     "sigma_m2": 5.940195618094675e-18,
+     "source": "EXTRAPOLATED"
+    }
+   ],
+   "title": "Cross section flown",
+   "units": {
+    "A_A2": "A^2",
+    "T_k": "K",
+    "ccs_A2": "A^2",
+    "gas_diam_nm": "nm",
+    "mass_da": "Da",
+    "sigma_m2": "m^2"
+   }
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 2,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 1,
+   "history_length": 6,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "941b8041da72d214629cccf76e2eedd4e69c0d3448b9dba0dcc89b7ceb492471",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "0c0aabb3a5214170b08e384f31b6358d032697c1277980378a8f8495efbe42a9"
+   }
+  }
+ }
+}

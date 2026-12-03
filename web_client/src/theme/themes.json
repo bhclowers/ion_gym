@@ -1,0 +1,1985 @@
+{
+ "about": "Generated from ion_gym/viz/themes/ by ion_gym.viz.theme.themes_json; do not edit.",
+ "order": [
+  "light",
+  "dark",
+  "bugaloo",
+  "slate",
+  "blueprint",
+  "paper",
+  "kicad_2020",
+  "outrun_dark",
+  "gruvbox_dark_hard",
+  "monokai",
+  "solarized_dark",
+  "github_light_colorblind",
+  "gruvbox_light_hard"
+ ],
+ "default": "light",
+ "system": {
+  "light": "light",
+  "dark": "dark"
+ },
+ "themes": {
+  "light": {
+   "label": "Light",
+   "about": null,
+   "base": null,
+   "system": "light",
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "light",
+   "colors": {
+    "surface": "#fcfcfb",
+    "text": "#1f1f1e",
+    "axis": "#52514e",
+    "grid": "#e4e3df",
+    "metal": "#c8c8c8",
+    "categorical": [
+     "#2a78d6",
+     "#eb6834",
+     "#1baf7a",
+     "#eda100",
+     "#e87ba4",
+     "#008300",
+     "#6250d6",
+     "#e34948"
+    ],
+    "groups": [
+     "#02948c",
+     "#d35d31",
+     "#ac43a5",
+     "#8c8c06",
+     "#ba73ea",
+     "#a06604",
+     "#03a14a",
+     "#d74c82"
+    ],
+    "electrode": {
+     "neutral": "#484844"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#1f1f1e",
+     "path_casing": "#ffffff",
+     "cut_frame": "#52514e",
+     "stale_hatch": "#6b4b00"
+    },
+    "semantic": {
+     "detected": "#0ca30c",
+     "lost": "#d03b3b",
+     "unknown": "#8a8984",
+     "kill_bound": "#52514e",
+     "grid_electrode": "#8a8984",
+     "rf_electrode": "#6250d6",
+     "dc_electrode": "#8a8984",
+     "warning": "#fab219",
+     "error": "#d03b3b"
+    },
+    "ui": {
+     "bg": "#f4f4f2",
+     "panel": "#fcfcfb",
+     "raised": "#ffffff",
+     "border": "#e4e3df",
+     "border_strong": "#c8c8c8",
+     "border_control": "#8b8a86",
+     "text": "#1f1f1e",
+     "muted": "#52514e",
+     "faint": "#8a8984",
+     "accent": "#2672cd",
+     "accent_text": "#1f5fae",
+     "accent_soft": "#e8f0fb",
+     "on_accent": "#ffffff",
+     "focus": "#2672cd",
+     "fresh_bg": "#e6f4e6",
+     "fresh_fg": "#075e07",
+     "stale_bg": "#fdf1d2",
+     "stale_fg": "#6b4b00",
+     "error_bg": "#fbe9e9",
+     "error_fg": "#a52a2a",
+     "grid_dot": "#b9b8b3"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.45,
+     "key": 0.6
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#02948c",
+      "neutral",
+      "#d35d31"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "to": 0.75
+    }
+   },
+   "pe_sheet": "topo",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": false,
+    "band": [
+     0.43,
+     0.77
+    ],
+    "electrode_fills": {
+     "stated_misses": "the paler neutrals offered (Pale gray, Mid gray, Sand) and their middle DC stops keep an edge in the axis ink"
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "mid",
+     "sand",
+     "taupe",
+     "graphite"
+    ],
+    "default": "graphite",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#bdbcb7"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#a5a5a0"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#baac96"
+     },
+     "taupe": {
+      "label": "Taupe",
+      "hex": "#5c5048"
+     },
+     "graphite": {
+      "label": "Graphite",
+      "hex": "#484844"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "dark": {
+   "label": "Dark",
+   "about": null,
+   "base": null,
+   "system": "dark",
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#1a1a19",
+    "text": "#f0efec",
+    "axis": "#c3c2b7",
+    "grid": "#383835",
+    "metal": "#6e6d68",
+    "categorical": [
+     "#3987e5",
+     "#d95926",
+     "#199e70",
+     "#c98500",
+     "#d55181",
+     "#008300",
+     "#9085e9",
+     "#e66767"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#0ca30c",
+     "lost": "#d03b3b",
+     "unknown": "#9a9992",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#fab219",
+     "error": "#d03b3b"
+    },
+    "ui": {
+     "bg": "#121211",
+     "panel": "#1a1a19",
+     "raised": "#222220",
+     "border": "#383835",
+     "border_strong": "#4a4a46",
+     "border_control": "#73726e",
+     "text": "#f0efec",
+     "muted": "#c3c2b7",
+     "faint": "#9a9992",
+     "accent": "#3987e5",
+     "accent_text": "#b8d3f5",
+     "accent_soft": "#1e2a3a",
+     "on_accent": "#0d0d0c",
+     "focus": "#3987e5",
+     "fresh_bg": "#16301a",
+     "fresh_fg": "#8fdc8f",
+     "stale_bg": "#3a2f12",
+     "stale_fg": "#f3cf6e",
+     "error_bg": "#3a1818",
+     "error_fg": "#f2a3a3",
+     "grid_dot": "#4a4a46"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": false,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "bugaloo": {
+   "label": "Electric Bugaloo",
+   "about": "Neon to the extreme: a black ground and a violet-black panel, electric cyan accent, hot pink secondary text and axes, neon green fresh and detected, neon yellow stale, warning and focus, hot pink errors and losses. Every key of the dark mode, each in neon. The keys the board did not draw are derived the way dark derives its own: stations.impact_plane the board's electric blue (#7df9ff, drive slot 6), stations.aperture_plate its neon orange (#ff6a00, drive slot 5); the field inks contour = text, path_casing = surface, cut_frame = axis, stale_hatch = ui.stale_fg; semantic.kill_bound = axis, grid_electrode = dc_electrode, error = lost; electrode.neutral = metal. Its electrode fills are its drive colors, the neon eight, which are the series colors themselves, and its DC scale's negative pole is series slot 1 itself: it takes the fill rule and the ion paths' casing as the other modes do, and its note states the fill checks it fails. Text pairs clear 4.5:1; the palette and scale checks it fails are stated in its note (theme.theme_note), not toned down.",
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#05000a",
+    "text": "#f2fbff",
+    "axis": "#ff6ec7",
+    "grid": "#2a0a40",
+    "metal": "#4b4bff",
+    "categorical": [
+     "#00f0ff",
+     "#ff2079",
+     "#ffe600",
+     "#b026ff",
+     "#39ff14",
+     "#ff00ff",
+     "#ff6a00",
+     "#00ff9c"
+    ],
+    "groups": [
+     "#39ff14",
+     "#ff00ff",
+     "#00f0ff",
+     "#ffe600",
+     "#ff6a00",
+     "#7df9ff",
+     "#ff2079",
+     "#b026ff"
+    ],
+    "electrode": {
+     "neutral": "#4b4bff"
+    },
+    "stations": {
+     "detect": "#39ff14",
+     "impact_plane": "#7df9ff",
+     "aperture_plate": "#ff6a00"
+    },
+    "field": {
+     "contour": "#f2fbff",
+     "path_casing": "#05000a",
+     "cut_frame": "#ff6ec7",
+     "stale_hatch": "#ffe600"
+    },
+    "semantic": {
+     "detected": "#39ff14",
+     "lost": "#ff2079",
+     "unknown": "#8a7aa8",
+     "kill_bound": "#ff6ec7",
+     "grid_electrode": "#7d7dff",
+     "rf_electrode": "#b026ff",
+     "dc_electrode": "#7d7dff",
+     "warning": "#ffe600",
+     "error": "#ff2079"
+    },
+    "ui": {
+     "bg": "#000000",
+     "panel": "#07000f",
+     "raised": "#12001f",
+     "border": "#4a1470",
+     "border_strong": "#b026ff",
+     "border_control": "#00f0ff",
+     "text": "#f2fbff",
+     "muted": "#ff6ec7",
+     "faint": "#a77bff",
+     "accent": "#00f0ff",
+     "accent_text": "#7dfcff",
+     "accent_soft": "#002e33",
+     "on_accent": "#000000",
+     "focus": "#ffe600",
+     "fresh_bg": "#003311",
+     "fresh_fg": "#39ff14",
+     "stale_bg": "#332b00",
+     "stale_fg": "#ffe600",
+     "error_bg": "#3d0018",
+     "error_fg": "#ff2079",
+     "grid_dot": "#3b0a5c"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.45,
+     "key": 0.6
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "stops": [
+      "#00f0ff",
+      "#00c4dc",
+      "#0098b4",
+      "#0e6f8c",
+      "#2a4a6a",
+      "#3d3d5c",
+      "#6a2f73",
+      "#94268f",
+      "#c01aac",
+      "#e60dd6",
+      "#ff00ff"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 6
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": null,
+   "electrode_schemes": false
+  },
+  "slate": {
+   "label": "Slate CAD",
+   "about": "A CAD viewport's blue-charcoal: low glare, steel-gray metal, a cyan accent and yellow warnings.",
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#212830",
+    "text": "#e6ebf0",
+    "axis": "#b4bfca",
+    "grid": "#36404c",
+    "metal": "#7d8894",
+    "categorical": [
+     "#3987e5",
+     "#d95926",
+     "#199e70",
+     "#c98500",
+     "#d55181",
+     "#008300",
+     "#9085e9",
+     "#e66767"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#e6ebf0",
+     "path_casing": "#212830",
+     "cut_frame": "#b4bfca",
+     "stale_hatch": "#f0d060"
+    },
+    "semantic": {
+     "detected": "#0ca30c",
+     "lost": "#d03b3b",
+     "unknown": "#8c98a5",
+     "kill_bound": "#b4bfca",
+     "grid_electrode": "#8c98a5",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#8c98a5",
+     "warning": "#f0c419",
+     "error": "#d03b3b"
+    },
+    "ui": {
+     "bg": "#1a2027",
+     "panel": "#212830",
+     "raised": "#29313b",
+     "border": "#36404c",
+     "border_strong": "#45505e",
+     "border_control": "#6f7c8a",
+     "text": "#e6ebf0",
+     "muted": "#b4bfca",
+     "faint": "#93a0ad",
+     "accent": "#36b4d8",
+     "accent_text": "#a8e3f2",
+     "accent_soft": "#1b3440",
+     "on_accent": "#0b1014",
+     "focus": "#36b4d8",
+     "fresh_bg": "#17332a",
+     "fresh_fg": "#8fdcb0",
+     "stale_bg": "#3a3216",
+     "stale_fg": "#f0d060",
+     "error_bg": "#3d1d24",
+     "error_fg": "#f5a3ae",
+     "grid_dot": "#45505e"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": false,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "blueprint": {
+   "label": "Blueprint",
+   "about": "An engineering blueprint: Prussian blue ground, white and cyan lines, warm data colors that stand off the blue.",
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#0d2b52",
+    "text": "#f2f7fc",
+    "axis": "#b9d3ee",
+    "grid": "#1f4677",
+    "metal": "#9fb6cf",
+    "categorical": [
+     "#4fd8e8",
+     "#ff9a3d",
+     "#d6a8ff",
+     "#f2cc3a",
+     "#ff6b6b",
+     "#7fdc6f",
+     "#ff7fb0",
+     "#c8e05a"
+    ],
+    "groups": [
+     "#f0a050",
+     "#9be07a",
+     "#f590c0",
+     "#e8cf6a",
+     "#c9a6ff",
+     "#ff7a6b",
+     "#b5d96a",
+     "#e0a6e8"
+    ],
+    "electrode": {
+     "neutral": "#e6e9ed"
+    },
+    "stations": {
+     "detect": "#7fdc6f",
+     "impact_plane": "#4fd8e8",
+     "aperture_plate": "#ffd84a"
+    },
+    "field": {
+     "contour": "#f2f7fc",
+     "path_casing": "#0d2b52",
+     "cut_frame": "#b9d3ee",
+     "stale_hatch": "#ffd84a"
+    },
+    "semantic": {
+     "detected": "#7fdc6f",
+     "lost": "#ff6b6b",
+     "unknown": "#8fb0d4",
+     "kill_bound": "#b9d3ee",
+     "grid_electrode": "#8fb0d4",
+     "rf_electrode": "#d6a8ff",
+     "dc_electrode": "#8fb0d4",
+     "warning": "#ffd84a",
+     "error": "#ff6b6b"
+    },
+    "ui": {
+     "bg": "#0a2242",
+     "panel": "#0d2b52",
+     "raised": "#133766",
+     "border": "#23497a",
+     "border_strong": "#3a6196",
+     "border_control": "#7fa3cc",
+     "text": "#f2f7fc",
+     "muted": "#b9d3ee",
+     "faint": "#9dbbdc",
+     "accent": "#4fd8e8",
+     "accent_text": "#b5f0f7",
+     "accent_soft": "#134a6a",
+     "on_accent": "#06182e",
+     "focus": "#ffd84a",
+     "fresh_bg": "#123f3a",
+     "fresh_fg": "#9bf0b0",
+     "stale_bg": "#3b3a1c",
+     "stale_fg": "#ffe48a",
+     "error_bg": "#432036",
+     "error_fg": "#ffb3c0",
+     "grid_dot": "#2f5a8f"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#c5d65a",
+      "neutral",
+      "#f590c0"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": false,
+    "band": [
+     0.62,
+     0.88
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": null,
+   "electrode_schemes": false
+  },
+  "paper": {
+   "label": "Paper",
+   "about": "A technical drawing: soft off-white paper, near-black ink, cool grays; easier on the eyes than pure white.",
+   "base": "light",
+   "system": null,
+   "source": {
+    "name": "ion_gym",
+    "author": "ion_gym",
+    "license": "GPL-3.0-or-later"
+   },
+   "imported": null,
+   "color_scheme": "light",
+   "colors": {
+    "surface": "#f6f7f9",
+    "text": "#1e242b",
+    "axis": "#4a5360",
+    "grid": "#e1e5ea",
+    "metal": "#c5cbd3",
+    "categorical": [
+     "#2a78d6",
+     "#eb6834",
+     "#1baf7a",
+     "#eda100",
+     "#e87ba4",
+     "#008300",
+     "#6250d6",
+     "#e34948"
+    ],
+    "groups": [
+     "#02948c",
+     "#d35d31",
+     "#ac43a5",
+     "#8c8c06",
+     "#ba73ea",
+     "#a06604",
+     "#03a14a",
+     "#d74c82"
+    ],
+    "electrode": {
+     "neutral": "#484844"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#1e242b",
+     "path_casing": "#ffffff",
+     "cut_frame": "#4a5360",
+     "stale_hatch": "#6b4b00"
+    },
+    "semantic": {
+     "detected": "#0ca30c",
+     "lost": "#d03b3b",
+     "unknown": "#77818e",
+     "kill_bound": "#4a5360",
+     "grid_electrode": "#77818e",
+     "rf_electrode": "#6250d6",
+     "dc_electrode": "#77818e",
+     "warning": "#fab219",
+     "error": "#d03b3b"
+    },
+    "ui": {
+     "bg": "#eceef1",
+     "panel": "#f6f7f9",
+     "raised": "#ffffff",
+     "border": "#dde1e6",
+     "border_strong": "#c3c9d1",
+     "border_control": "#7d8794",
+     "text": "#1e242b",
+     "muted": "#4a5360",
+     "faint": "#5f6873",
+     "accent": "#2a6acb",
+     "accent_text": "#1d55a8",
+     "accent_soft": "#e6eefa",
+     "on_accent": "#ffffff",
+     "focus": "#2a6acb",
+     "fresh_bg": "#e6f4e6",
+     "fresh_fg": "#075e07",
+     "stale_bg": "#fdf1d2",
+     "stale_fg": "#6b4b00",
+     "error_bg": "#fbe9e9",
+     "error_fg": "#a52a2a",
+     "grid_dot": "#b8bfc8"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.45,
+     "key": 0.6
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#02948c",
+      "neutral",
+      "#d35d31"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "to": 0.75
+    }
+   },
+   "pe_sheet": "topo",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": false,
+    "band": [
+     0.43,
+     0.77
+    ],
+    "electrode_fills": {
+     "stated_misses": "the paler neutrals offered (Pale gray, Mid gray, Sand) and their middle DC stops keep an edge in the axis ink"
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "mid",
+     "sand",
+     "taupe",
+     "graphite"
+    ],
+    "default": "graphite",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#bdbcb7"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#a5a5a0"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#baac96"
+     },
+     "taupe": {
+      "label": "Taupe",
+      "hex": "#5c5048"
+     },
+     "graphite": {
+      "label": "Graphite",
+      "hex": "#484844"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "kicad_2020": {
+   "label": "KiCad 2020",
+   "about": null,
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "KiCad 2020 (KiCad color schemes)",
+    "author": "not stated in the file",
+    "license": "CC0-1.0"
+   },
+   "imported": {
+    "file": "kicad/kicad_2020.json",
+    "project": "KiCad color schemes (pointhi/kicad-color-schemes)"
+   },
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#001023",
+    "text": "#f0efec",
+    "axis": "#c2c2c2",
+    "grid": "#848484",
+    "metal": "#b39c00",
+    "categorical": [
+     "#840000",
+     "#c2c200",
+     "#c200c2",
+     "#c20000",
+     "#008400",
+     "#000084",
+     "#840084",
+     "#848400"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#0ca30c",
+     "lost": "#d03b3b",
+     "unknown": "#9a9992",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#e6bd3f",
+     "error": "#ac4c5d"
+    },
+    "ui": {
+     "bg": "#121211",
+     "panel": "#1a1a19",
+     "raised": "#222220",
+     "border": "#383835",
+     "border_strong": "#4a4a46",
+     "border_control": "#73726e",
+     "text": "#f0efec",
+     "muted": "#c3c2b7",
+     "faint": "#9a9992",
+     "accent": "#3987e5",
+     "accent_text": "#b8d3f5",
+     "accent_soft": "#1e2a3a",
+     "on_accent": "#0d0d0c",
+     "focus": "#3987e5",
+     "fresh_bg": "#16301a",
+     "fresh_fg": "#8fdc8f",
+     "stale_bg": "#3a2f12",
+     "stale_fg": "#f3cf6e",
+     "error_bg": "#3a1818",
+     "error_fg": "#f2a3a3",
+     "grid_dot": "#4a4a46"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "outrun_dark": {
+   "label": "Outrun Dark",
+   "about": null,
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "Outrun Dark (Base16/Tinted Theming)",
+    "author": "Hugo Delahousse (http://github.com/hugodelahousse/)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/outrun-dark.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#00002a",
+    "text": "#d0d0fa",
+    "axis": "#b0b0da",
+    "grid": "#30305a",
+    "metal": "#6e6d68",
+    "categorical": [
+     "#66b0ff",
+     "#fc8d28",
+     "#59f176",
+     "#f3e877",
+     "#f10596",
+     "#0ef0f0",
+     "#ff4242",
+     "#f003ef"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#59f176",
+     "lost": "#ff4242",
+     "unknown": "#50507a",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#f3e877",
+     "error": "#ff4242"
+    },
+    "ui": {
+     "bg": "#20204a",
+     "panel": "#00002a",
+     "raised": "#20204a",
+     "border": "#30305a",
+     "border_strong": "#50507a",
+     "border_control": "#b0b0da",
+     "text": "#d0d0fa",
+     "muted": "#b0b0da",
+     "faint": "#50507a",
+     "accent": "#66b0ff",
+     "accent_text": "#66b0ff",
+     "accent_soft": "#30305a",
+     "on_accent": "#00002a",
+     "focus": "#66b0ff",
+     "fresh_bg": "#20204a",
+     "fresh_fg": "#59f176",
+     "stale_bg": "#20204a",
+     "stale_fg": "#f3e877",
+     "error_bg": "#20204a",
+     "error_fg": "#ff4242",
+     "grid_dot": "#50507a"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "gruvbox_dark_hard": {
+   "label": "Gruvbox Dark Hard",
+   "about": null,
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "Gruvbox dark, hard (Base16/Tinted Theming)",
+    "author": "Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/gruvbox-dark-hard.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#1d2021",
+    "text": "#d5c4a1",
+    "axis": "#bdae93",
+    "grid": "#504945",
+    "metal": "#6e6d68",
+    "categorical": [
+     "#83a598",
+     "#fe8019",
+     "#b8bb26",
+     "#fabd2f",
+     "#d3869b",
+     "#8ec07c",
+     "#fb4934",
+     "#d65d0e"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#b8bb26",
+     "lost": "#fb4934",
+     "unknown": "#665c54",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#fabd2f",
+     "error": "#fb4934"
+    },
+    "ui": {
+     "bg": "#3c3836",
+     "panel": "#1d2021",
+     "raised": "#3c3836",
+     "border": "#504945",
+     "border_strong": "#665c54",
+     "border_control": "#bdae93",
+     "text": "#d5c4a1",
+     "muted": "#bdae93",
+     "faint": "#665c54",
+     "accent": "#83a598",
+     "accent_text": "#83a598",
+     "accent_soft": "#504945",
+     "on_accent": "#1d2021",
+     "focus": "#83a598",
+     "fresh_bg": "#3c3836",
+     "fresh_fg": "#b8bb26",
+     "stale_bg": "#3c3836",
+     "stale_fg": "#fabd2f",
+     "error_bg": "#3c3836",
+     "error_fg": "#fb4934",
+     "grid_dot": "#665c54"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "monokai": {
+   "label": "Monokai",
+   "about": null,
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "Monokai (Base16/Tinted Theming)",
+    "author": "Wimer Hazenberg (http://www.monokai.nl)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/monokai.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#272822",
+    "text": "#f8f8f2",
+    "axis": "#a59f85",
+    "grid": "#49483e",
+    "metal": "#6e6d68",
+    "categorical": [
+     "#66d9ef",
+     "#fd971f",
+     "#a6e22e",
+     "#f4bf75",
+     "#ae81ff",
+     "#a1efe4",
+     "#f92672",
+     "#cc6633"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#a6e22e",
+     "lost": "#f92672",
+     "unknown": "#75715e",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#f4bf75",
+     "error": "#f92672"
+    },
+    "ui": {
+     "bg": "#383830",
+     "panel": "#272822",
+     "raised": "#383830",
+     "border": "#49483e",
+     "border_strong": "#75715e",
+     "border_control": "#a59f85",
+     "text": "#f8f8f2",
+     "muted": "#a59f85",
+     "faint": "#75715e",
+     "accent": "#66d9ef",
+     "accent_text": "#66d9ef",
+     "accent_soft": "#49483e",
+     "on_accent": "#272822",
+     "focus": "#66d9ef",
+     "fresh_bg": "#383830",
+     "fresh_fg": "#a6e22e",
+     "stale_bg": "#383830",
+     "stale_fg": "#f4bf75",
+     "error_bg": "#383830",
+     "error_fg": "#f92672",
+     "grid_dot": "#75715e"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "solarized_dark": {
+   "label": "Solarized Dark",
+   "about": null,
+   "base": "dark",
+   "system": null,
+   "source": {
+    "name": "Solarized Dark (Base16/Tinted Theming)",
+    "author": "Ethan Schoonover (modified by aramisgithub)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/solarized-dark.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "dark",
+   "colors": {
+    "surface": "#002b36",
+    "text": "#93a1a1",
+    "axis": "#839496",
+    "grid": "#586e75",
+    "metal": "#6e6d68",
+    "categorical": [
+     "#268bd2",
+     "#cb4b16",
+     "#859900",
+     "#b58900",
+     "#6c71c4",
+     "#2aa198",
+     "#dc322f",
+     "#d33682"
+    ],
+    "groups": [
+     "#06a89f",
+     "#ef7926",
+     "#9eb909",
+     "#cd86fe",
+     "#0bca86",
+     "#fb75bb",
+     "#b45bc8",
+     "#7c9205"
+    ],
+    "electrode": {
+     "neutral": "#c3c2bc"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#f0efec",
+     "path_casing": "#1a1a19",
+     "cut_frame": "#c3c2b7",
+     "stale_hatch": "#f3cf6e"
+    },
+    "semantic": {
+     "detected": "#859900",
+     "lost": "#dc322f",
+     "unknown": "#657b83",
+     "kill_bound": "#c3c2b7",
+     "grid_electrode": "#9a9992",
+     "rf_electrode": "#9085e9",
+     "dc_electrode": "#9a9992",
+     "warning": "#b58900",
+     "error": "#dc322f"
+    },
+    "ui": {
+     "bg": "#073642",
+     "panel": "#002b36",
+     "raised": "#073642",
+     "border": "#586e75",
+     "border_strong": "#657b83",
+     "border_control": "#839496",
+     "text": "#93a1a1",
+     "muted": "#839496",
+     "faint": "#657b83",
+     "accent": "#268bd2",
+     "accent_text": "#268bd2",
+     "accent_soft": "#586e75",
+     "on_accent": "#002b36",
+     "focus": "#268bd2",
+     "fresh_bg": "#073642",
+     "fresh_fg": "#859900",
+     "stale_bg": "#073642",
+     "stale_fg": "#b58900",
+     "error_bg": "#073642",
+     "error_fg": "#dc322f",
+     "grid_dot": "#657b83"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.6,
+     "key": 0.45
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#06a89f",
+      "neutral",
+      "#ef7926"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "from": 0.4
+    }
+   },
+   "pe_sheet": "magnitude",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.48,
+     0.67
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "bone",
+     "sand",
+     "mid"
+    ],
+    "default": "pale",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#c3c2bc"
+     },
+     "bone": {
+      "label": "Bone",
+      "hex": "#d8d7d3"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#c8bca9"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#72726e"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "github_light_colorblind": {
+   "label": "GitHub Light Colorblind",
+   "about": null,
+   "base": "light",
+   "system": null,
+   "source": {
+    "name": "Github Light Colorblind (Base16/Tinted Theming)",
+    "author": "Tinted Theming (https://github.com/tinted-theming)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/github-light-colorblind.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "light",
+   "colors": {
+    "surface": "#ffffff",
+    "text": "#454c54",
+    "axis": "#59636e",
+    "grid": "#d1d9e0",
+    "metal": "#c8c8c8",
+    "categorical": [
+     "#0969da",
+     "#953800",
+     "#0550ae",
+     "#9a6700",
+     "#8250df",
+     "#1b7c83",
+     "#bc4c00",
+     "#953800"
+    ],
+    "groups": [
+     "#02948c",
+     "#d35d31",
+     "#ac43a5",
+     "#8c8c06",
+     "#ba73ea",
+     "#a06604",
+     "#03a14a",
+     "#d74c82"
+    ],
+    "electrode": {
+     "neutral": "#484844"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#1f1f1e",
+     "path_casing": "#ffffff",
+     "cut_frame": "#52514e",
+     "stale_hatch": "#6b4b00"
+    },
+    "semantic": {
+     "detected": "#0550ae",
+     "lost": "#bc4c00",
+     "unknown": "#818b98",
+     "kill_bound": "#52514e",
+     "grid_electrode": "#8a8984",
+     "rf_electrode": "#6250d6",
+     "dc_electrode": "#8a8984",
+     "warning": "#9a6700",
+     "error": "#bc4c00"
+    },
+    "ui": {
+     "bg": "#f6f8fa",
+     "panel": "#ffffff",
+     "raised": "#f6f8fa",
+     "border": "#d1d9e0",
+     "border_strong": "#818b98",
+     "border_control": "#59636e",
+     "text": "#454c54",
+     "muted": "#59636e",
+     "faint": "#818b98",
+     "accent": "#0969da",
+     "accent_text": "#0969da",
+     "accent_soft": "#d1d9e0",
+     "on_accent": "#ffffff",
+     "focus": "#0969da",
+     "fresh_bg": "#f6f8fa",
+     "fresh_fg": "#0550ae",
+     "stale_bg": "#f6f8fa",
+     "stale_fg": "#9a6700",
+     "error_bg": "#f6f8fa",
+     "error_fg": "#bc4c00",
+     "grid_dot": "#818b98"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.45,
+     "key": 0.6
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#02948c",
+      "neutral",
+      "#d35d31"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "to": 0.75
+    }
+   },
+   "pe_sheet": "topo",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.43,
+     0.77
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "mid",
+     "sand",
+     "taupe",
+     "graphite"
+    ],
+    "default": "graphite",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#bdbcb7"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#a5a5a0"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#baac96"
+     },
+     "taupe": {
+      "label": "Taupe",
+      "hex": "#5c5048"
+     },
+     "graphite": {
+      "label": "Graphite",
+      "hex": "#484844"
+     }
+    }
+   },
+   "electrode_schemes": true
+  },
+  "gruvbox_light_hard": {
+   "label": "Gruvbox Light Hard",
+   "about": null,
+   "base": "light",
+   "system": null,
+   "source": {
+    "name": "Gruvbox light, hard (Base16/Tinted Theming)",
+    "author": "Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)",
+    "license": "MIT"
+   },
+   "imported": {
+    "file": "base16/gruvbox-light-hard.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   },
+   "color_scheme": "light",
+   "colors": {
+    "surface": "#f9f5d7",
+    "text": "#504945",
+    "axis": "#665c54",
+    "grid": "#d5c4a1",
+    "metal": "#c8c8c8",
+    "categorical": [
+     "#076678",
+     "#af3a03",
+     "#79740e",
+     "#b57614",
+     "#8f3f71",
+     "#427b58",
+     "#9d0006",
+     "#d65d0e"
+    ],
+    "groups": [
+     "#02948c",
+     "#d35d31",
+     "#ac43a5",
+     "#8c8c06",
+     "#ba73ea",
+     "#a06604",
+     "#03a14a",
+     "#d74c82"
+    ],
+    "electrode": {
+     "neutral": "#484844"
+    },
+    "stations": {
+     "detect": "#2ca02c",
+     "impact_plane": "#17becf",
+     "aperture_plate": "#bcbd22"
+    },
+    "field": {
+     "contour": "#1f1f1e",
+     "path_casing": "#ffffff",
+     "cut_frame": "#52514e",
+     "stale_hatch": "#6b4b00"
+    },
+    "semantic": {
+     "detected": "#79740e",
+     "lost": "#9d0006",
+     "unknown": "#bdae93",
+     "kill_bound": "#52514e",
+     "grid_electrode": "#8a8984",
+     "rf_electrode": "#6250d6",
+     "dc_electrode": "#8a8984",
+     "warning": "#b57614",
+     "error": "#9d0006"
+    },
+    "ui": {
+     "bg": "#ebdbb2",
+     "panel": "#f9f5d7",
+     "raised": "#ebdbb2",
+     "border": "#d5c4a1",
+     "border_strong": "#bdae93",
+     "border_control": "#665c54",
+     "text": "#504945",
+     "muted": "#665c54",
+     "faint": "#bdae93",
+     "accent": "#076678",
+     "accent_text": "#076678",
+     "accent_soft": "#d5c4a1",
+     "on_accent": "#f9f5d7",
+     "focus": "#076678",
+     "fresh_bg": "#ebdbb2",
+     "fresh_fg": "#79740e",
+     "stale_bg": "#ebdbb2",
+     "stale_fg": "#b57614",
+     "error_bg": "#ebdbb2",
+     "error_fg": "#9d0006",
+     "grid_dot": "#bdae93"
+    }
+   },
+   "lighting_3d": {
+    "metal": {
+     "ambient": 0.45,
+     "key": 0.6
+    }
+   },
+   "scales": {
+    "dc_voltage_versions": {
+     "anchors": [
+      "#02948c",
+      "neutral",
+      "#d35d31"
+     ]
+    },
+    "hotspot": {
+     "cmap": "inferno",
+     "to": 0.75
+    }
+   },
+   "pe_sheet": "topo",
+   "ui": {
+    "glow": {
+     "px": 0
+    }
+   },
+   "theme_checks": {
+    "noted": true,
+    "band": [
+     0.43,
+     0.77
+    ],
+    "electrode_fills": {
+     "stated_misses": null
+    }
+   },
+   "electrode_neutrals": {
+    "order": [
+     "pale",
+     "mid",
+     "sand",
+     "taupe",
+     "graphite"
+    ],
+    "default": "graphite",
+    "choices": {
+     "pale": {
+      "label": "Pale gray",
+      "hex": "#bdbcb7"
+     },
+     "mid": {
+      "label": "Mid gray",
+      "hex": "#a5a5a0"
+     },
+     "sand": {
+      "label": "Sand",
+      "hex": "#baac96"
+     },
+     "taupe": {
+      "label": "Taupe",
+      "hex": "#5c5048"
+     },
+     "graphite": {
+      "label": "Graphite",
+      "hex": "#484844"
+     }
+    }
+   },
+   "electrode_schemes": true
+  }
+ }
+}

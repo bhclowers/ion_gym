@@ -12,9 +12,9 @@ package** (`pip install`).
 - checkout: `<checkout>/examples/`
 - installed: the copy the wheel carries at `ion_gym/examples/`
 
-`paths.default_deck()` is the deck the workbench opens when given none
-(`ion_funnel_rz.json` in that folder). Shipped examples are read-only to the
-workbench's save buttons: save an edited example under a new name.
+The web client lists them in I/O › Examples (the engine's
+`deck.examples`). Shipped examples are read-only: `deck.save` refuses a
+path inside that folder, so save an edited example under a new name.
 
 **User data root** — `paths.data_root()`, the first of these that exists:
 1. the folder passed to `paths.set_data_root(...)`;
@@ -27,10 +27,10 @@ workbench's save buttons: save an edited example under a new name.
 
 For an installed package, items 3 and 4 refer to the package folder.
 A folder you name explicitly (items 1 and 2) must exist: it is refused
-rather than skipped in favour of the next candidate.
-`paths.uploads_dir()` (`<data root>/uploads`) is where the workbench's
-upload buttons install STL meshes (`stl/`) and decks with their meshes
-(`decks/`). Set `ION_GYM_DATA`, or call `paths.set_data_root(...)` at the
+rather than skipped in favor of the next candidate.
+`paths.uploads_dir()` (`<data root>/uploads`) is where the web client's
+upload (I/O › Files › Upload…, a deck with its meshes) installs the
+meshes, under `decks/`. Set `ION_GYM_DATA`, or call `paths.set_data_root(...)` at the
 top of a script or notebook, to keep that data elsewhere.
 
 An STL deck finds its meshes in `geometry.stl_dir`, resolved relative to
@@ -48,6 +48,16 @@ the Python installation).
 | solved fields you save, and their label registry | `<output root>/fields/` (`paths.fields_dir()`) | `ION_GYM_FIELDS` |
 | trajectories you save (`*.traj.npz`) | `<output root>/trajectories/` (`paths.trajectories_dir()`) | `ION_GYM_TRAJECTORIES` |
 
+## Preferences
+
+`paths.config_root()` is `ION_GYM_CONFIG` if set, else `~/.ion_gym`. It
+holds `preferences.json`: the web client's preferences and panel layout,
+as named profiles with one active (`io.preferences`), so they stay the
+same from one session to the next. It is kept apart from the cache, so
+clearing the cache never loses them. A file ion_gym cannot read is
+reported, left as it is, and set aside only when you ask
+(Preferences › Profile).
+
 ## Caches
 
 `paths.cache_root()` is `ION_GYM_CACHE` if set, else `~/.ion_gym_cache`.
@@ -63,5 +73,7 @@ It holds:
   set is used instead, with a warning that it is not keyed by the source.
 
 Deleting the cache folder is always safe: fields are re-solved and kernels
-recompiled on next use. The workbench's Cache tab lists and clears the
-field cache.
+recompiled on next use. The web client's field cache dialog (in Solve)
+lists, exports, removes and clears the entries (`cache.list`,
+`cache.export`, `cache.remove`, `cache.clear`); removing and clearing run
+as jobs that can be stopped between entries, each entry left whole.

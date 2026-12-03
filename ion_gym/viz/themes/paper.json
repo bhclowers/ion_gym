@@ -1,0 +1,30 @@
+{
+ "id": "paper",
+ "label": "Paper",
+ "about": "A technical drawing: soft off-white paper, near-black ink, cool grays; easier on the eyes than pure white.",
+ "order": 6,
+ "base": "light",
+ "system": null,
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later"},
+ "colors": {
+  "surface": "#f6f7f9",
+  "text": "#1e242b",
+  "axis": "#4a5360",
+  "grid": "#e1e5ea",
+  "metal": "#c5cbd3",
+  "field": {"contour": "#1e242b", "path_casing": "#ffffff",
+            "cut_frame": "#4a5360"},
+  "semantic": {"unknown": "#77818e", "kill_bound": "#4a5360",
+               "grid_electrode": "#77818e", "dc_electrode": "#77818e"},
+  "ui": {
+   "bg": "#eceef1", "panel": "#f6f7f9", "raised": "#ffffff",
+   "border": "#dde1e6", "border_strong": "#c3c9d1",
+   "border_control": "#7d8794",
+   "text": "#1e242b", "muted": "#4a5360", "faint": "#5f6873",
+   "accent": "#2a6acb", "accent_text": "#1d55a8", "accent_soft": "#e6eefa",
+   "on_accent": "#ffffff", "focus": "#2a6acb",
+   "grid_dot": "#b8bfc8"
+  }
+ },
+ "electrode_schemes": true
+}

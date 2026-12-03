@@ -9,16 +9,16 @@ unchanged, and any other base gives independent streams.
 """
 import pytest
 
-from ion_gym.io.paths import repo_root
 from ion_gym.physics.staged_flight import (fly_packet, load_assembly,
                                            packet_ion_seed)
-
-DEMO = repo_root() / "examples" / "funnel_hexapole" / "instrument.json"
+from tests.support import toy_decks
 
 
 @pytest.fixture(scope="module")
-def slice2():
-    regions, beam = load_assembly(str(DEMO))
+def slice2(tmp_path_factory):
+    # a one-stage toy assembly in N2 gas (the seed matters only with gas)
+    path = toy_decks.write_assembly(tmp_path_factory.mktemp("assembly"))
+    regions, beam = load_assembly(str(path))
     small = dict(beam, ions=beam["ions"][:2],
                  mz_per_ion=list(beam["mz_per_ion"][:2]))
     small.pop("seed", None)

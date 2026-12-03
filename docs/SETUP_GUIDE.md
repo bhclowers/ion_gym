@@ -12,11 +12,11 @@ K, pressures Torr, masses Da.
 | define geometry | `geometry.electrodes[].shapes` (inline `rect` / `ellipse` / `polygon` / `cutout`, mm) **or** `geometry.electrodes[].stl` (a file in `geometry.stl_dir`). `geometry.mm_per_gu` is the grid pitch (mm per grid unit); it is required. |
 | choose 2-D, r-z or 3-D | `geometry.symmetry.coords` (`"rz"` or `"xyz"`) and `geometry.depth_mm` — see "Which route a deck flies" below |
 | set DC voltages | per electrode: `dc` (V). Electrodes tuned together can share a `dc_group`. |
-| set RF and travelling-wave drives | per electrode: `rf_groups`, the names of the drive groups it belongs to (an electrode may carry several). Each group in `geometry.rf_groups` carries `amplitude_v`, `frequency_hz`, `phase_deg` and `waveform` (`sin`, `square` or `table`). A rod pair is two groups 180° apart. Per-electrode `rf_amplitude` / `rf_frequency_hz` / `rf_phase_deg` are not part of the schema and are refused when non-zero. |
-| specify the ions | `source`: `distribution` (`point`, `disc`, `line`, `grid`, `box`, `gaussian`, `file`), position (`x0_mm`, `y0_mm`, `z0_mm`), energy `ke_lo`..`ke_hi` (eV) along `direction` or a thermal `temperature_k`, `mz_list`, `charge`, `tob_span_us`, `n_ions`, `seed`. **`mz_list` holds ion masses in Da** (the name is historical); `charge` is the signed charge state, and m/z = mass / \|charge\|. `seed: null` draws a fresh seed per run and prints it, so any run can be repeated by declaring that number. |
+| set RF and traveling-wave drives | per electrode: `rf_groups`, the names of the drive groups it belongs to (an electrode may carry several). Each group in `geometry.rf_groups` carries `amplitude_v`, `frequency_hz`, `phase_deg` and `waveform` (`sin`, `square` or `table`). A rod pair is two groups 180° apart. Per-electrode `rf_amplitude` / `rf_frequency_hz` / `rf_phase_deg` are not part of the schema and are refused when non-zero. |
+| specify the ions | `source`: `distribution` (`point`, `disc`, `line`, `grid`, `box`, `gaussian`, `file`), position (`x0_mm`, `y0_mm`, `z0_mm`), energy `ke_lo`..`ke_hi` (eV) along `direction` or a thermal `temperature_k`, `mz_list`, `charge`, `tob_span_us`, `n_ions`, `seed`. **`mz_list` holds ion masses in Da** (the name is historical); `charge` is the signed charge state, and m/z = mass / \|charge\|. `seed: null` draws a fresh seed per run and prints it, so any run can be repeated by declaring that number. `is_set: false` (written only when false; a deck made from meshes starts so) means the deck states no source yet: flights are refused until `source.set` sets it. |
 | add a buffer gas | `collisions`: `enabled`, `gas`, `T_k`, `P_torr`, `model` (`"hs"` hard-sphere or `"sds"`), `flow_mm_us` (gas flow, mm/µs per axis). Hard-sphere cross sections come from a CCS fit at each ion's mass by default (`sigma_model: "ccs_fit"`, fitted in N2; another gas falls back, with a warning, to `sigma_m2`); state `sigma_model: "fixed"` with `sigma_m2` for one cross section for every ion. SDS mobilities can be declared per species in `sds_species` (see `docs/SDS_MODEL.md`). Leaving `collisions` out flies vacuum. `P_pa` is deprecated; write `P_torr`. |
 | set the step and flight time | `integration`: `dt_ns`, `t_max_us`, `rec_every` (record every Nth step), `record_channels` |
-| run it | `ion_gym.physics.sim_build.build_run(spec)` returns `(model, fly_fn, cols, births)`; `ion_gym.physics.ensemble_driver.fly_all(len(births), fly_fn, n_workers=...)` flies every ion and returns `[(trajectory, summary), ...]`. The workbench (`ion-gym dashboard`) does the same from a deck file. |
+| run it | `ion_gym.physics.sim_build.build_run(spec)` returns `(model, fly_fn, cols, births)`; `ion_gym.physics.ensemble_driver.fly_all(len(births), fly_fn, n_workers=...)` flies every ion and returns `[(trajectory, summary), ...]`. The web client (`ion-gym ui`) and the engine's `Session` (`field.solve`, then `fly.run`) do the same from a deck file. |
 | save trajectories | pick `integration.record_channels`; each trajectory is an array whose columns are named by `cols`. |
 | save the configuration | `spec.to_json("run.json")` and `SimSpec.from_json("run.json")` |
 
@@ -28,8 +28,8 @@ consistent); `build_run` refuses a deck that does not validate.
 Each electrode's field is solved once per geometry. Changing any `dc` or a
 drive group's `amplitude_v` only changes how those solved fields are summed
 (A + Σ s_k(t) B_k), so it is instant and exact. This is what lets the
-workbench adjust voltages and redraw the field live, with or without flying
-ions.
+web client adjust voltages and redraw the field live, with or without
+flying ions.
 
 ## Which route a deck flies
 
@@ -77,9 +77,11 @@ shrink the solve.
 ## Views
 
 `view.mode` (`"2d"` or `"3d"`) and `view.planes` (`"xy"`, `"xz"`, `"yz"`)
-say how the workbench shows the deck. A 2-D route uses `xy`; a 3-D route can
-show the three orthogonal slices or a capped 3-D trajectory bundle. View keys
-are display only.
+record how the deck likes to be shown: a 2-D route uses `xy`; a 3-D route
+can show the three orthogonal slices or a capped 3-D trajectory bundle. The
+web client draws the views the engine derives from the deck's coordinates
+(`view.scene`), so these keys do not change its views. View keys are
+display only.
 
 ## Worked example
 

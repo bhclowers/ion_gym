@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
- "name": "hexapole \u2014 native 3-D (6 round rods, extruded, no STL)",
- "notes": "NATIVE ion_gym 3-D hexapole: 6 round rods, radius 1.498 mm, rod-centre radius 4.29 mm at 30+k*60 deg; inscribed field radius r0 = 2.792 mm; length 50 mm. AUTHORED IN SIGNED WORLD COORDINATES, centred on the origin: rods at +-R about (0,0), domain [-7.8,+7.8] mm in x,y via origin_mm=[-7.8,-7.8], z in [0,50]. Native shapes3d route: each ellipse carries an extrude descriptor (axis z, full length) rasterized to voxel masks -> real 3-D Laplace solve (no imported geometry). RF: adjacent rods 180 deg out of phase (RFA/RFB), 100 V at 1 MHz. Pitch 0.15 mm. Signed authoring verified: rasterizes, solves, flies and records centred on world (0,0). Detector station (transparent, on_hit pass) on z at 48.45 mm, ten grid pitches inside the terminal bound so recorded steps bracket the crossing; it feeds the Impact Analysis tab and changes no flight. Detector window: window x, y = +/-2.792 mm: the inscribed radius r0 of the rod set (rod-centre distance minus rod radius), as a square about the axis because station windows are rectangles.",
+ "name": "Hexapole (3D)",
+ "notes": "RF hexapole of six round rods, authored as native shapes and solved in full 3-D.\nNATIVE ion_gym 3-D hexapole: 6 round rods, radius 1.498 mm, rod-center radius 4.29 mm at 30+k*60 deg; inscribed field radius r0 = 2.792 mm; length 50 mm. AUTHORED IN SIGNED WORLD COORDINATES, centered on the origin: rods at +-R about (0,0), domain [-7.8,+7.8] mm in x,y via origin_mm=[-7.8,-7.8], z in [0,50]. Native shapes3d route: each ellipse carries an extrude descriptor (axis z, full length) rasterized to voxel masks -> real 3-D Laplace solve (no imported geometry). RF: adjacent rods 180 deg out of phase (RFA/RFB), 100 V at 1 MHz. Pitch 0.15 mm. Signed authoring verified: rasterizes, solves, flies and records centered on world (0,0). Detector station (transparent, on_hit pass) on z at 48.45 mm, ten grid pitches inside the terminal bound so recorded steps bracket the crossing; it feeds the Impact Analysis tab and changes no flight. Detector window: window x, y = +/-2.792 mm: the inscribed radius r0 of the rod set (rod-center distance minus rod radius), as a square about the axis because station windows are rectangles.\nDescriptive name: hexapole — native 3-D (6 round rods, extruded, no STL)",
  "geometry": {
   "width_mm": 15.6,
   "height_mm": 15.6,
@@ -374,6 +374,5 @@
  },
  "builder": "shapes3d",
  "import_path": "",
- "scene": null,
- "_display_name": "Hexapole (3D, native shapes)"
+ "scene": null
 }

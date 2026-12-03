@@ -309,7 +309,8 @@ class GeomScene:
     def to_json(self, path=None) -> str:
         txt = json.dumps(self.to_dict(), indent=2)
         if path:
-            open(path, "w", encoding="utf-8").write(txt)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(txt)
         return txt
 
     @staticmethod
@@ -320,9 +321,11 @@ class GeomScene:
     def from_json(src) -> "GeomScene":
         if isinstance(src, dict):
             d = src
+        elif src.lstrip().startswith("{"):
+            d = json.loads(src)
         else:
-            d = json.loads(open(src, encoding="utf-8").read()
-                           if not src.lstrip().startswith("{") else src)
+            with open(src, encoding="utf-8") as fh:
+                d = json.loads(fh.read())
         def prim(p):
             return _PRIM_KINDS[p["kind"]](**{k: v for k, v in p.items()
                                              if k != "kind"})

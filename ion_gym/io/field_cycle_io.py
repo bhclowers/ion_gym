@@ -23,10 +23,11 @@ kernel flies, with the kernel's own waveform evaluator where one exists:
   * planar / stl2d: PlanarModel ExA/EyA + sum_k w_k(t) ExK/EyK,
         w_k = build_planar._wave_eval (unit waveform, amplitude baked in);
         arrays V/m, exported as V/mm.
-  * r-z: RZModel EzA/EuA + sum_k w_k(t) EzK/EuK + gate(t) EzG/EuG — the
-        same per-group channels tracer_rz._fly_rec_full integrates, with
-        the same unit evaluator; arrays V/m on the mirror-extended radial
-        grid, exported as V/mm.
+  * r-z: RZModel EzA/EuA + sum_k w_k(t) EzK/EuK — the same per-group
+        channels (tables included) tracer_rz._fly_rec_full integrates,
+        with the same unit evaluator; arrays V/m on the mirror-extended
+        radial grid, exported as V/mm.
+Every unit waveform is physics.waveform.wave_unit, the one evaluator.
 
 The field method (electrode-aware or plain gradient) is therefore the one the
 build applied, not a re-derivation here.
@@ -128,11 +129,11 @@ def field_at(spec, model, t_us):
                 Ez += w * f["EzK"][k]
         return Ex, Ey, Ez
     elif builder in _PLANAR_BUILDERS:
-        from ion_gym.physics.build_planar import _wave_eval
+        from ion_gym.physics.waveform import wave_unit
         Ex = np.asarray(model.ExA, np.float64).copy()
         Ey = np.asarray(model.EyA, np.float64).copy()
         for k in range(len(model.ch_kind)):
-            w = _wave_eval(int(model.ch_kind[k]), float(model.ch_om[k]),
+            w = wave_unit(int(model.ch_kind[k]), float(model.ch_om[k]),
                            float(model.ch_ph[k]), float(model.ch_duty[k]),
                            model.tab_t, model.tab_v,
                            int(model.tab_off[k]), int(model.tab_off[k + 1]), t)
@@ -142,21 +143,18 @@ def field_at(spec, model, t_us):
         s = _V_PER_M_TO_V_PER_MM
         return Ex * s, Ey * s, np.zeros_like(Ex)
     elif builder == "rz":
-        # tracer_rz._fly_rec_full: A + sum_k w_k(t) E_k + step(t - tau) G
-        from ion_gym.physics.build_planar import _wave_eval
-        from ion_gym.physics.build_rz import _TAB_T0, _TAB_V0
+        # tracer_rz._fly_rec_full: A + sum_k w_k(t) E_k
+        from ion_gym.physics.waveform import wave_unit
         Ex = np.asarray(model.EzA, np.float64).copy()
         Ey = np.asarray(model.EuA, np.float64).copy()
         for k in range(len(model.ch_kind)):
-            w = _wave_eval(int(model.ch_kind[k]), float(model.ch_om[k]),
-                           float(model.ch_ph[k]), float(model.ch_duty[k]),
-                           _TAB_T0, _TAB_V0, 0, 0, t)
+            w = wave_unit(int(model.ch_kind[k]), float(model.ch_om[k]),
+                          float(model.ch_ph[k]), float(model.ch_duty[k]),
+                          model.tab_t, model.tab_v,
+                          int(model.tab_off[k]), int(model.tab_off[k + 1]), t)
             if w != 0.0:
                 Ex += w * model.EzK[k]
                 Ey += w * model.EuK[k]
-        if model.tau_gate >= 0.0 and t >= model.tau_gate:
-            Ex += model.EzG
-            Ey += model.EuG
         s = _V_PER_M_TO_V_PER_MM
         return Ex * s, Ey * s, np.zeros_like(Ex)
     raise ValueError(f"field export: no composition authority for route "
@@ -260,6 +258,7 @@ def channel_table(spec, model, t0_us, span_us):
                     t0_us, t1, model.tab_t[o0:o1])))
     elif builder == "rz":
         for k, (_B, gr) in enumerate(model.drives):
+            o0, o1 = int(model.tab_off[k]), int(model.tab_off[k + 1])
             om = float(model.ch_om[k])
             duty = float(model.ch_duty[k])
             out.append(dict(
@@ -268,14 +267,10 @@ def channel_table(spec, model, t0_us, span_us):
                 phase_deg=float(np.degrees(model.ch_ph[k])),
                 amplitude_v=float(gr.amplitude_v),
                 offset_v=float(getattr(gr, "offset_v", 0.0)), duty=duty,
+                table_points=o1 - o0,
                 switches_in_window=_switch_count(
                     int(model.ch_kind[k]), om, float(model.ch_ph[k]), duty,
-                    t0_us, t1)))
-        if model.tau_gate >= 0.0:
-            out.append(dict(name="gate", waveform="step",
-                            t_step_us=float(model.tau_gate),
-                            switches_in_window=int(t0_us < model.tau_gate
-                                                   < t1)))
+                    t0_us, t1, model.tab_t[o0:o1])))
     else:
         raise ValueError(f"field export: no channel authority for route "
                          f"{builder!r}")
@@ -363,14 +358,26 @@ def save_field_window(spec, model, path, *, t_start_us, total_time_us,
     if extra_meta:
         meta.update(extra_meta)
 
-    tmp_base = str(path) + ".tmp"
-    np.savez_compressed(
-        tmp_base, t_us=t_us, Ex=comp[0], Ey=comp[1], Ez=comp[2],
-        x_mm=x_mm, y_mm=y_mm, z_mm=z_mm,
-        **{_META: np.frombuffer(json.dumps(meta).encode("utf-8"),
-                                dtype=np.uint8)})
-    written = tmp_base if os.path.exists(tmp_base) else tmp_base + ".npz"
-    os.replace(written, path)
+    # through a temporary file of this write's own, then one rename: a
+    # fixed '<path>.tmp' was shared by two writers, and one could rename
+    # the other's file into place
+    from ion_gym.io.sim_spec import create_temp_beside
+    fd, tmp = create_temp_beside(path)
+    done = False
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            np.savez_compressed(
+                fh, t_us=t_us, Ex=comp[0], Ey=comp[1], Ez=comp[2],
+                x_mm=x_mm, y_mm=y_mm, z_mm=z_mm,
+                **{_META: np.frombuffer(json.dumps(meta).encode("utf-8"),
+                                        dtype=np.uint8)})
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+        done = True
+    finally:
+        if not done and os.path.exists(tmp):
+            os.remove(tmp)
     return str(path), meta
 
 

@@ -1,0 +1,121 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "for_command": "field.save"
+   },
+   "name": "files.save_name"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "files.save_name",
+  "history_length": 8,
+  "ok": true,
+  "result": {
+   "added": false,
+   "ending": ".npz",
+   "for_command": "field.save",
+   "given": null,
+   "kind": null,
+   "local": {
+    "description": "ion_gym field",
+    "ending": ".npz",
+    "handed": "Handed to the browser",
+    "handed_text": "is the browser's now: its downloads list shows the progress and where it went.",
+    "history": "to this computer",
+    "media_type": "application/octet-stream",
+    "picker_id": "ion_gym_field",
+    "picker_refused": "This browser has a Save dialog but would not open it here, so it saves toy_r-z_lens__3c1b0902.field.npz to its Downloads folder, or asks where, depending on its settings.",
+    "refused_head": "Not saved: this computer refused the write",
+    "refused_lead": "The folder you chose cannot be written. The browser says:",
+    "refused_tail": "Nothing was written; choose another folder.",
+    "saved": "Saved to this computer",
+    "saved_text": "in the folder you chose.",
+    "sends": "toy_r-z_lens__3c1b0902.field.npz",
+    "several": "Sends the field file only: it carries its deck, so I/O opens it alone. Save also writes the deck JSON beside it.",
+    "with_picker": "Opens your system's Save dialog with toy_r-z_lens__3c1b0902.field.npz; you choose the folder. The engine never learns where it went.",
+    "without_picker": "This browser saves toy_r-z_lens__3c1b0902.field.npz to its Downloads folder, or asks where, depending on its settings."
+   },
+   "name": "toy_r-z_lens__3c1b0902.field.npz",
+   "problem": null,
+   "what": null
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 2
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 8,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "stale"
+    },
+    "fly": {
+     "reason": "the deck changed outside the field (source, gas, integration, bounds, stations or other settings)",
+     "status": "stale"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "f708aabca0aaf7d057d7cbdf71ad0f09263ea69b7210db4a23cdc9871549e6b6",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

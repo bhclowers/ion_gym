@@ -12,7 +12,7 @@ That much was right.  But `collect_ignore` only stops pytest from RUNNING them
 -- and the runner conftest pointed at (this file) was never written.  So after
 the flat -> tests/ move, four gates were silently not executed:
 
-    test_ui_smoke        (30 checks -- the gate that catches UI crashes)
+    test_ui_smoke        (30 checks of the Panel dashboard; retired with it)
     test_polygon_raster
     test_scene_resolution
     test_ele_labels

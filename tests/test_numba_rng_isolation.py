@@ -8,18 +8,15 @@ Every kernel call now goes through numba_rng.call_rng_preserved: the
 user's sequence is unchanged, and a flight's own result does not depend
 on what was drawn before it.
 """
-import json
 import warnings
 
 import numpy as np
 import pytest
 from numba import njit
 
-from ion_gym.io.paths import repo_root
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.sim_build import build_run
-
-EXAMPLES = repo_root() / "examples"
+from tests.support import toy_decks
 
 
 @njit
@@ -36,7 +33,9 @@ def _draws(n):
 
 
 def _gas_fly(deck, model=None):
-    d = json.loads((EXAMPLES / deck).read_text())
+    """A one-ion gas flight on a toy deck: model None keeps the deck's own
+    gas, otherwise N2 at 1 Torr with that collision model."""
+    d = toy_decks.deck(deck)
     d["source"].update(n_ions=1, seed=3)
     if model is not None:
         d.setdefault("collisions", {}).update(
@@ -48,10 +47,10 @@ def _gas_fly(deck, model=None):
     return fly
 
 
-CASES = [("slim_tetramer_confinement_2-d_acrossxgap.json", None),  # planar
-         ("drift_tube_mason_schamp.json", None),                    # r-z
-         ("hexapole_native_3d.json", "hs"),                         # 3-D HS
-         ("hexapole_native_3d.json", "sds")]                        # 3-D SDS
+CASES = [("planar_rf", "hs"),          # planar HS
+         ("rz_rf", None),              # r-z, the deck's own HS gas
+         ("xyz_rf", "hs"),             # 3-D HS
+         ("xyz_rf", "sds")]            # 3-D SDS
 
 
 @pytest.mark.parametrize("deck,model", CASES,

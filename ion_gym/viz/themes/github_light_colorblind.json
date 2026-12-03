@@ -1,0 +1,68 @@
+{
+ "id": "github_light_colorblind",
+ "label": "GitHub Light Colorblind",
+ "order": 106,
+ "base": "light",
+ "system": null,
+ "source": {
+  "name": "Github Light Colorblind (Base16/Tinted Theming)",
+  "author": "Tinted Theming (https://github.com/tinted-theming)",
+  "license": "MIT"
+ },
+ "colors": {
+  "surface": "#ffffff",
+  "ui": {
+   "panel": "#ffffff",
+   "on_accent": "#ffffff",
+   "bg": "#f6f8fa",
+   "raised": "#f6f8fa",
+   "fresh_bg": "#f6f8fa",
+   "stale_bg": "#f6f8fa",
+   "error_bg": "#f6f8fa",
+   "border": "#d1d9e0",
+   "accent_soft": "#d1d9e0",
+   "faint": "#818b98",
+   "border_strong": "#818b98",
+   "grid_dot": "#818b98",
+   "muted": "#59636e",
+   "border_control": "#59636e",
+   "text": "#454c54",
+   "error_fg": "#bc4c00",
+   "stale_fg": "#9a6700",
+   "fresh_fg": "#0550ae",
+   "accent": "#0969da",
+   "accent_text": "#0969da",
+   "focus": "#0969da"
+  },
+  "grid": "#d1d9e0",
+  "semantic": {
+   "unknown": "#818b98",
+   "error": "#bc4c00",
+   "lost": "#bc4c00",
+   "warning": "#9a6700",
+   "detected": "#0550ae"
+  },
+  "axis": "#59636e",
+  "text": "#454c54",
+  "categorical": [
+   "#0969da",
+   "#953800",
+   "#0550ae",
+   "#9a6700",
+   "#8250df",
+   "#1b7c83",
+   "#bc4c00",
+   "#953800"
+  ]
+ },
+ "theme_checks": {
+  "electrode_fills": {
+   "stated_misses": null
+  },
+  "noted": true
+ },
+ "imported": {
+  "file": "base16/github-light-colorblind.yaml",
+  "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+ }
+}

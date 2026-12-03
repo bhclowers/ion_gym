@@ -39,7 +39,7 @@ def _box(extents, center, name):
 def test_sizing():
     a = _box((10, 4, 2), (0, 0, 0), "plate_a")
     b = _box((10, 4, 2), (0, 8, 0), "plate_b")
-    s = propose_sizing([a, b], margin_mm=2.0)          # default pitch 0.5
+    s = propose_sizing([a, b], pitch=0.5, margin_mm=2.0)  # no default pitch
     # union AABB: x -5..5, y -2..10, z -1..1; +2 margin
     assert np.allclose(s.domain_min, [-7, -4, -3])
     assert np.allclose(s.domain_max, [7, 12, 3])
@@ -52,8 +52,14 @@ def test_sizing():
     assert not hasattr(s2, "proposed_pitch"), "must not infer a pitch"
     # unit-suspicion warning still fires (geometry-agnostic: extent only)
     tiny = _box((0.01, 0.004, 0.002), (0, 0, 0), "metres")
-    st = propose_sizing([tiny], margin_mm=0.001)
+    st = propose_sizing([tiny], pitch=0.5, margin_mm=0.001)
     assert any("units" in w for w in st.warnings)
+    # read on the meshes' own union, before the margin: a plate exported
+    # in inches spans 0.39 mm, though its 2 mm margins pad the domain past
+    # 4 mm (measured with them, the check never fired)
+    inch = _box((10 / 25.4, 4 / 25.4, 2 / 25.4), (0, 0, 0), "inches")
+    si = propose_sizing([inch], pitch=0.05, margin_mm=2.0)
+    assert any("units" in w for w in si.warnings), si.warnings
     print("  sizing: AABB/pitch/grid/memory/solve-time, no shape "
           "inference, unit warning  OK")
 
@@ -193,50 +199,9 @@ def test_quad_two_stl_end_to_end(tmp=None):
           f"centred — validated path  OK")
 
 
-def test_dropper_accepts_all():
-    """Regression: the FileDropper must NOT restrict by filetype — FilePond
-    rejects .stl (no MIME) and the drop silently fails. Headless value-set
-    bypasses the browser filter, so this asserts the widget config directly."""
-    import os
-    import tempfile
-    import panel as pn  # noqa
-    from ion_gym.io.paths import cache_root
-    from ion_gym.io.stl_upload import StlUploadPanel
-    # The Clear control purges the field cache. Run it against a
-    # TEMPORARY cache and workdir -- it used to purge the real cache (and
-    # the real uploads dir) of whoever ran the gate -- and check the
-    # user's cache root lost nothing.
-    real = cache_root()
-    before = set(os.listdir(real)) if os.path.isdir(real) else set()
-    old = os.environ.get("ION_GYM_CACHE")
-    with tempfile.TemporaryDirectory() as td:
-        os.environ["ION_GYM_CACHE"] = os.path.join(td, "cache")
-        try:
-            p = StlUploadPanel(on_commit=lambda spec: None,
-                               on_clear=lambda: None,
-                               workdir=os.path.join(td, "uploads"))
-            assert not p.dropper.accepted_filetypes, \
-                "dropper must accept all files (STL has no reliable MIME)"
-            # clear control present and clears staged state without error
-            p.meshes = ["sentinel"]
-            p._on_clear()
-            assert p.meshes == [] and p.commit_btn.disabled
-        finally:
-            if old is None:
-                os.environ.pop("ION_GYM_CACHE", None)
-            else:
-                os.environ["ION_GYM_CACHE"] = old
-    after = set(os.listdir(real)) if os.path.isdir(real) else set()
-    assert not (before - after), (
-        f"gate deleted entries from the user's cache: {sorted(before - after)}")
-    print("  dropper accepts all filetypes; clear control wipes state "
-          "(isolated cache; user cache untouched)  OK")
-
-
 if __name__ == "__main__":
     test_sizing()
     test_manifest_hash()
     test_bundle_roundtrip()
     test_quad_two_stl_end_to_end()
-    test_dropper_accepts_all()
     print("\nSTL UPLOAD GATE: ALL PASS")

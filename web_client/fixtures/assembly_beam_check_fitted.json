@@ -1,0 +1,202 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "axis": "x",
+    "axis_sign": 1.0,
+    "n": 200,
+    "planes": {
+     "y": {
+      "center_mm": -0.02262823967247193,
+      "distribution": "gaussian",
+      "divergence_mrad": 31.60570282776923,
+      "focus_mm": -11.850010235637825,
+      "mean_angle_mrad": 1.328636699628956,
+      "size_mm": 0.4854923471893607
+     },
+     "z": {
+      "center_mm": 0.02515055496133226,
+      "distribution": "gaussian",
+      "divergence_mrad": 8.225971925069606,
+      "focus_mm": -3.774947908151211,
+      "mean_angle_mrad": 0.4103370128409048,
+      "size_mm": 0.4660112420099306
+     }
+    },
+    "position_format": "beam_envelope",
+    "scalars": {
+     "ke_ev": {
+      "kind": "gaussian",
+      "mean": 9.952661732125227,
+      "sigma": 0.4729286204939542
+     },
+     "tob_us": {
+      "kind": "single",
+      "value": 0.0
+     },
+     "x_mm": {
+      "kind": "single",
+      "value": 1.0
+     }
+    },
+    "velocity_format": "beam_envelope"
+   },
+   "name": "assembly.beam_check"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.beam_check",
+  "history_length": 5,
+  "ok": true,
+  "result": {
+   "describe": [
+    "y: size 0.485 mm \u00b7 divergence 31.6 mrad \u00b7 focus -11.85 mm  \u2192  \u03b5 9.764 mm\u00b7mrad (\u03b2 24.14 mm, \u03b1 -1.212)",
+    "z: size 0.466 mm \u00b7 divergence 8.23 mrad \u00b7 focus -3.775 mm  \u2192  \u03b5 3.825 mm\u00b7mrad (\u03b2 56.78 mm, \u03b1 -0.06678)"
+   ],
+   "ok": true,
+   "planes": {
+    "y": {
+     "alpha": -1.2123776353998776,
+     "alpha_text": "-1.212",
+     "beta": 24.140878111072343,
+     "beta_text": "24.14 mm",
+     "emittance": 9.763639006624551,
+     "emittance_text": "9.764 mm\u00b7mrad"
+    },
+    "z": {
+     "alpha": -0.06678333743556593,
+     "alpha_text": "-0.06678",
+     "beta": 56.77739949623774,
+     "beta_text": "56.78 mm",
+     "emittance": 3.824875383629155,
+     "emittance_text": "3.825 mm\u00b7mrad"
+    }
+   },
+   "refusals": [],
+   "seed": 7,
+   "status": "assembly.beam_check: the declaration passes; \u03b5 y 9.764 mm\u00b7mrad; \u03b5 z 3.825 mm\u00b7mrad"
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": null,
+    "edited": false,
+    "editing": "stack",
+    "flight": null,
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant, curved literal packet)",
+    "pipeline": {
+     "analyze": {
+      "reason": "waits on fly",
+      "status": "pending"
+     },
+     "fly": {
+      "reason": "the assembly has not flown yet",
+      "status": "pending"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": false,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 2,
+   "history_length": 5,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8917cb1aba7af371d7534d6b00314888bc1562f0d60c21773c6b714331e890e0",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

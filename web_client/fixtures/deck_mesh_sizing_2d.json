@@ -1,0 +1,245 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "meshes": {
+     "rod_mx.stl": "45b31e01ee20adaf6c57a19bbeb69734f8e01f645c97288069989de519e3a6f8",
+     "rod_my.stl": "4d7d330aeecfbc010d36fc73bf7884ca10fccf5ed84dbe68bede40fdcad748e3",
+     "rod_px.stl": "24bcd0e84cc3cf328ec1537dd3be4383e95fb7f7f265a74a4a3a95b9f26cae0a",
+     "rod_py.stl": "a83953a3071dcb69958061e088335ef9c8f9800613c26f0d14d61dd9cd50d20b"
+    },
+    "pitch_mm": 0.5,
+    "solve_as": "2d"
+   },
+   "name": "deck.mesh_sizing"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.mesh_sizing",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "cost": {
+    "dims": [
+     25,
+     25,
+     1
+    ],
+    "domain_mm": [
+     12.0,
+     12.0,
+     0.0
+    ],
+    "est_range_s": null,
+    "est_solve_s": 0.001,
+    "mem_bases_bytes": 10000,
+    "mem_solver_bytes": 10000,
+    "n_electrodes": 4,
+    "n_nodes": 625,
+    "n_nodes_solved": 625,
+    "rate_note": "multigrid: NOT YET CALIBRATED on this machine -- default 2.2e+05 nodes/s per basis, which can be several times short; the first 3-D solve here calibrates it",
+    "solver": "mg"
+   },
+   "cost_why": null,
+   "deck_name": "user_mesh_deck",
+   "frame_offset_mm": [
+    0.8999999999999999,
+    0.8999999999999999,
+    2.0
+   ],
+   "margin_mm": 2.0,
+   "meshes": [
+    {
+     "extent_mm": [
+      1.7999999999999998,
+      1.8000000000000007,
+      6.0
+     ],
+     "extent_text": "1.8 \u00d7 1.8 \u00d7 6.0",
+     "faces": 12,
+     "file": "rod_mx.stl",
+     "hi_mm": [
+      3.8,
+      6.800000000000001,
+      8.0
+     ],
+     "label": 1,
+     "lo_mm": [
+      2.0,
+      5.0,
+      2.0
+     ],
+     "name": "rod_mx"
+    },
+    {
+     "extent_mm": [
+      1.8000000000000007,
+      1.7999999999999998,
+      6.0
+     ],
+     "extent_text": "1.8 \u00d7 1.8 \u00d7 6.0",
+     "faces": 12,
+     "file": "rod_my.stl",
+     "hi_mm": [
+      6.800000000000001,
+      3.8,
+      8.0
+     ],
+     "label": 2,
+     "lo_mm": [
+      5.0,
+      2.0,
+      2.0
+     ],
+     "name": "rod_my"
+    },
+    {
+     "extent_mm": [
+      1.8000000000000007,
+      1.8000000000000007,
+      6.0
+     ],
+     "extent_text": "1.8 \u00d7 1.8 \u00d7 6.0",
+     "faces": 12,
+     "file": "rod_px.stl",
+     "hi_mm": [
+      9.8,
+      6.800000000000001,
+      8.0
+     ],
+     "label": 3,
+     "lo_mm": [
+      8.0,
+      5.0,
+      2.0
+     ],
+     "name": "rod_px"
+    },
+    {
+     "extent_mm": [
+      1.8000000000000007,
+      1.8000000000000007,
+      6.0
+     ],
+     "extent_text": "1.8 \u00d7 1.8 \u00d7 6.0",
+     "faces": 12,
+     "file": "rod_py.stl",
+     "hi_mm": [
+      6.800000000000001,
+      9.8,
+      8.0
+     ],
+     "label": 4,
+     "lo_mm": [
+      5.0,
+      8.0,
+      2.0
+     ],
+     "name": "rod_py"
+    }
+   ],
+   "n_meshes": 4,
+   "notes": [
+    {
+     "text": "no symmetry fold declared \u2014 if the geometry has a mirror plane, declaring it (and letting the solver VERIFY it) halves the cost per plane",
+     "tone": "info"
+    }
+   ],
+   "pitch_mm": 0.5,
+   "rows": [
+    {
+     "key": "domain",
+     "label": "Domain",
+     "text": "12.0 \u00d7 12.0 \u00d7 0.0 mm"
+    },
+    {
+     "key": "grid",
+     "label": "Grid",
+     "text": "25 \u00d7 25 \u00d7 1 = 625 nodes"
+    },
+    {
+     "key": "memory",
+     "label": "Memory",
+     "text": "bases 0.00 GB (4 \u00d7 float32) + solver ~0.00 GB"
+    },
+    {
+     "key": "est",
+     "label": "Est. solve",
+     "text": "< 1 s (multigrid: NOT YET CALIBRATED on this machine -- default 2.2e+05 nodes/s per basis, which can be several times short; the first 3-D solve here calibrates it)"
+    }
+   ],
+   "solve_as": "2d",
+   "solve_as_label": "2-D (x\u2013y plane)",
+   "span_mm": [
+    7.800000000000001,
+    7.800000000000001,
+    6.0
+   ],
+   "span_text": "7.8 \u00d7 7.8 \u00d7 6.0",
+   "text": "4 meshes, 625 nodes, est. < 1 s to solve",
+   "units_line": "Together the meshes span 7.8 \u00d7 7.8 \u00d7 6.0 mm, read as millimeters.",
+   "warnings": []
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

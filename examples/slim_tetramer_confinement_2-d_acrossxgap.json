@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
- "name": "SLIM 2D",
- "notes": "Across-channel x gap confinement plane; ions travel into the screen. RF rails (opposite phase) confine ions in the gap. 100.0 V @ 800 kHz, guard 7.5 V, 2.5 Torr N2.",
+ "name": "SLIM (2D)",
+ "notes": "SLIM confinement across the x gap by RF rails in 2.5 Torr N2, a 2-D cross-section.\nAcross-channel x gap confinement plane; ions travel into the screen. RF rails (opposite phase) confine ions in the gap. 100.0 V @ 800 kHz, guard 7.5 V, 2.5 Torr N2.",
  "geometry": {
   "width_mm": 12.3,
   "height_mm": 3.1500000000000004,
@@ -391,6 +391,5 @@
  },
  "builder": "",
  "import_path": "",
- "scene": null,
- "_display_name": "SLIM (2D)"
+ "scene": null
 }

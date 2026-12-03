@@ -1,0 +1,9 @@
+{
+ "id": "teal_orange_fills",
+ "label": "Teal–orange",
+ "kind": "categorical",
+ "menus": {"fills": {"order": 1, "as": "teal"}},
+ "source": {"name": "Teal–orange", "author": "ion_gym", "license": "GPL-3.0-or-later", "library": "own"},
+ "about": "The default, ion_gym's own, built for the electrodes",
+ "versions": "colors.groups"
+}

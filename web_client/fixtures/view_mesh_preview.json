@@ -1,0 +1,2090 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "meshes": {
+     "rod_mx.stl": "45b31e01ee20adaf6c57a19bbeb69734f8e01f645c97288069989de519e3a6f8",
+     "rod_my.stl": "4d7d330aeecfbc010d36fc73bf7884ca10fccf5ed84dbe68bede40fdcad748e3",
+     "rod_px.stl": "24bcd0e84cc3cf328ec1537dd3be4383e95fb7f7f265a74a4a3a95b9f26cae0a",
+     "rod_py.stl": "a83953a3071dcb69958061e088335ef9c8f9800613c26f0d14d61dd9cd50d20b"
+    }
+   },
+   "name": "view.mesh_preview"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.mesh_preview",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "advisories": [],
+   "arrays_omitted": false,
+   "authored": {
+    "dash_px": [
+     3.0,
+     2.0
+    ],
+    "reason": null,
+    "views": {
+     "3d": {
+      "reason": "the 3-D view draws the meshes' own triangles and feature edges (mesh3d)"
+     },
+     "xy": {
+      "note": "the meshes' faces cut by this view, as their files give them (SCHEMATIC)",
+      "reported": [],
+      "run_label": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "run_offsets": [
+       0,
+       2,
+       4,
+       6,
+       8,
+       10,
+       12,
+       14,
+       16,
+       18,
+       20,
+       22,
+       24,
+       26,
+       28,
+       30,
+       32,
+       34,
+       36,
+       38,
+       40,
+       42,
+       44,
+       46,
+       48,
+       50,
+       52,
+       54,
+       56,
+       58,
+       60,
+       62,
+       64
+      ],
+      "runs": [
+       [
+        2.9000000953674316,
+        5.0
+       ],
+       [
+        3.799999952316284,
+        5.0
+       ],
+       [
+        2.9000000953674316,
+        5.0
+       ],
+       [
+        2.0,
+        5.0
+       ],
+       [
+        2.0,
+        6.800000190734863
+       ],
+       [
+        2.9000000953674316,
+        6.800000190734863
+       ],
+       [
+        3.799999952316284,
+        6.800000190734863
+       ],
+       [
+        2.9000000953674316,
+        6.800000190734863
+       ],
+       [
+        2.0,
+        5.0
+       ],
+       [
+        2.0,
+        5.900000095367432
+       ],
+       [
+        2.0,
+        6.800000190734863
+       ],
+       [
+        2.0,
+        5.900000095367432
+       ],
+       [
+        3.799999952316284,
+        5.900000095367432
+       ],
+       [
+        3.799999952316284,
+        6.800000190734863
+       ],
+       [
+        3.799999952316284,
+        5.900000095367432
+       ],
+       [
+        3.799999952316284,
+        5.0
+       ],
+       [
+        5.900000095367432,
+        2.0
+       ],
+       [
+        6.800000190734863,
+        2.0
+       ],
+       [
+        5.900000095367432,
+        2.0
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        5.900000095367432,
+        3.799999952316284
+       ],
+       [
+        6.800000190734863,
+        3.799999952316284
+       ],
+       [
+        5.900000095367432,
+        3.799999952316284
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        5.0,
+        2.9000000953674316
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        5.0,
+        2.9000000953674316
+       ],
+       [
+        6.800000190734863,
+        2.9000000953674316
+       ],
+       [
+        6.800000190734863,
+        3.799999952316284
+       ],
+       [
+        6.800000190734863,
+        2.9000000953674316
+       ],
+       [
+        6.800000190734863,
+        2.0
+       ],
+       [
+        8.899999618530273,
+        5.0
+       ],
+       [
+        9.800000190734863,
+        5.0
+       ],
+       [
+        8.899999618530273,
+        5.0
+       ],
+       [
+        8.0,
+        5.0
+       ],
+       [
+        8.0,
+        6.800000190734863
+       ],
+       [
+        8.899999618530273,
+        6.800000190734863
+       ],
+       [
+        9.800000190734863,
+        6.800000190734863
+       ],
+       [
+        8.899999618530273,
+        6.800000190734863
+       ],
+       [
+        8.0,
+        5.0
+       ],
+       [
+        8.0,
+        5.900000095367432
+       ],
+       [
+        8.0,
+        6.800000190734863
+       ],
+       [
+        8.0,
+        5.900000095367432
+       ],
+       [
+        9.800000190734863,
+        5.900000095367432
+       ],
+       [
+        9.800000190734863,
+        6.800000190734863
+       ],
+       [
+        9.800000190734863,
+        5.900000095367432
+       ],
+       [
+        9.800000190734863,
+        5.0
+       ],
+       [
+        5.900000095367432,
+        8.0
+       ],
+       [
+        6.800000190734863,
+        8.0
+       ],
+       [
+        5.900000095367432,
+        8.0
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ],
+       [
+        5.900000095367432,
+        9.800000190734863
+       ],
+       [
+        6.800000190734863,
+        9.800000190734863
+       ],
+       [
+        5.900000095367432,
+        9.800000190734863
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        5.0,
+        8.899999618530273
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ],
+       [
+        5.0,
+        8.899999618530273
+       ],
+       [
+        6.800000190734863,
+        8.899999618530273
+       ],
+       [
+        6.800000190734863,
+        9.800000190734863
+       ],
+       [
+        6.800000190734863,
+        8.899999618530273
+       ],
+       [
+        6.800000190734863,
+        8.0
+       ]
+      ],
+      "stamp": "SCHEMATIC"
+     },
+     "zx": {
+      "note": "the meshes' faces cut by this view, as their files give them (SCHEMATIC)",
+      "reported": [
+       "electrode 2: its mesh does not reach y = 5.9 mm",
+       "electrode 4: its mesh does not reach y = 5.9 mm"
+      ],
+      "run_label": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3
+      ],
+      "run_offsets": [
+       0,
+       2,
+       4,
+       6,
+       8,
+       10,
+       12,
+       14,
+       16,
+       18,
+       20,
+       22,
+       24,
+       26,
+       28,
+       30,
+       32
+      ],
+      "runs": [
+       [
+        2.0,
+        3.799999952316284
+       ],
+       [
+        2.0,
+        2.9000000953674316
+       ],
+       [
+        2.0,
+        2.0
+       ],
+       [
+        2.0,
+        2.9000000953674316
+       ],
+       [
+        8.0,
+        2.9000000953674316
+       ],
+       [
+        8.0,
+        3.799999952316284
+       ],
+       [
+        8.0,
+        2.9000000953674316
+       ],
+       [
+        8.0,
+        2.0
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        8.0,
+        2.0
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        2.0,
+        2.0
+       ],
+       [
+        2.0,
+        3.799999952316284
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        8.0,
+        3.799999952316284
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        2.0,
+        9.800000190734863
+       ],
+       [
+        2.0,
+        8.899999618530273
+       ],
+       [
+        2.0,
+        8.0
+       ],
+       [
+        2.0,
+        8.899999618530273
+       ],
+       [
+        8.0,
+        8.899999618530273
+       ],
+       [
+        8.0,
+        9.800000190734863
+       ],
+       [
+        8.0,
+        8.899999618530273
+       ],
+       [
+        8.0,
+        8.0
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        8.0,
+        8.0
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        2.0,
+        8.0
+       ],
+       [
+        2.0,
+        9.800000190734863
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ],
+       [
+        8.0,
+        9.800000190734863
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ]
+      ],
+      "stamp": "SCHEMATIC"
+     },
+     "zy": {
+      "note": "the meshes' faces cut by this view, as their files give them (SCHEMATIC)",
+      "reported": [
+       "electrode 1: its mesh does not reach x = 5.9 mm",
+       "electrode 3: its mesh does not reach x = 5.9 mm"
+      ],
+      "run_label": [
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "run_offsets": [
+       0,
+       2,
+       4,
+       6,
+       8,
+       10,
+       12,
+       14,
+       16,
+       18,
+       20,
+       22,
+       24,
+       26,
+       28,
+       30,
+       32
+      ],
+      "runs": [
+       [
+        2.0,
+        2.9000000953674316
+       ],
+       [
+        2.0,
+        2.0
+       ],
+       [
+        2.0,
+        2.9000000953674316
+       ],
+       [
+        2.0,
+        3.799999952316284
+       ],
+       [
+        8.0,
+        2.0
+       ],
+       [
+        8.0,
+        2.9000000953674316
+       ],
+       [
+        8.0,
+        3.799999952316284
+       ],
+       [
+        8.0,
+        2.9000000953674316
+       ],
+       [
+        2.0,
+        2.0
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        8.0,
+        2.0
+       ],
+       [
+        5.0,
+        2.0
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        8.0,
+        3.799999952316284
+       ],
+       [
+        5.0,
+        3.799999952316284
+       ],
+       [
+        2.0,
+        3.799999952316284
+       ],
+       [
+        2.0,
+        8.899999618530273
+       ],
+       [
+        2.0,
+        8.0
+       ],
+       [
+        2.0,
+        8.899999618530273
+       ],
+       [
+        2.0,
+        9.800000190734863
+       ],
+       [
+        8.0,
+        8.0
+       ],
+       [
+        8.0,
+        8.899999618530273
+       ],
+       [
+        8.0,
+        9.800000190734863
+       ],
+       [
+        8.0,
+        8.899999618530273
+       ],
+       [
+        2.0,
+        8.0
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        8.0,
+        8.0
+       ],
+       [
+        5.0,
+        8.0
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ],
+       [
+        8.0,
+        9.800000190734863
+       ],
+       [
+        5.0,
+        9.800000190734863
+       ],
+       [
+        2.0,
+        9.800000190734863
+       ]
+      ],
+      "stamp": "SCHEMATIC"
+     }
+    },
+    "width": 0.9
+   },
+   "axes3d": [
+    {
+     "deck_axis": "x",
+     "name": "x",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "y",
+     "name": "y",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "z",
+     "name": "z",
+     "unit": "mm"
+    }
+   ],
+   "banner": null,
+   "colors": {
+    "authored": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#454c54",
+     "gruvbox_dark_hard": "#d5c4a1",
+     "gruvbox_light_hard": "#504945",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f8f8f2",
+     "outrun_dark": "#d0d0fa",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#93a1a1",
+     "token": "text"
+    },
+    "axis": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#59636e",
+     "gruvbox_dark_hard": "#bdae93",
+     "gruvbox_light_hard": "#665c54",
+     "kicad_2020": "#c2c2c2",
+     "light": "#52514e",
+     "monokai": "#a59f85",
+     "outrun_dark": "#b0b0da",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#839496",
+     "token": "axis"
+    },
+    "cut_frame": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "field.cut_frame"
+    },
+    "field_contour": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#1f1f1e",
+     "gruvbox_dark_hard": "#f0efec",
+     "gruvbox_light_hard": "#1f1f1e",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f0efec",
+     "outrun_dark": "#f0efec",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#f0efec",
+     "token": "field.contour"
+    },
+    "grid_electrode": {
+     "blueprint": "#8fb0d4",
+     "bugaloo": "#7d7dff",
+     "dark": "#9a9992",
+     "github_light_colorblind": "#8a8984",
+     "gruvbox_dark_hard": "#9a9992",
+     "gruvbox_light_hard": "#8a8984",
+     "kicad_2020": "#9a9992",
+     "light": "#8a8984",
+     "monokai": "#9a9992",
+     "outrun_dark": "#9a9992",
+     "paper": "#77818e",
+     "slate": "#8c98a5",
+     "solarized_dark": "#9a9992",
+     "token": "semantic.grid_electrode"
+    },
+    "kill_bound": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "semantic.kill_bound"
+    },
+    "metal": {
+     "blueprint": "#9fb6cf",
+     "bugaloo": "#4b4bff",
+     "dark": "#6e6d68",
+     "github_light_colorblind": "#c8c8c8",
+     "gruvbox_dark_hard": "#6e6d68",
+     "gruvbox_light_hard": "#c8c8c8",
+     "kicad_2020": "#b39c00",
+     "light": "#c8c8c8",
+     "monokai": "#6e6d68",
+     "outrun_dark": "#6e6d68",
+     "paper": "#c5cbd3",
+     "slate": "#7d8894",
+     "solarized_dark": "#6e6d68",
+     "token": "metal"
+    },
+    "path_casing": {
+     "blueprint": "#0d2b52",
+     "bugaloo": "#05000a",
+     "dark": "#1a1a19",
+     "github_light_colorblind": "#ffffff",
+     "gruvbox_dark_hard": "#1a1a19",
+     "gruvbox_light_hard": "#ffffff",
+     "kicad_2020": "#1a1a19",
+     "light": "#ffffff",
+     "monokai": "#1a1a19",
+     "outrun_dark": "#1a1a19",
+     "paper": "#ffffff",
+     "slate": "#212830",
+     "solarized_dark": "#1a1a19",
+     "token": "field.path_casing"
+    },
+    "seam": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#00f0ff",
+     "dark": "#3987e5",
+     "github_light_colorblind": "#0969da",
+     "gruvbox_dark_hard": "#83a598",
+     "gruvbox_light_hard": "#076678",
+     "kicad_2020": "#3987e5",
+     "light": "#2672cd",
+     "monokai": "#66d9ef",
+     "outrun_dark": "#66b0ff",
+     "paper": "#2a6acb",
+     "slate": "#36b4d8",
+     "solarized_dark": "#268bd2",
+     "token": "ui.accent"
+    },
+    "stale_hatch": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ffe600",
+     "dark": "#f3cf6e",
+     "github_light_colorblind": "#6b4b00",
+     "gruvbox_dark_hard": "#f3cf6e",
+     "gruvbox_light_hard": "#6b4b00",
+     "kicad_2020": "#f3cf6e",
+     "light": "#6b4b00",
+     "monokai": "#f3cf6e",
+     "outrun_dark": "#f3cf6e",
+     "paper": "#6b4b00",
+     "slate": "#f0d060",
+     "solarized_dark": "#f3cf6e",
+     "token": "field.stale_hatch"
+    },
+    "station_aperture_plate": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ff6a00",
+     "dark": "#bcbd22",
+     "github_light_colorblind": "#bcbd22",
+     "gruvbox_dark_hard": "#bcbd22",
+     "gruvbox_light_hard": "#bcbd22",
+     "kicad_2020": "#bcbd22",
+     "light": "#bcbd22",
+     "monokai": "#bcbd22",
+     "outrun_dark": "#bcbd22",
+     "paper": "#bcbd22",
+     "slate": "#bcbd22",
+     "solarized_dark": "#bcbd22",
+     "token": "stations.aperture_plate"
+    },
+    "station_detect": {
+     "blueprint": "#7fdc6f",
+     "bugaloo": "#39ff14",
+     "dark": "#2ca02c",
+     "github_light_colorblind": "#2ca02c",
+     "gruvbox_dark_hard": "#2ca02c",
+     "gruvbox_light_hard": "#2ca02c",
+     "kicad_2020": "#2ca02c",
+     "light": "#2ca02c",
+     "monokai": "#2ca02c",
+     "outrun_dark": "#2ca02c",
+     "paper": "#2ca02c",
+     "slate": "#2ca02c",
+     "solarized_dark": "#2ca02c",
+     "token": "stations.detect"
+    },
+    "station_impact_plane": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#7df9ff",
+     "dark": "#17becf",
+     "github_light_colorblind": "#17becf",
+     "gruvbox_dark_hard": "#17becf",
+     "gruvbox_light_hard": "#17becf",
+     "kicad_2020": "#17becf",
+     "light": "#17becf",
+     "monokai": "#17becf",
+     "outrun_dark": "#17becf",
+     "paper": "#17becf",
+     "slate": "#17becf",
+     "solarized_dark": "#17becf",
+     "token": "stations.impact_plane"
+    }
+   },
+   "coords": "xyz",
+   "cut3d": null,
+   "cut_frames": [
+    {
+     "at_mm": 5.9,
+     "axis": "y",
+     "node": null,
+     "points": [
+      [
+       0.0,
+       5.900000095367432,
+       0.0
+      ],
+      [
+       11.800000190734863,
+       5.900000095367432,
+       0.0
+      ],
+      [
+       11.800000190734863,
+       5.900000095367432,
+       10.0
+      ],
+      [
+       0.0,
+       5.900000095367432,
+       10.0
+      ],
+      [
+       0.0,
+       5.900000095367432,
+       0.0
+      ]
+     ],
+     "text": "y = 5.9 mm"
+    },
+    {
+     "at_mm": 5.9,
+     "axis": "x",
+     "node": null,
+     "points": [
+      [
+       5.900000095367432,
+       0.0,
+       0.0
+      ],
+      [
+       5.900000095367432,
+       11.800000190734863,
+       0.0
+      ],
+      [
+       5.900000095367432,
+       11.800000190734863,
+       10.0
+      ],
+      [
+       5.900000095367432,
+       0.0,
+       10.0
+      ],
+      [
+       5.900000095367432,
+       0.0,
+       0.0
+      ]
+     ],
+     "text": "x = 5.9 mm"
+    },
+    {
+     "at_mm": 5.0,
+     "axis": "z",
+     "node": null,
+     "points": [
+      [
+       0.0,
+       0.0,
+       5.0
+      ],
+      [
+       11.800000190734863,
+       0.0,
+       5.0
+      ],
+      [
+       11.800000190734863,
+       11.800000190734863,
+       5.0
+      ],
+      [
+       0.0,
+       11.800000190734863,
+       5.0
+      ],
+      [
+       0.0,
+       0.0,
+       5.0
+      ]
+     ],
+     "text": "z = 5 mm"
+    }
+   ],
+   "cut_menu": null,
+   "deck_kind": "volume",
+   "default_layout": "four",
+   "domain": {
+    "axes": [
+     "x",
+     "y",
+     "z"
+    ],
+    "hi": [
+     11.8,
+     11.8,
+     10.0
+    ],
+    "lo": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "drives": {
+    "default": "mesh",
+    "dimensions": [
+     {
+      "groups": [
+       {
+        "color": {
+         "blueprint": "#f0a050",
+         "bugaloo": "#39ff14",
+         "dark": "#06a89f",
+         "github_light_colorblind": "#02948c",
+         "gruvbox_dark_hard": "#06a89f",
+         "gruvbox_light_hard": "#02948c",
+         "kicad_2020": "#06a89f",
+         "light": "#02948c",
+         "monokai": "#06a89f",
+         "outrun_dark": "#06a89f",
+         "paper": "#02948c",
+         "slate": "#06a89f",
+         "solarized_dark": "#06a89f",
+         "token": "groups.0"
+        },
+        "dash_px": null,
+        "key": "rod_mx",
+        "label": "rod_mx",
+        "n_electrodes": 1,
+        "note": null,
+        "slot": 1
+       },
+       {
+        "color": {
+         "blueprint": "#9be07a",
+         "bugaloo": "#ff00ff",
+         "dark": "#ef7926",
+         "github_light_colorblind": "#d35d31",
+         "gruvbox_dark_hard": "#ef7926",
+         "gruvbox_light_hard": "#d35d31",
+         "kicad_2020": "#ef7926",
+         "light": "#d35d31",
+         "monokai": "#ef7926",
+         "outrun_dark": "#ef7926",
+         "paper": "#d35d31",
+         "slate": "#ef7926",
+         "solarized_dark": "#ef7926",
+         "token": "groups.1"
+        },
+        "dash_px": null,
+        "key": "rod_my",
+        "label": "rod_my",
+        "n_electrodes": 1,
+        "note": null,
+        "slot": 2
+       },
+       {
+        "color": {
+         "blueprint": "#f590c0",
+         "bugaloo": "#00f0ff",
+         "dark": "#9eb909",
+         "github_light_colorblind": "#ac43a5",
+         "gruvbox_dark_hard": "#9eb909",
+         "gruvbox_light_hard": "#ac43a5",
+         "kicad_2020": "#9eb909",
+         "light": "#ac43a5",
+         "monokai": "#9eb909",
+         "outrun_dark": "#9eb909",
+         "paper": "#ac43a5",
+         "slate": "#9eb909",
+         "solarized_dark": "#9eb909",
+         "token": "groups.2"
+        },
+        "dash_px": null,
+        "key": "rod_px",
+        "label": "rod_px",
+        "n_electrodes": 1,
+        "note": null,
+        "slot": 3
+       },
+       {
+        "color": {
+         "blueprint": "#e8cf6a",
+         "bugaloo": "#ffe600",
+         "dark": "#cd86fe",
+         "github_light_colorblind": "#8c8c06",
+         "gruvbox_dark_hard": "#cd86fe",
+         "gruvbox_light_hard": "#8c8c06",
+         "kicad_2020": "#cd86fe",
+         "light": "#8c8c06",
+         "monokai": "#cd86fe",
+         "outrun_dark": "#cd86fe",
+         "paper": "#8c8c06",
+         "slate": "#cd86fe",
+         "solarized_dark": "#cd86fe",
+         "token": "groups.3"
+        },
+        "dash_px": null,
+        "key": "rod_py",
+        "label": "rod_py",
+        "n_electrodes": 1,
+        "note": null,
+        "slot": 4
+       }
+      ],
+      "help": "Each mesh in its own color, in the order of the sorted names (the deck's electrode order); the color says nothing about what a mesh is",
+      "id": "mesh",
+      "label": "Mesh",
+      "legend_title": "Meshes",
+      "multi_label": "",
+      "n_multi": 0,
+      "n_none": 0,
+      "none_label": "in no mesh",
+      "note": null
+     }
+    ],
+    "none": {
+     "blueprint": "#e6e9ed",
+     "bugaloo": "#4b4bff",
+     "dark": "#c3c2bc",
+     "github_light_colorblind": "#484844",
+     "gruvbox_dark_hard": "#c3c2bc",
+     "gruvbox_light_hard": "#484844",
+     "kicad_2020": "#c3c2bc",
+     "light": "#484844",
+     "monokai": "#c3c2bc",
+     "outrun_dark": "#c3c2bc",
+     "paper": "#484844",
+     "slate": "#c3c2bc",
+     "solarized_dark": "#c3c2bc",
+     "token": "electrode.neutral"
+    },
+    "reason": null,
+    "split_px": 6.0,
+    "waves": []
+   },
+   "electrodes": [
+    {
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "mesh": [
+       "rod_mx"
+      ]
+     },
+     "file": "rod_mx.stl",
+     "groups": [],
+     "hover_text": [
+      "mesh rod_mx.stl \u00b7 12 faces \u00b7 1.8 \u00d7 1.8 \u00d7 6.0 mm"
+     ],
+     "in_labels": false,
+     "is_grid": false,
+     "label": 1,
+     "name": "rod_mx",
+     "note": "no label array before a pitch is set"
+    },
+    {
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "mesh": [
+       "rod_my"
+      ]
+     },
+     "file": "rod_my.stl",
+     "groups": [],
+     "hover_text": [
+      "mesh rod_my.stl \u00b7 12 faces \u00b7 1.8 \u00d7 1.8 \u00d7 6.0 mm"
+     ],
+     "in_labels": false,
+     "is_grid": false,
+     "label": 2,
+     "name": "rod_my",
+     "note": "no label array before a pitch is set"
+    },
+    {
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "mesh": [
+       "rod_px"
+      ]
+     },
+     "file": "rod_px.stl",
+     "groups": [],
+     "hover_text": [
+      "mesh rod_px.stl \u00b7 12 faces \u00b7 1.8 \u00d7 1.8 \u00d7 6.0 mm"
+     ],
+     "in_labels": false,
+     "is_grid": false,
+     "label": 3,
+     "name": "rod_px",
+     "note": "no label array before a pitch is set"
+    },
+    {
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "mesh": [
+       "rod_py"
+      ]
+     },
+     "file": "rod_py.stl",
+     "groups": [],
+     "hover_text": [
+      "mesh rod_py.stl \u00b7 12 faces \u00b7 1.8 \u00d7 1.8 \u00d7 6.0 mm"
+     ],
+     "in_labels": false,
+     "is_grid": false,
+     "label": 4,
+     "name": "rod_py",
+     "note": "no label array before a pitch is set"
+    }
+   ],
+   "field_dims": 3,
+   "field_key": null,
+   "geometry_id": "284795d429ad8a96",
+   "marks": {
+    "bounds": [],
+    "stations": []
+   },
+   "mesh3d": {
+    "caps": null,
+    "cut": null,
+    "edge_label": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "edges": {
+     "$array": "a260",
+     "dtype": "f4",
+     "shape": [
+      48,
+      2,
+      3
+     ],
+     "unit": "mm"
+    },
+    "feature_edges": {
+     "bare": [],
+     "bodies": [
+      {
+       "label": 1,
+       "n_cap_edges": 0,
+       "n_edges": 12
+      },
+      {
+       "label": 2,
+       "n_cap_edges": 0,
+       "n_edges": 12
+      },
+      {
+       "label": 3,
+       "n_cap_edges": 0,
+       "n_edges": 12
+      },
+      {
+       "label": 4,
+       "n_cap_edges": 0,
+       "n_edges": 12
+      }
+     ],
+     "n_edges": 48,
+     "note": "outline only: each body's feature edges (where a face stops continuing in its plane), no fill"
+    },
+    "index": [
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      0,
+      3,
+      1
+     ],
+     [
+      4,
+      5,
+      6
+     ],
+     [
+      4,
+      6,
+      7
+     ],
+     [
+      0,
+      2,
+      5
+     ],
+     [
+      0,
+      5,
+      4
+     ],
+     [
+      3,
+      7,
+      6
+     ],
+     [
+      3,
+      6,
+      1
+     ],
+     [
+      0,
+      4,
+      7
+     ],
+     [
+      0,
+      7,
+      3
+     ],
+     [
+      2,
+      1,
+      6
+     ],
+     [
+      2,
+      6,
+      5
+     ],
+     [
+      8,
+      9,
+      10
+     ],
+     [
+      8,
+      11,
+      9
+     ],
+     [
+      12,
+      13,
+      14
+     ],
+     [
+      12,
+      14,
+      15
+     ],
+     [
+      8,
+      10,
+      13
+     ],
+     [
+      8,
+      13,
+      12
+     ],
+     [
+      11,
+      15,
+      14
+     ],
+     [
+      11,
+      14,
+      9
+     ],
+     [
+      8,
+      12,
+      15
+     ],
+     [
+      8,
+      15,
+      11
+     ],
+     [
+      10,
+      9,
+      14
+     ],
+     [
+      10,
+      14,
+      13
+     ],
+     [
+      16,
+      17,
+      18
+     ],
+     [
+      16,
+      19,
+      17
+     ],
+     [
+      20,
+      21,
+      22
+     ],
+     [
+      20,
+      22,
+      23
+     ],
+     [
+      16,
+      18,
+      21
+     ],
+     [
+      16,
+      21,
+      20
+     ],
+     [
+      19,
+      23,
+      22
+     ],
+     [
+      19,
+      22,
+      17
+     ],
+     [
+      16,
+      20,
+      23
+     ],
+     [
+      16,
+      23,
+      19
+     ],
+     [
+      18,
+      17,
+      22
+     ],
+     [
+      18,
+      22,
+      21
+     ],
+     [
+      24,
+      25,
+      26
+     ],
+     [
+      24,
+      27,
+      25
+     ],
+     [
+      28,
+      29,
+      30
+     ],
+     [
+      28,
+      30,
+      31
+     ],
+     [
+      24,
+      26,
+      29
+     ],
+     [
+      24,
+      29,
+      28
+     ],
+     [
+      27,
+      31,
+      30
+     ],
+     [
+      27,
+      30,
+      25
+     ],
+     [
+      24,
+      28,
+      31
+     ],
+     [
+      24,
+      31,
+      27
+     ],
+     [
+      26,
+      25,
+      30
+     ],
+     [
+      26,
+      30,
+      29
+     ]
+    ],
+    "note": "the meshes' own triangles (SCHEMATIC): nothing is rasterized until a pitch is set",
+    "positions": [
+     [
+      2.0,
+      5.0,
+      2.0
+     ],
+     [
+      3.799999952316284,
+      6.800000190734863,
+      2.0
+     ],
+     [
+      3.799999952316284,
+      5.0,
+      2.0
+     ],
+     [
+      2.0,
+      6.800000190734863,
+      2.0
+     ],
+     [
+      2.0,
+      5.0,
+      8.0
+     ],
+     [
+      3.799999952316284,
+      5.0,
+      8.0
+     ],
+     [
+      3.799999952316284,
+      6.800000190734863,
+      8.0
+     ],
+     [
+      2.0,
+      6.800000190734863,
+      8.0
+     ],
+     [
+      5.0,
+      2.0,
+      2.0
+     ],
+     [
+      6.800000190734863,
+      3.799999952316284,
+      2.0
+     ],
+     [
+      6.800000190734863,
+      2.0,
+      2.0
+     ],
+     [
+      5.0,
+      3.799999952316284,
+      2.0
+     ],
+     [
+      5.0,
+      2.0,
+      8.0
+     ],
+     [
+      6.800000190734863,
+      2.0,
+      8.0
+     ],
+     [
+      6.800000190734863,
+      3.799999952316284,
+      8.0
+     ],
+     [
+      5.0,
+      3.799999952316284,
+      8.0
+     ],
+     [
+      8.0,
+      5.0,
+      2.0
+     ],
+     [
+      9.800000190734863,
+      6.800000190734863,
+      2.0
+     ],
+     [
+      9.800000190734863,
+      5.0,
+      2.0
+     ],
+     [
+      8.0,
+      6.800000190734863,
+      2.0
+     ],
+     [
+      8.0,
+      5.0,
+      8.0
+     ],
+     [
+      9.800000190734863,
+      5.0,
+      8.0
+     ],
+     [
+      9.800000190734863,
+      6.800000190734863,
+      8.0
+     ],
+     [
+      8.0,
+      6.800000190734863,
+      8.0
+     ],
+     [
+      5.0,
+      8.0,
+      2.0
+     ],
+     [
+      6.800000190734863,
+      9.800000190734863,
+      2.0
+     ],
+     [
+      6.800000190734863,
+      8.0,
+      2.0
+     ],
+     [
+      5.0,
+      9.800000190734863,
+      2.0
+     ],
+     [
+      5.0,
+      8.0,
+      8.0
+     ],
+     [
+      6.800000190734863,
+      8.0,
+      8.0
+     ],
+     [
+      6.800000190734863,
+      9.800000190734863,
+      8.0
+     ],
+     [
+      5.0,
+      9.800000190734863,
+      8.0
+     ]
+    ],
+    "stamp": "SCHEMATIC",
+    "tri_label": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ]
+   },
+   "notes": [
+    "meshes: drawn in the deck's frame: the meshes as exported, moved by (0.9, 0.9, 2) mm so the box with its 2 mm margin starts at 0, 0, 0 (geometry.frame_offset_mm of the deck they make)"
+   ],
+   "path_radial": null,
+   "pending": {
+    "banner": "Preview of the meshes: nothing is loaded. Making the deck (deck.from_meshes) loads them; no deck is loaded until then.",
+    "frame_note": "drawn in the deck's frame: the meshes as exported, moved by (0.9, 0.9, 2) mm so the box with its 2 mm margin starts at 0, 0, 0 (geometry.frame_offset_mm of the deck they make)",
+    "frame_offset_mm": [
+     0.8999999999999999,
+     0.8999999999999999,
+     2.0
+    ],
+    "note": "The meshes as their files give them, one color per mesh in the order of the sorted names, from the validated drive slots (slots 5 to 8 dashed; a ninth and later gray). Nothing is loaded. Either way the views take z as the axial coordinate, as on every 3-D deck: export the meshes with their axis along z."
+   },
+   "pitch_mm": null,
+   "pooled": null,
+   "route": null,
+   "sections": {},
+   "solve_pitch_mm": null,
+   "source": "meshes",
+   "stamp": "SCHEMATIC",
+   "stamp_label": {
+    "stamp": "SCHEMATIC",
+    "text": "Meshes: as their files give them",
+    "title": "Not loaded and not rasterized: the views draw the meshes' own faces (stamp SCHEMATIC). With a pitch, the raster shows them as the solver will see them (stamp PREVIEW)."
+   },
+   "units": {
+    "at_mm": "mm",
+    "cell_mm": "mm",
+    "dash_px": "px",
+    "dc_v": "V",
+    "edges": "mm",
+    "extent_mm": "mm",
+    "first_mm": "mm",
+    "ghost_runs": "mm",
+    "hi": "mm",
+    "last_mm": "mm",
+    "lo": "mm",
+    "pitch_mm": "mm",
+    "points": "mm",
+    "pooled_pitch_mm": "mm",
+    "pos_mm": "mm",
+    "positions": "mm",
+    "runs": "mm",
+    "solve_pitch_mm": "mm",
+    "split_px": "px",
+    "step_mm": "mm"
+   },
+   "views": [
+    {
+     "cut": {
+      "advisory": null,
+      "at_mm": 5.9,
+      "axis": "y",
+      "crosses_metal": true,
+      "moved": null,
+      "name": "y",
+      "node": null,
+      "text": "y = 5.9 mm",
+      "why": "through the middle of the meshes"
+     },
+     "enabled": true,
+     "extent_mm": [
+      0.0,
+      10.0,
+      0.0,
+      11.8
+     ],
+     "h_axis": {
+      "axial": true,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zx",
+     "kind": "section",
+     "label": "z\u2013x",
+     "note": "the meshes cut at y = 5.9 mm (SCHEMATIC)",
+     "primary": true,
+     "reason": null,
+     "stamp": "SCHEMATIC",
+     "v_axis": {
+      "axial": false,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "x",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": {
+      "advisory": null,
+      "at_mm": 5.9,
+      "axis": "x",
+      "crosses_metal": true,
+      "moved": null,
+      "name": "x",
+      "node": null,
+      "text": "x = 5.9 mm",
+      "why": "through the middle of the meshes"
+     },
+     "enabled": true,
+     "extent_mm": [
+      0.0,
+      10.0,
+      0.0,
+      11.8
+     ],
+     "h_axis": {
+      "axial": true,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zy",
+     "kind": "section",
+     "label": "z\u2013y",
+     "note": "the meshes cut at x = 5.9 mm (SCHEMATIC)",
+     "primary": false,
+     "reason": null,
+     "stamp": "SCHEMATIC",
+     "v_axis": {
+      "axial": false,
+      "channel": "y",
+      "deck_axis": "y",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": {
+      "advisory": null,
+      "at_mm": 5.0,
+      "axis": "z",
+      "crosses_metal": true,
+      "moved": null,
+      "name": "z",
+      "node": null,
+      "text": "z = 5 mm",
+      "why": "through the middle of the meshes"
+     },
+     "enabled": true,
+     "extent_mm": [
+      0.0,
+      11.8,
+      0.0,
+      11.8
+     ],
+     "h_axis": {
+      "axial": false,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "x",
+      "unit": "mm"
+     },
+     "id": "xy",
+     "kind": "end-on",
+     "label": "x\u2013y end-on",
+     "note": "the meshes cut at z = 5 mm (SCHEMATIC)",
+     "primary": false,
+     "reason": null,
+     "stamp": "SCHEMATIC",
+     "v_axis": {
+      "axial": false,
+      "channel": "y",
+      "deck_axis": "y",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      0.0,
+      11.8,
+      0.0,
+      11.8,
+      0.0,
+      10.0
+     ],
+     "h_axis": null,
+     "id": "3d",
+     "kind": "3d",
+     "label": "3-D",
+     "note": "the meshes' own triangles (SCHEMATIC): nothing is rasterized until a pitch is set",
+     "primary": false,
+     "reason": null,
+     "stamp": "SCHEMATIC",
+     "v_axis": null
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

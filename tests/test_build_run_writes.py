@@ -13,23 +13,21 @@ import warnings
 
 import pytest
 
-from ion_gym.io.paths import repo_root
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.sim_build import build_run
+from tests.support import toy_decks
 
-EXAMPLES = repo_root() / "examples"
-# the shipped decks that build in under a second (r-z and planar)
-FAST_DECKS = ["drift_tube_mason_schamp", "rf_drift_cell_allen_bush",
-              "einzel_round_r-z", "kingdon_trap_rz",
-              "quadrupole_analytic_rods_2d",
-              "slim_tetramer_confinement_2-d_acrossxgap"]
+# toy decks (tests/support/toy_decks.py) on the r-z and planar routes: a
+# DC lens, an RF stack in gas with a DC ladder (the members whose dc a
+# build derives), and an RF quadrupole
+DECKS = ["rz", "rz_rf", "planar_rf"]
 _MISSING = object()
 
 
 def _load(name):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        spec = SimSpec.from_json(str(EXAMPLES / f"{name}.json"))
+        spec = SimSpec.from_dict(toy_decks.deck(name))
     spec.source.n_ions = 2
     return spec
 
@@ -52,7 +50,7 @@ def _diffs(a, b, path=""):
         yield path, a, b
 
 
-@pytest.mark.parametrize("name", FAST_DECKS)
+@pytest.mark.parametrize("name", DECKS)
 @pytest.mark.parametrize("seed", [1, None])
 def test_a_build_changes_no_saved_value_but_ladder_voltages(name, seed):
     spec = _load(name)
@@ -68,7 +66,7 @@ def test_a_build_changes_no_saved_value_but_ladder_voltages(name, seed):
 
 
 def _radial_planar():
-    spec = _load("quadrupole_analytic_rods_2d")
+    spec = _load("planar_rf")
     g = spec.geometry
     spec.optic_axis = {"axis": "z",
                        "through_mm": [g.width_mm / 2, g.height_mm / 2]}

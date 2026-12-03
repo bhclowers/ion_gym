@@ -1,0 +1,6629 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "cut3d": {
+     "axis": "x",
+     "keep": "below"
+    },
+    "cut_mm": {
+     "x": 0.5
+    },
+    "subject": "assembly"
+   },
+   "name": "view.scene"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.scene",
+  "history_length": 1,
+  "ok": true,
+  "result": {
+   "advisories": [],
+   "arrays_omitted": false,
+   "assembly": {
+    "axial": "z",
+    "name": "toy mixed assembly (r-z lens, 3-D quadrupole)",
+    "seams": [
+     {
+      "at_mm": 18.0,
+      "axis": "z",
+      "from_stage": "lens",
+      "index": 1,
+      "label": "seam 1 \u2192 2",
+      "outline_mm": [
+       [
+        -5.25,
+        -5.25,
+        18.0
+       ],
+       [
+        5.250000000000001,
+        -5.25,
+        18.0
+       ],
+       [
+        5.250000000000001,
+        5.25,
+        18.0
+       ],
+       [
+        -5.25,
+        5.25,
+        18.0
+       ]
+      ],
+      "sign": 1,
+      "text": "seam 1 \u2192 2 \u00b7 z = 18 mm",
+      "to_stage": "quad"
+     }
+    ],
+    "sections_reason": null,
+    "stages": [
+     {
+      "banner": null,
+      "box_mm": [
+       -5.25,
+       5.250000000000001,
+       -5.25,
+       5.25,
+       -0.25000000000000033,
+       20.25
+      ],
+      "designed": {
+       "drawn": true,
+       "note": "the declared section revolved about the axis",
+       "reason": null
+      },
+      "electrodes": [
+       {
+        "hover_text": [
+         "DC 0 V"
+        ],
+        "label": 1,
+        "name": "entrance"
+       },
+       {
+        "hover_text": [
+         "DC 5 V"
+        ],
+        "label": 2,
+        "name": "centre"
+       },
+       {
+        "hover_text": [
+         "DC 0 V"
+        ],
+        "label": 3,
+        "name": "exit"
+       }
+      ],
+      "extent_mm": [],
+      "field": {
+       "label": "not solved",
+       "state": "unsolved",
+       "tone": "plain"
+      },
+      "field_key": "3c1b0902a225673a",
+      "index": 1,
+      "kind": "rz",
+      "label": "1 lens",
+      "label_offset": 0,
+      "matrix": [
+       [
+        6.123233995736766e-17,
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        6.123233995736766e-17,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ],
+      "name": "lens",
+      "note": "electrodes: not solved for the deck as it stands: the route's pre-solve raster stands in for the solver's grid",
+      "offset_mm": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pitch_mm": 0.5,
+      "pose_text": "x +0.0 mm, rotated 0, -90, 0 deg about x, y, z",
+      "solve_pitch_mm": 0.5,
+      "source": "preview",
+      "stamp": "PREVIEW",
+      "text": "1 lens \u00b7 PREVIEW \u00b7 not solved"
+     },
+     {
+      "banner": null,
+      "box_mm": [
+       -5.25,
+       5.25,
+       -5.25,
+       5.25,
+       17.75,
+       24.25
+      ],
+      "designed": {
+       "drawn": true,
+       "note": "the declared solids and meshes",
+       "reason": null
+      },
+      "electrodes": [
+       {
+        "hover_text": [
+         "RFA: sin 100 V, 0\u00b0, 2 MHz",
+         "DC 0 V"
+        ],
+        "label": 1,
+        "name": "rod_px"
+       },
+       {
+        "hover_text": [
+         "RFA: sin 100 V, 0\u00b0, 2 MHz",
+         "DC 0 V"
+        ],
+        "label": 2,
+        "name": "rod_mx"
+       },
+       {
+        "hover_text": [
+         "RFB: sin 100 V, 180\u00b0, 2 MHz",
+         "DC 0 V"
+        ],
+        "label": 3,
+        "name": "rod_py"
+       },
+       {
+        "hover_text": [
+         "RFB: sin 100 V, 180\u00b0, 2 MHz",
+         "DC 0 V"
+        ],
+        "label": 4,
+        "name": "rod_my"
+       }
+      ],
+      "extent_mm": [],
+      "field": {
+       "label": "not solved",
+       "state": "unsolved",
+       "tone": "plain"
+      },
+      "field_key": "801c18ff76e1fd7c",
+      "index": 2,
+      "kind": "volume",
+      "label": "2 quad",
+      "label_offset": 3,
+      "matrix": [
+       [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0,
+        18.0
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ],
+      "name": "quad",
+      "note": "electrodes: not solved for the deck as it stands: the route's pre-solve raster stands in for the solver's grid",
+      "offset_mm": [
+       -5.0,
+       -5.0,
+       18.0
+      ],
+      "pitch_mm": 0.5,
+      "pose_text": "x -5.0 mm, y -5.0 mm, z +18.0 mm, no rotation",
+      "solve_pitch_mm": 0.5,
+      "source": "preview",
+      "stamp": "PREVIEW",
+      "text": "2 quad \u00b7 PREVIEW \u00b7 not solved"
+     }
+    ],
+    "stations3d": [
+     {
+      "kind": "detect",
+      "name": "quad \u203a DETECTOR",
+      "on_hit": "pass",
+      "outline_mm": [
+       [
+        -5.25,
+        -5.25,
+        23.5
+       ],
+       [
+        5.25,
+        -5.25,
+        23.5
+       ],
+       [
+        5.25,
+        5.25,
+        23.5
+       ],
+       [
+        -5.25,
+        5.25,
+        23.5
+       ]
+      ],
+      "stage": "quad"
+     }
+    ],
+    "status": "Whole assembly in the world frame: 1 lens at x +0.0 mm, rotated 0, -90, 0 deg about x, y, z (PREVIEW, not solved); 2 quad at x -5.0 mm, y -5.0 mm, z +18.0 mm, no rotation (PREVIEW, not solved); seam 1 \u2192 2 at lens's declared exit. Each stage keeps its own stamp; nothing is placed by inference. Cut x \u2264 0.5 mm (world): 1 lens: cut at its own y \u2265 -0.5 mm (node 9), off its axis, revolved the whole turn, capped with the revolve's own cut there; 2 quad: cut at its own x \u2264 0.5 mm (node 11), capped with its own section there.",
+    "unavailable": {
+     "density": "the whole assembly draws the assembly flight's paths; a path density is binned on one stage's cells (Show one stage)",
+     "field": "the whole assembly draws no field: each stage's field is its own and is never joined across a seam; Show one stage to draw its field",
+     "probe": "the whole assembly has no one field under the pointer: each stage's field is its own; Show one stage to read a point"
+    }
+   },
+   "authored": {
+    "dash_px": [
+     3.0,
+     2.0
+    ],
+    "reason": "the whole assembly draws no Design outlines over its solved metal: Draw \u203a As designed draws each stage's declared shapes, and a stage's Design outlines are drawn on that stage (Show one stage)",
+    "views": {},
+    "width": 0.9
+   },
+   "axes3d": [
+    {
+     "deck_axis": "x",
+     "name": "x",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "y",
+     "name": "y",
+     "unit": "mm"
+    },
+    {
+     "deck_axis": "z",
+     "name": "z",
+     "unit": "mm"
+    }
+   ],
+   "banner": "Not solved: lens, quad are not solved as they stand: Draw \u203a As solved draws the route's pre-solve raster (PREVIEW). Solve all stages (I/O \u203a Assembly) to draw the solved metal.",
+   "colors": {
+    "authored": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#454c54",
+     "gruvbox_dark_hard": "#d5c4a1",
+     "gruvbox_light_hard": "#504945",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f8f8f2",
+     "outrun_dark": "#d0d0fa",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#93a1a1",
+     "token": "text"
+    },
+    "axis": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#59636e",
+     "gruvbox_dark_hard": "#bdae93",
+     "gruvbox_light_hard": "#665c54",
+     "kicad_2020": "#c2c2c2",
+     "light": "#52514e",
+     "monokai": "#a59f85",
+     "outrun_dark": "#b0b0da",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#839496",
+     "token": "axis"
+    },
+    "cut_frame": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "field.cut_frame"
+    },
+    "field_contour": {
+     "blueprint": "#f2f7fc",
+     "bugaloo": "#f2fbff",
+     "dark": "#f0efec",
+     "github_light_colorblind": "#1f1f1e",
+     "gruvbox_dark_hard": "#f0efec",
+     "gruvbox_light_hard": "#1f1f1e",
+     "kicad_2020": "#f0efec",
+     "light": "#1f1f1e",
+     "monokai": "#f0efec",
+     "outrun_dark": "#f0efec",
+     "paper": "#1e242b",
+     "slate": "#e6ebf0",
+     "solarized_dark": "#f0efec",
+     "token": "field.contour"
+    },
+    "grid_electrode": {
+     "blueprint": "#8fb0d4",
+     "bugaloo": "#7d7dff",
+     "dark": "#9a9992",
+     "github_light_colorblind": "#8a8984",
+     "gruvbox_dark_hard": "#9a9992",
+     "gruvbox_light_hard": "#8a8984",
+     "kicad_2020": "#9a9992",
+     "light": "#8a8984",
+     "monokai": "#9a9992",
+     "outrun_dark": "#9a9992",
+     "paper": "#77818e",
+     "slate": "#8c98a5",
+     "solarized_dark": "#9a9992",
+     "token": "semantic.grid_electrode"
+    },
+    "kill_bound": {
+     "blueprint": "#b9d3ee",
+     "bugaloo": "#ff6ec7",
+     "dark": "#c3c2b7",
+     "github_light_colorblind": "#52514e",
+     "gruvbox_dark_hard": "#c3c2b7",
+     "gruvbox_light_hard": "#52514e",
+     "kicad_2020": "#c3c2b7",
+     "light": "#52514e",
+     "monokai": "#c3c2b7",
+     "outrun_dark": "#c3c2b7",
+     "paper": "#4a5360",
+     "slate": "#b4bfca",
+     "solarized_dark": "#c3c2b7",
+     "token": "semantic.kill_bound"
+    },
+    "metal": {
+     "blueprint": "#9fb6cf",
+     "bugaloo": "#4b4bff",
+     "dark": "#6e6d68",
+     "github_light_colorblind": "#c8c8c8",
+     "gruvbox_dark_hard": "#6e6d68",
+     "gruvbox_light_hard": "#c8c8c8",
+     "kicad_2020": "#b39c00",
+     "light": "#c8c8c8",
+     "monokai": "#6e6d68",
+     "outrun_dark": "#6e6d68",
+     "paper": "#c5cbd3",
+     "slate": "#7d8894",
+     "solarized_dark": "#6e6d68",
+     "token": "metal"
+    },
+    "path_casing": {
+     "blueprint": "#0d2b52",
+     "bugaloo": "#05000a",
+     "dark": "#1a1a19",
+     "github_light_colorblind": "#ffffff",
+     "gruvbox_dark_hard": "#1a1a19",
+     "gruvbox_light_hard": "#ffffff",
+     "kicad_2020": "#1a1a19",
+     "light": "#ffffff",
+     "monokai": "#1a1a19",
+     "outrun_dark": "#1a1a19",
+     "paper": "#ffffff",
+     "slate": "#212830",
+     "solarized_dark": "#1a1a19",
+     "token": "field.path_casing"
+    },
+    "seam": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#00f0ff",
+     "dark": "#3987e5",
+     "github_light_colorblind": "#0969da",
+     "gruvbox_dark_hard": "#83a598",
+     "gruvbox_light_hard": "#076678",
+     "kicad_2020": "#3987e5",
+     "light": "#2672cd",
+     "monokai": "#66d9ef",
+     "outrun_dark": "#66b0ff",
+     "paper": "#2a6acb",
+     "slate": "#36b4d8",
+     "solarized_dark": "#268bd2",
+     "token": "ui.accent"
+    },
+    "stale_hatch": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ffe600",
+     "dark": "#f3cf6e",
+     "github_light_colorblind": "#6b4b00",
+     "gruvbox_dark_hard": "#f3cf6e",
+     "gruvbox_light_hard": "#6b4b00",
+     "kicad_2020": "#f3cf6e",
+     "light": "#6b4b00",
+     "monokai": "#f3cf6e",
+     "outrun_dark": "#f3cf6e",
+     "paper": "#6b4b00",
+     "slate": "#f0d060",
+     "solarized_dark": "#f3cf6e",
+     "token": "field.stale_hatch"
+    },
+    "station_aperture_plate": {
+     "blueprint": "#ffd84a",
+     "bugaloo": "#ff6a00",
+     "dark": "#bcbd22",
+     "github_light_colorblind": "#bcbd22",
+     "gruvbox_dark_hard": "#bcbd22",
+     "gruvbox_light_hard": "#bcbd22",
+     "kicad_2020": "#bcbd22",
+     "light": "#bcbd22",
+     "monokai": "#bcbd22",
+     "outrun_dark": "#bcbd22",
+     "paper": "#bcbd22",
+     "slate": "#bcbd22",
+     "solarized_dark": "#bcbd22",
+     "token": "stations.aperture_plate"
+    },
+    "station_detect": {
+     "blueprint": "#7fdc6f",
+     "bugaloo": "#39ff14",
+     "dark": "#2ca02c",
+     "github_light_colorblind": "#2ca02c",
+     "gruvbox_dark_hard": "#2ca02c",
+     "gruvbox_light_hard": "#2ca02c",
+     "kicad_2020": "#2ca02c",
+     "light": "#2ca02c",
+     "monokai": "#2ca02c",
+     "outrun_dark": "#2ca02c",
+     "paper": "#2ca02c",
+     "slate": "#2ca02c",
+     "solarized_dark": "#2ca02c",
+     "token": "stations.detect"
+    },
+    "station_impact_plane": {
+     "blueprint": "#4fd8e8",
+     "bugaloo": "#7df9ff",
+     "dark": "#17becf",
+     "github_light_colorblind": "#17becf",
+     "gruvbox_dark_hard": "#17becf",
+     "gruvbox_light_hard": "#17becf",
+     "kicad_2020": "#17becf",
+     "light": "#17becf",
+     "monokai": "#17becf",
+     "outrun_dark": "#17becf",
+     "paper": "#17becf",
+     "slate": "#17becf",
+     "solarized_dark": "#17becf",
+     "token": "stations.impact_plane"
+    }
+   },
+   "coords": "xyz",
+   "cut3d": {
+    "advisory": null,
+    "at_mm": 0.5,
+    "axis": "x",
+    "crosses_metal": true,
+    "default": false,
+    "first_mm": -5.0,
+    "keep": "below",
+    "last_mm": 5.0,
+    "moved": null,
+    "n_nodes": 21,
+    "name": "x",
+    "node": 11,
+    "opening": null,
+    "stages": [
+     {
+      "cut": {
+       "at_mm": -0.5,
+       "axis": "z",
+       "keep": "above",
+       "node": 9
+      },
+      "label": "1 lens",
+      "name": "lens",
+      "quarter": null,
+      "side": "cut",
+      "text": "1 lens: cut at its own y \u2265 -0.5 mm (node 9), off its axis, revolved the whole turn, capped with the revolve's own cut there"
+     },
+     {
+      "cut": {
+       "at_mm": 0.5,
+       "axis": "x",
+       "keep": "below",
+       "node": 11
+      },
+      "label": "2 quad",
+      "name": "quad",
+      "quarter": null,
+      "side": "cut",
+      "text": "2 quad: cut at its own x \u2264 0.5 mm (node 11), capped with its own section there"
+     }
+    ],
+    "step_mm": 0.5,
+    "text": "x \u2264 0.5 mm (world)",
+    "why": "as asked"
+   },
+   "cut_frames": [],
+   "cut_menu": {
+    "exclusive": true,
+    "keep_default": "below",
+    "keeps": [
+     {
+      "help": "Keep the metal below the plane (lower coordinate)",
+      "id": "below",
+      "label": "Below"
+     },
+     {
+      "help": "Keep the metal above the plane (higher coordinate)",
+      "id": "above",
+      "label": "Above"
+     }
+    ],
+    "note": "One plane through the whole assembly, in the world frame: every stage it crosses is cut in its own frame at its own nearest node and capped with its own section there, an r-z stage revolved the whole turn and then cut. The opening cuts every stage the same way, about the assembly's axis. A stage wholly on the side cut away is not drawn. Drag the plane's handle in the 3-D view; it snaps to the finest stage's nodes, and the engine cuts on release. Comma and period step it one node. Paths stay whole: the cut removes metal, not paths.",
+    "opening_default": "none",
+    "openings": [
+     {
+      "help": "No opening: the plane, or every stage whole",
+      "id": "none",
+      "label": "None"
+     },
+     {
+      "help": "Two world planes through the assembly's axis: the quarter between them cut away from every stage, each capped with its own sections",
+      "id": "quarter",
+      "label": "Quarter \u00b7 every stage"
+     }
+    ],
+    "plane_default": "x",
+    "planes": [
+     {
+      "help": "No cut: every stage whole",
+      "id": "none",
+      "label": "None"
+     },
+     {
+      "help": "A plane normal to world x through the whole assembly: every stage it crosses is cut in its own frame",
+      "id": "x",
+      "label": "x"
+     },
+     {
+      "help": "A plane normal to world y through the whole assembly: every stage it crosses is cut in its own frame",
+      "id": "y",
+      "label": "y"
+     },
+     {
+      "help": "A plane normal to world z through the whole assembly: every stage it crosses is cut in its own frame",
+      "id": "z",
+      "label": "z"
+     }
+    ],
+    "title": "Cut"
+   },
+   "deck_kind": "volume",
+   "default_layout": "one_large",
+   "domain": {
+    "axes": [
+     "x",
+     "y",
+     "z"
+    ],
+    "hi": [
+     5.250000000000001,
+     5.25,
+     24.25
+    ],
+    "lo": [
+     -5.25,
+     -5.25,
+     -0.25000000000000033
+    ]
+   },
+   "draw": {
+    "choices": [
+     {
+      "help": "The shapes the deck declares, smooth and filled: what was designed, not what the solver received.",
+      "id": "as_designed",
+      "label": "As designed"
+     },
+     {
+      "help": "The metal as the solver received it, on its grid at the solve\u2019s pitch.",
+      "id": "as_solved",
+      "label": "As solved"
+     }
+    ],
+    "default": "as_designed",
+    "designed_reason": null,
+    "enabled": true,
+    "label": "Draw",
+    "overlay": {
+     "as_designed": {
+      "help": "The route\u2019s pre-solve raster (its outline, dashed) over the declared shapes: what a solve would receive at this pitch",
+      "label": "Preview grid",
+      "reason": null
+     },
+     "as_solved": {
+      "help": "The shapes the deck declares, dashed over the solved metal (SCHEMATIC), in every view, the 3-D view included; a view that has none says why under it",
+      "label": "Design",
+      "reason": "the whole assembly draws no Design outlines over its solved metal: Draw \u203a As designed draws each stage's declared shapes, and a stage's Design outlines are drawn on that stage (Show one stage)"
+     }
+    },
+    "reason": null,
+    "stamp_labels": {
+     "as_designed": {
+      "stamp": "SCHEMATIC",
+      "text": "Metal: declared shapes \u00b7 not the solved grid",
+      "title": "The views draw each stage's declared shapes, placed by its pose (stamp SCHEMATIC): what was designed, not what the solver received. The solvers' grids: 1 lens: before solving \u00b7 h 0.5 mm (PREVIEW); 2 quad: before solving \u00b7 h 0.5 mm (PREVIEW). Hover and pick read the solver's grid."
+     },
+     "as_solved": {
+      "stamp": "PREVIEW",
+      "text": "Metal: before solving, 2 stages \u00b7 1 lens revolved from its solved section",
+      "title": "Each stage draws its own metal: 1 lens: before solving \u00b7 h 0.5 mm (PREVIEW); 2 quad: before solving \u00b7 h 0.5 mm (PREVIEW). A solved deck draws the solver's own grid (stamp SOLVER-DERIVED); one not yet solved, its route's pre-solve raster (stamp PREVIEW). Solve all stages (I/O \u203a Assembly) to draw the solved metal. 1 lens: the solved section revolved the whole turn, then cut, as the whole assembly's cut asks (revolved from its solved section)."
+     }
+    }
+   },
+   "drives": {
+    "default": "rf_group",
+    "dimensions": [
+     {
+      "groups": [
+       {
+        "color": {
+         "blueprint": "#f0a050",
+         "bugaloo": "#39ff14",
+         "dark": "#06a89f",
+         "github_light_colorblind": "#02948c",
+         "gruvbox_dark_hard": "#06a89f",
+         "gruvbox_light_hard": "#02948c",
+         "kicad_2020": "#06a89f",
+         "light": "#02948c",
+         "monokai": "#06a89f",
+         "outrun_dark": "#06a89f",
+         "paper": "#02948c",
+         "slate": "#06a89f",
+         "solarized_dark": "#06a89f",
+         "token": "groups.0"
+        },
+        "dash_px": null,
+        "key": "quad \u203a RFA",
+        "label": "2 quad \u203a RFA",
+        "n_electrodes": 2,
+        "note": null,
+        "own": false,
+        "pick_key": "RFA",
+        "pick_note": "2 quad \u203a RFA: the 2 quad \u203a RFA group\u2019s color, Teal\u2013orange slot 1. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a RFA\u2019s color",
+        "pick_warn": false,
+        "slot": 1,
+        "stage": "quad",
+        "text": "2 quad \u203a RFA"
+       },
+       {
+        "color": {
+         "blueprint": "#9be07a",
+         "bugaloo": "#ff00ff",
+         "dark": "#ef7926",
+         "github_light_colorblind": "#d35d31",
+         "gruvbox_dark_hard": "#ef7926",
+         "gruvbox_light_hard": "#d35d31",
+         "kicad_2020": "#ef7926",
+         "light": "#d35d31",
+         "monokai": "#ef7926",
+         "outrun_dark": "#ef7926",
+         "paper": "#d35d31",
+         "slate": "#ef7926",
+         "solarized_dark": "#ef7926",
+         "token": "groups.1"
+        },
+        "dash_px": null,
+        "key": "quad \u203a RFB",
+        "label": "2 quad \u203a RFB",
+        "n_electrodes": 2,
+        "note": null,
+        "own": false,
+        "pick_key": "RFB",
+        "pick_note": "2 quad \u203a RFB: the 2 quad \u203a RFB group\u2019s color, Teal\u2013orange slot 2. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a RFB\u2019s color",
+        "pick_warn": false,
+        "slot": 2,
+        "stage": "quad",
+        "text": "2 quad \u203a RFB"
+       }
+      ],
+      "help": "Each electrode by its RF group (a traveling wave's phase groups are listed under TW phase)",
+      "id": "rf_group",
+      "label": "RF group",
+      "legend_title": "Electrodes by RF group, keyed by stage \u00b7 Teal\u2013orange (ion_gym)",
+      "multi_label": "two or more RF groups: filled in the first, their colors alternating on the edge",
+      "n_multi": 0,
+      "n_none": 3,
+      "none_label": "in no RF group",
+      "note": null
+     }
+    ],
+    "none": {
+     "blueprint": "#e6e9ed",
+     "bugaloo": "#4b4bff",
+     "dark": "#c3c2bc",
+     "github_light_colorblind": "#484844",
+     "gruvbox_dark_hard": "#c3c2bc",
+     "gruvbox_light_hard": "#484844",
+     "kicad_2020": "#c3c2bc",
+     "light": "#484844",
+     "monokai": "#c3c2bc",
+     "outrun_dark": "#c3c2bc",
+     "paper": "#484844",
+     "slate": "#c3c2bc",
+     "solarized_dark": "#c3c2bc",
+     "token": "electrode.neutral"
+    },
+    "reason": null,
+    "split_px": 6.0,
+    "waves": []
+   },
+   "electrode_colors": {
+    "choices": [
+     {
+      "enabled": false,
+      "help": "Each electrode by the kinds of drive it carries: RF, traveling wave, DC ladder; gray: fixed DC only",
+      "id": "kind",
+      "label": "Drive kind",
+      "reason": "the stages together declare fewer than two kinds of drive (RF, traveling wave, DC ladder)",
+      "target": "fill"
+     },
+     {
+      "enabled": true,
+      "help": "Each electrode by its RF group (a traveling wave's phase groups are listed under TW phase)",
+      "id": "rf_group",
+      "label": "RF group",
+      "reason": null,
+      "target": "fill"
+     },
+     {
+      "enabled": false,
+      "help": "Each electrode by its traveling-wave phase group",
+      "id": "tw_phase",
+      "label": "TW phase",
+      "reason": "no stage declares a traveling wave",
+      "target": "fill"
+     },
+     {
+      "enabled": false,
+      "help": "Each electrode by its DC ladder; gray: on no ladder",
+      "id": "dc_ladder",
+      "label": "DC ladder",
+      "reason": "no stage declares a DC ladder",
+      "target": "fill"
+     },
+     {
+      "enabled": true,
+      "help": "Each electrode filled by its DC voltage (its own, or its ladder\u2019s value) on a scale centered on 0 V; RF is not shown",
+      "id": "dc_voltage",
+      "label": "DC voltage",
+      "reason": null,
+      "target": "fill"
+     },
+     {
+      "enabled": true,
+      "help": "Each electrode its own color, in deck order; past the fill set\u2019s last color the rest share the neutral, named in the legend",
+      "id": "each",
+      "label": "Each electrode",
+      "reason": null,
+      "target": "fill"
+     }
+    ],
+    "default": "rf_group",
+    "foot": "Every choice fills each electrode of every stage; its edge stays in the axis ink. DC voltage: one scale over every stage, so the same color is the same voltage across a seam. Each electrode: each stage its own eight, in its own order. Groups and your colors are keyed by stage.",
+    "label": "Colors",
+    "legends": {
+     "dc_voltage": {
+      "hi_v": 5.0,
+      "kept": null,
+      "lo_v": -5.0,
+      "marks": [
+       {
+        "at": 0.5,
+        "names": [
+         "1 lens \u203a entrance",
+         "1 lens \u203a exit",
+         "2 quad \u203a rod_px",
+         "2 quad \u203a rod_mx",
+         "2 quad \u203a rod_py",
+         "2 quad \u203a rod_my"
+        ],
+        "text": "1 lens \u203a entrance, 1 lens \u203a exit, 2 quad \u203a rod_px, 2 quad \u203a rod_mx, 2 quad \u203a rod_py, 2 quad \u203a rod_my: 0 V",
+        "value": 0.0
+       },
+       {
+        "at": 1.0,
+        "names": [
+         "1 lens \u203a centre"
+        ],
+        "text": "1 lens \u203a centre: 5 V",
+        "value": 5.0
+       }
+      ],
+      "rule": "symmetric about 0 V: from minus to plus the largest |V| over the deck's electrodes",
+      "stops": {
+       "blueprint": [
+        "#c5d65a",
+        "#cbda7e",
+        "#d1df9c",
+        "#d8e2b8",
+        "#dfe6d3",
+        "#e6e9ed",
+        "#ebd8e4",
+        "#efc6db",
+        "#f2b5d2",
+        "#f4a3c9",
+        "#f590c0"
+       ],
+       "bugaloo": [
+        "#00f0ff",
+        "#00c4dc",
+        "#0098b4",
+        "#0e6f8c",
+        "#2a4a6a",
+        "#3d3d5c",
+        "#6a2f73",
+        "#94268f",
+        "#c01aac",
+        "#e60dd6",
+        "#ff00ff"
+       ],
+       "dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "github_light_colorblind": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "gruvbox_dark_hard": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "gruvbox_light_hard": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "kicad_2020": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "light": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "monokai": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "outrun_dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "paper": [
+        "#02948c",
+        "#2b847d",
+        "#3a756e",
+        "#426660",
+        "#465752",
+        "#484844",
+        "#644e43",
+        "#805341",
+        "#9b583e",
+        "#b75b39",
+        "#d35d31"
+       ],
+       "slate": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ],
+       "solarized_dark": [
+        "#06a89f",
+        "#4eaea5",
+        "#72b3ab",
+        "#8fb8b0",
+        "#aabdb6",
+        "#c3c2bc",
+        "#cfb5a3",
+        "#d9a889",
+        "#e1996e",
+        "#e98a50",
+        "#ef7926"
+       ]
+      },
+      "text": "7 electrodes in 2 stages, 0 to 5 V \u00b7 one scale, \u22125 to 5 V (its ends at the largest |V| of any stage); each voltage marked above the bar, \u201cstage \u203a electrode\u201d in its tooltip",
+      "ticks": [
+       {
+        "text": "\u22125",
+        "value": -5.0
+       },
+       {
+        "text": "0",
+        "value": 0.0
+       },
+       {
+        "text": "5",
+        "value": 5.0
+       }
+      ],
+      "title": "Electrodes by DC voltage (V), one scale over every stage \u00b7 Teal\u2013orange (ion_gym)",
+      "unit": "V"
+     },
+     "each": {
+      "items": [
+       {
+        "color": {
+         "blueprint": "#f0a050",
+         "bugaloo": "#39ff14",
+         "dark": "#06a89f",
+         "dash_px": null,
+         "github_light_colorblind": "#02948c",
+         "gruvbox_dark_hard": "#06a89f",
+         "gruvbox_light_hard": "#02948c",
+         "kicad_2020": "#06a89f",
+         "light": "#02948c",
+         "monokai": "#06a89f",
+         "outrun_dark": "#06a89f",
+         "paper": "#02948c",
+         "slate": "#06a89f",
+         "slot": 1,
+         "solarized_dark": "#06a89f",
+         "token": "groups.0"
+        },
+        "label": 1,
+        "name": "entrance",
+        "own": false,
+        "pick_key": "entrance",
+        "pick_note": "1 lens \u203a entrance: Teal\u2013orange slot 1, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "1 lens \u203a entrance\u2019s color",
+        "pick_warn": false,
+        "stage": "lens",
+        "text": "entrance"
+       },
+       {
+        "color": {
+         "blueprint": "#9be07a",
+         "bugaloo": "#ff00ff",
+         "dark": "#ef7926",
+         "dash_px": null,
+         "github_light_colorblind": "#d35d31",
+         "gruvbox_dark_hard": "#ef7926",
+         "gruvbox_light_hard": "#d35d31",
+         "kicad_2020": "#ef7926",
+         "light": "#d35d31",
+         "monokai": "#ef7926",
+         "outrun_dark": "#ef7926",
+         "paper": "#d35d31",
+         "slate": "#ef7926",
+         "slot": 2,
+         "solarized_dark": "#ef7926",
+         "token": "groups.1"
+        },
+        "label": 2,
+        "name": "centre",
+        "own": false,
+        "pick_key": "centre",
+        "pick_note": "1 lens \u203a centre: Teal\u2013orange slot 2, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "1 lens \u203a centre\u2019s color",
+        "pick_warn": false,
+        "stage": "lens",
+        "text": "centre"
+       },
+       {
+        "color": {
+         "blueprint": "#f590c0",
+         "bugaloo": "#00f0ff",
+         "dark": "#9eb909",
+         "dash_px": null,
+         "github_light_colorblind": "#ac43a5",
+         "gruvbox_dark_hard": "#9eb909",
+         "gruvbox_light_hard": "#ac43a5",
+         "kicad_2020": "#9eb909",
+         "light": "#ac43a5",
+         "monokai": "#9eb909",
+         "outrun_dark": "#9eb909",
+         "paper": "#ac43a5",
+         "slate": "#9eb909",
+         "slot": 3,
+         "solarized_dark": "#9eb909",
+         "token": "groups.2"
+        },
+        "label": 3,
+        "name": "exit",
+        "own": false,
+        "pick_key": "exit",
+        "pick_note": "1 lens \u203a exit: Teal\u2013orange slot 3, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "1 lens \u203a exit\u2019s color",
+        "pick_warn": false,
+        "stage": "lens",
+        "text": "exit"
+       },
+       {
+        "color": {
+         "blueprint": "#f0a050",
+         "bugaloo": "#39ff14",
+         "dark": "#06a89f",
+         "dash_px": null,
+         "github_light_colorblind": "#02948c",
+         "gruvbox_dark_hard": "#06a89f",
+         "gruvbox_light_hard": "#02948c",
+         "kicad_2020": "#06a89f",
+         "light": "#02948c",
+         "monokai": "#06a89f",
+         "outrun_dark": "#06a89f",
+         "paper": "#02948c",
+         "slate": "#06a89f",
+         "slot": 1,
+         "solarized_dark": "#06a89f",
+         "token": "groups.0"
+        },
+        "label": 4,
+        "name": "rod_px",
+        "own": false,
+        "pick_key": "rod_px",
+        "pick_note": "2 quad \u203a rod_px: Teal\u2013orange slot 1, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a rod_px\u2019s color",
+        "pick_warn": false,
+        "stage": "quad",
+        "text": "rod_px"
+       },
+       {
+        "color": {
+         "blueprint": "#9be07a",
+         "bugaloo": "#ff00ff",
+         "dark": "#ef7926",
+         "dash_px": null,
+         "github_light_colorblind": "#d35d31",
+         "gruvbox_dark_hard": "#ef7926",
+         "gruvbox_light_hard": "#d35d31",
+         "kicad_2020": "#ef7926",
+         "light": "#d35d31",
+         "monokai": "#ef7926",
+         "outrun_dark": "#ef7926",
+         "paper": "#d35d31",
+         "slate": "#ef7926",
+         "slot": 2,
+         "solarized_dark": "#ef7926",
+         "token": "groups.1"
+        },
+        "label": 5,
+        "name": "rod_mx",
+        "own": false,
+        "pick_key": "rod_mx",
+        "pick_note": "2 quad \u203a rod_mx: Teal\u2013orange slot 2, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a rod_mx\u2019s color",
+        "pick_warn": false,
+        "stage": "quad",
+        "text": "rod_mx"
+       },
+       {
+        "color": {
+         "blueprint": "#f590c0",
+         "bugaloo": "#00f0ff",
+         "dark": "#9eb909",
+         "dash_px": null,
+         "github_light_colorblind": "#ac43a5",
+         "gruvbox_dark_hard": "#9eb909",
+         "gruvbox_light_hard": "#ac43a5",
+         "kicad_2020": "#9eb909",
+         "light": "#ac43a5",
+         "monokai": "#9eb909",
+         "outrun_dark": "#9eb909",
+         "paper": "#ac43a5",
+         "slate": "#9eb909",
+         "slot": 3,
+         "solarized_dark": "#9eb909",
+         "token": "groups.2"
+        },
+        "label": 6,
+        "name": "rod_py",
+        "own": false,
+        "pick_key": "rod_py",
+        "pick_note": "2 quad \u203a rod_py: Teal\u2013orange slot 3, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a rod_py\u2019s color",
+        "pick_warn": false,
+        "stage": "quad",
+        "text": "rod_py"
+       },
+       {
+        "color": {
+         "blueprint": "#e8cf6a",
+         "bugaloo": "#ffe600",
+         "dark": "#cd86fe",
+         "dash_px": null,
+         "github_light_colorblind": "#8c8c06",
+         "gruvbox_dark_hard": "#cd86fe",
+         "gruvbox_light_hard": "#8c8c06",
+         "kicad_2020": "#cd86fe",
+         "light": "#8c8c06",
+         "monokai": "#cd86fe",
+         "outrun_dark": "#cd86fe",
+         "paper": "#8c8c06",
+         "slate": "#cd86fe",
+         "slot": 4,
+         "solarized_dark": "#cd86fe",
+         "token": "groups.3"
+        },
+        "label": 7,
+        "name": "rod_my",
+        "own": false,
+        "pick_key": "rod_my",
+        "pick_note": "2 quad \u203a rod_my: Teal\u2013orange slot 4, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+        "pick_title": "2 quad \u203a rod_my\u2019s color",
+        "pick_warn": false,
+        "stage": "quad",
+        "text": "rod_my"
+       }
+      ],
+      "rest": null,
+      "stages": [
+       {
+        "items": [
+         {
+          "color": {
+           "blueprint": "#f0a050",
+           "bugaloo": "#39ff14",
+           "dark": "#06a89f",
+           "dash_px": null,
+           "github_light_colorblind": "#02948c",
+           "gruvbox_dark_hard": "#06a89f",
+           "gruvbox_light_hard": "#02948c",
+           "kicad_2020": "#06a89f",
+           "light": "#02948c",
+           "monokai": "#06a89f",
+           "outrun_dark": "#06a89f",
+           "paper": "#02948c",
+           "slate": "#06a89f",
+           "slot": 1,
+           "solarized_dark": "#06a89f",
+           "token": "groups.0"
+          },
+          "label": 1,
+          "name": "entrance",
+          "own": false,
+          "pick_key": "entrance",
+          "pick_note": "1 lens \u203a entrance: Teal\u2013orange slot 1, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "1 lens \u203a entrance\u2019s color",
+          "pick_warn": false,
+          "stage": "lens",
+          "text": "entrance"
+         },
+         {
+          "color": {
+           "blueprint": "#9be07a",
+           "bugaloo": "#ff00ff",
+           "dark": "#ef7926",
+           "dash_px": null,
+           "github_light_colorblind": "#d35d31",
+           "gruvbox_dark_hard": "#ef7926",
+           "gruvbox_light_hard": "#d35d31",
+           "kicad_2020": "#ef7926",
+           "light": "#d35d31",
+           "monokai": "#ef7926",
+           "outrun_dark": "#ef7926",
+           "paper": "#d35d31",
+           "slate": "#ef7926",
+           "slot": 2,
+           "solarized_dark": "#ef7926",
+           "token": "groups.1"
+          },
+          "label": 2,
+          "name": "centre",
+          "own": false,
+          "pick_key": "centre",
+          "pick_note": "1 lens \u203a centre: Teal\u2013orange slot 2, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "1 lens \u203a centre\u2019s color",
+          "pick_warn": false,
+          "stage": "lens",
+          "text": "centre"
+         },
+         {
+          "color": {
+           "blueprint": "#f590c0",
+           "bugaloo": "#00f0ff",
+           "dark": "#9eb909",
+           "dash_px": null,
+           "github_light_colorblind": "#ac43a5",
+           "gruvbox_dark_hard": "#9eb909",
+           "gruvbox_light_hard": "#ac43a5",
+           "kicad_2020": "#9eb909",
+           "light": "#ac43a5",
+           "monokai": "#9eb909",
+           "outrun_dark": "#9eb909",
+           "paper": "#ac43a5",
+           "slate": "#9eb909",
+           "slot": 3,
+           "solarized_dark": "#9eb909",
+           "token": "groups.2"
+          },
+          "label": 3,
+          "name": "exit",
+          "own": false,
+          "pick_key": "exit",
+          "pick_note": "1 lens \u203a exit: Teal\u2013orange slot 3, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "1 lens \u203a exit\u2019s color",
+          "pick_warn": false,
+          "stage": "lens",
+          "text": "exit"
+         }
+        ],
+        "label": "1 lens",
+        "rest": null,
+        "stage": "lens"
+       },
+       {
+        "items": [
+         {
+          "color": {
+           "blueprint": "#f0a050",
+           "bugaloo": "#39ff14",
+           "dark": "#06a89f",
+           "dash_px": null,
+           "github_light_colorblind": "#02948c",
+           "gruvbox_dark_hard": "#06a89f",
+           "gruvbox_light_hard": "#02948c",
+           "kicad_2020": "#06a89f",
+           "light": "#02948c",
+           "monokai": "#06a89f",
+           "outrun_dark": "#06a89f",
+           "paper": "#02948c",
+           "slate": "#06a89f",
+           "slot": 1,
+           "solarized_dark": "#06a89f",
+           "token": "groups.0"
+          },
+          "label": 4,
+          "name": "rod_px",
+          "own": false,
+          "pick_key": "rod_px",
+          "pick_note": "2 quad \u203a rod_px: Teal\u2013orange slot 1, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "2 quad \u203a rod_px\u2019s color",
+          "pick_warn": false,
+          "stage": "quad",
+          "text": "rod_px"
+         },
+         {
+          "color": {
+           "blueprint": "#9be07a",
+           "bugaloo": "#ff00ff",
+           "dark": "#ef7926",
+           "dash_px": null,
+           "github_light_colorblind": "#d35d31",
+           "gruvbox_dark_hard": "#ef7926",
+           "gruvbox_light_hard": "#d35d31",
+           "kicad_2020": "#ef7926",
+           "light": "#d35d31",
+           "monokai": "#ef7926",
+           "outrun_dark": "#ef7926",
+           "paper": "#d35d31",
+           "slate": "#ef7926",
+           "slot": 2,
+           "solarized_dark": "#ef7926",
+           "token": "groups.1"
+          },
+          "label": 5,
+          "name": "rod_mx",
+          "own": false,
+          "pick_key": "rod_mx",
+          "pick_note": "2 quad \u203a rod_mx: Teal\u2013orange slot 2, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "2 quad \u203a rod_mx\u2019s color",
+          "pick_warn": false,
+          "stage": "quad",
+          "text": "rod_mx"
+         },
+         {
+          "color": {
+           "blueprint": "#f590c0",
+           "bugaloo": "#00f0ff",
+           "dark": "#9eb909",
+           "dash_px": null,
+           "github_light_colorblind": "#ac43a5",
+           "gruvbox_dark_hard": "#9eb909",
+           "gruvbox_light_hard": "#ac43a5",
+           "kicad_2020": "#9eb909",
+           "light": "#ac43a5",
+           "monokai": "#9eb909",
+           "outrun_dark": "#9eb909",
+           "paper": "#ac43a5",
+           "slate": "#9eb909",
+           "slot": 3,
+           "solarized_dark": "#9eb909",
+           "token": "groups.2"
+          },
+          "label": 6,
+          "name": "rod_py",
+          "own": false,
+          "pick_key": "rod_py",
+          "pick_note": "2 quad \u203a rod_py: Teal\u2013orange slot 3, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "2 quad \u203a rod_py\u2019s color",
+          "pick_warn": false,
+          "stage": "quad",
+          "text": "rod_py"
+         },
+         {
+          "color": {
+           "blueprint": "#e8cf6a",
+           "bugaloo": "#ffe600",
+           "dark": "#cd86fe",
+           "dash_px": null,
+           "github_light_colorblind": "#8c8c06",
+           "gruvbox_dark_hard": "#cd86fe",
+           "gruvbox_light_hard": "#8c8c06",
+           "kicad_2020": "#cd86fe",
+           "light": "#8c8c06",
+           "monokai": "#cd86fe",
+           "outrun_dark": "#cd86fe",
+           "paper": "#8c8c06",
+           "slate": "#cd86fe",
+           "slot": 4,
+           "solarized_dark": "#cd86fe",
+           "token": "groups.3"
+          },
+          "label": 7,
+          "name": "rod_my",
+          "own": false,
+          "pick_key": "rod_my",
+          "pick_note": "2 quad \u203a rod_my: Teal\u2013orange slot 4, its place in its stage's order. Pick a swatch, the neutral, or a custom color (drawn as given in every theme).",
+          "pick_title": "2 quad \u203a rod_my\u2019s color",
+          "pick_warn": false,
+          "stage": "quad",
+          "text": "rod_my"
+         }
+        ],
+        "label": "2 quad",
+        "rest": null,
+        "stage": "quad"
+       }
+      ],
+      "title": "Electrodes by electrode, each stage its own \u00b7 Teal\u2013orange (ion_gym)"
+     }
+    },
+    "pick": {
+     "family": "Teal\u2013orange",
+     "neutral": {
+      "blueprint": "#e6e9ed",
+      "bugaloo": "#4b4bff",
+      "dark": "#c3c2bc",
+      "github_light_colorblind": "#484844",
+      "gruvbox_dark_hard": "#c3c2bc",
+      "gruvbox_light_hard": "#484844",
+      "kicad_2020": "#c3c2bc",
+      "light": "#484844",
+      "monokai": "#c3c2bc",
+      "outrun_dark": "#c3c2bc",
+      "paper": "#484844",
+      "slate": "#c3c2bc",
+      "solarized_dark": "#c3c2bc",
+      "token": "electrode.neutral"
+     },
+     "palette": [
+      {
+       "blueprint": "#f0a050",
+       "bugaloo": "#39ff14",
+       "dark": "#06a89f",
+       "github_light_colorblind": "#02948c",
+       "gruvbox_dark_hard": "#06a89f",
+       "gruvbox_light_hard": "#02948c",
+       "kicad_2020": "#06a89f",
+       "light": "#02948c",
+       "monokai": "#06a89f",
+       "outrun_dark": "#06a89f",
+       "paper": "#02948c",
+       "slate": "#06a89f",
+       "slot": 1,
+       "solarized_dark": "#06a89f",
+       "token": "groups.0"
+      },
+      {
+       "blueprint": "#9be07a",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "slot": 2,
+       "solarized_dark": "#ef7926",
+       "token": "groups.1"
+      },
+      {
+       "blueprint": "#f590c0",
+       "bugaloo": "#00f0ff",
+       "dark": "#9eb909",
+       "github_light_colorblind": "#ac43a5",
+       "gruvbox_dark_hard": "#9eb909",
+       "gruvbox_light_hard": "#ac43a5",
+       "kicad_2020": "#9eb909",
+       "light": "#ac43a5",
+       "monokai": "#9eb909",
+       "outrun_dark": "#9eb909",
+       "paper": "#ac43a5",
+       "slate": "#9eb909",
+       "slot": 3,
+       "solarized_dark": "#9eb909",
+       "token": "groups.2"
+      },
+      {
+       "blueprint": "#e8cf6a",
+       "bugaloo": "#ffe600",
+       "dark": "#cd86fe",
+       "github_light_colorblind": "#8c8c06",
+       "gruvbox_dark_hard": "#cd86fe",
+       "gruvbox_light_hard": "#8c8c06",
+       "kicad_2020": "#cd86fe",
+       "light": "#8c8c06",
+       "monokai": "#cd86fe",
+       "outrun_dark": "#cd86fe",
+       "paper": "#8c8c06",
+       "slate": "#cd86fe",
+       "slot": 4,
+       "solarized_dark": "#cd86fe",
+       "token": "groups.3"
+      },
+      {
+       "blueprint": "#c9a6ff",
+       "bugaloo": "#ff6a00",
+       "dark": "#0bca86",
+       "github_light_colorblind": "#ba73ea",
+       "gruvbox_dark_hard": "#0bca86",
+       "gruvbox_light_hard": "#ba73ea",
+       "kicad_2020": "#0bca86",
+       "light": "#ba73ea",
+       "monokai": "#0bca86",
+       "outrun_dark": "#0bca86",
+       "paper": "#ba73ea",
+       "slate": "#0bca86",
+       "slot": 5,
+       "solarized_dark": "#0bca86",
+       "token": "groups.4"
+      },
+      {
+       "blueprint": "#ff7a6b",
+       "bugaloo": "#7df9ff",
+       "dark": "#fb75bb",
+       "github_light_colorblind": "#a06604",
+       "gruvbox_dark_hard": "#fb75bb",
+       "gruvbox_light_hard": "#a06604",
+       "kicad_2020": "#fb75bb",
+       "light": "#a06604",
+       "monokai": "#fb75bb",
+       "outrun_dark": "#fb75bb",
+       "paper": "#a06604",
+       "slate": "#fb75bb",
+       "slot": 6,
+       "solarized_dark": "#fb75bb",
+       "token": "groups.5"
+      },
+      {
+       "blueprint": "#b5d96a",
+       "bugaloo": "#ff2079",
+       "dark": "#b45bc8",
+       "github_light_colorblind": "#03a14a",
+       "gruvbox_dark_hard": "#b45bc8",
+       "gruvbox_light_hard": "#03a14a",
+       "kicad_2020": "#b45bc8",
+       "light": "#03a14a",
+       "monokai": "#b45bc8",
+       "outrun_dark": "#b45bc8",
+       "paper": "#03a14a",
+       "slate": "#b45bc8",
+       "slot": 7,
+       "solarized_dark": "#b45bc8",
+       "token": "groups.6"
+      },
+      {
+       "blueprint": "#e0a6e8",
+       "bugaloo": "#b026ff",
+       "dark": "#7c9205",
+       "github_light_colorblind": "#d74c82",
+       "gruvbox_dark_hard": "#7c9205",
+       "gruvbox_light_hard": "#d74c82",
+       "kicad_2020": "#7c9205",
+       "light": "#d74c82",
+       "monokai": "#7c9205",
+       "outrun_dark": "#7c9205",
+       "paper": "#d74c82",
+       "slate": "#7c9205",
+       "slot": 8,
+       "solarized_dark": "#7c9205",
+       "token": "groups.7"
+      }
+     ],
+     "scopes": {
+      "each": "Each electrode \u00b7 this workspace",
+      "rf_group": "RF group \u00b7 a group \u00b7 this workspace"
+     },
+     "words": {
+      "choose": "Choose\u2026",
+      "close": "Esc closes",
+      "custom": "Custom",
+      "hint": "Click to choose this entry\u2019s color",
+      "neutral": "Neutral",
+      "palette": "Palette",
+      "reset": "Reset to the palette"
+     }
+    },
+    "picks": {
+     "counts": {},
+     "dropped": [],
+     "reset": {},
+     "statements": []
+    },
+    "scheme": {
+     "dc": {
+      "default": true,
+      "id": "teal",
+      "label": "Teal\u2013orange",
+      "library": "ion_gym",
+      "name": "Teal\u2013orange (ion_gym)"
+     },
+     "fills": {
+      "count": 8,
+      "default": true,
+      "id": "teal",
+      "label": "Teal\u2013orange",
+      "library": "ion_gym",
+      "name": "Teal\u2013orange (ion_gym)"
+     },
+     "foot": {
+      "link": "Preferences",
+      "text": "Scheme: DC voltage scale Teal\u2013orange (ion_gym) \u00b7 Electrode fills Teal\u2013orange (ion_gym)",
+      "title": "Opens Preferences \u203a Appearance \u203a Electrode colors"
+     }
+    },
+    "scope": "every view in this workspace \u00b7 not saved in the deck",
+    "title": "What the electrodes\u2019 fills show: a drive dimension, their DC voltage, or each electrode"
+   },
+   "electrodes": [
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f0a050",
+       "bugaloo": "#39ff14",
+       "dark": "#06a89f",
+       "dash_px": null,
+       "github_light_colorblind": "#02948c",
+       "gruvbox_dark_hard": "#06a89f",
+       "gruvbox_light_hard": "#02948c",
+       "kicad_2020": "#06a89f",
+       "light": "#02948c",
+       "monokai": "#06a89f",
+       "outrun_dark": "#06a89f",
+       "paper": "#02948c",
+       "slate": "#06a89f",
+       "slot": 1,
+       "solarized_dark": "#06a89f",
+       "token": "groups.0"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": []
+     },
+     "full_name": "1 lens \u203a entrance",
+     "groups": [],
+     "hover_text": [
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "lens \u203a entrance",
+     "label": 1,
+     "local_label": 1,
+     "name": "entrance",
+     "note": null,
+     "stage": "lens"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#f590c0",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "solarized_dark": "#ef7926",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#9be07a",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "dash_px": null,
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "slot": 2,
+       "solarized_dark": "#ef7926",
+       "token": "groups.1"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 5.0,
+     "drives": {
+      "rf_group": []
+     },
+     "full_name": "1 lens \u203a centre",
+     "groups": [],
+     "hover_text": [
+      "DC 5 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "lens \u203a centre",
+     "label": 2,
+     "local_label": 2,
+     "name": "centre",
+     "note": null,
+     "stage": "lens"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f590c0",
+       "bugaloo": "#00f0ff",
+       "dark": "#9eb909",
+       "dash_px": null,
+       "github_light_colorblind": "#ac43a5",
+       "gruvbox_dark_hard": "#9eb909",
+       "gruvbox_light_hard": "#ac43a5",
+       "kicad_2020": "#9eb909",
+       "light": "#ac43a5",
+       "monokai": "#9eb909",
+       "outrun_dark": "#9eb909",
+       "paper": "#ac43a5",
+       "slate": "#9eb909",
+       "slot": 3,
+       "solarized_dark": "#9eb909",
+       "token": "groups.2"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": []
+     },
+     "full_name": "1 lens \u203a exit",
+     "groups": [],
+     "hover_text": [
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "lens \u203a exit",
+     "label": 3,
+     "local_label": 3,
+     "name": "exit",
+     "note": null,
+     "stage": "lens"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f0a050",
+       "bugaloo": "#39ff14",
+       "dark": "#06a89f",
+       "dash_px": null,
+       "github_light_colorblind": "#02948c",
+       "gruvbox_dark_hard": "#06a89f",
+       "gruvbox_light_hard": "#02948c",
+       "kicad_2020": "#06a89f",
+       "light": "#02948c",
+       "monokai": "#06a89f",
+       "outrun_dark": "#06a89f",
+       "paper": "#02948c",
+       "slate": "#06a89f",
+       "slot": 1,
+       "solarized_dark": "#06a89f",
+       "token": "groups.0"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": [
+       "quad \u203a RFA"
+      ]
+     },
+     "full_name": "2 quad \u203a rod_px",
+     "groups": [
+      "RFA"
+     ],
+     "hover_text": [
+      "RFA: sin 100 V, 0\u00b0, 2 MHz",
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "quad \u203a rod_px",
+     "label": 4,
+     "local_label": 1,
+     "name": "rod_px",
+     "note": null,
+     "stage": "quad"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#9be07a",
+       "bugaloo": "#ff00ff",
+       "dark": "#ef7926",
+       "dash_px": null,
+       "github_light_colorblind": "#d35d31",
+       "gruvbox_dark_hard": "#ef7926",
+       "gruvbox_light_hard": "#d35d31",
+       "kicad_2020": "#ef7926",
+       "light": "#d35d31",
+       "monokai": "#ef7926",
+       "outrun_dark": "#ef7926",
+       "paper": "#d35d31",
+       "slate": "#ef7926",
+       "slot": 2,
+       "solarized_dark": "#ef7926",
+       "token": "groups.1"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": [
+       "quad \u203a RFA"
+      ]
+     },
+     "full_name": "2 quad \u203a rod_mx",
+     "groups": [
+      "RFA"
+     ],
+     "hover_text": [
+      "RFA: sin 100 V, 0\u00b0, 2 MHz",
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "quad \u203a rod_mx",
+     "label": 5,
+     "local_label": 2,
+     "name": "rod_mx",
+     "note": null,
+     "stage": "quad"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#f590c0",
+       "bugaloo": "#00f0ff",
+       "dark": "#9eb909",
+       "dash_px": null,
+       "github_light_colorblind": "#ac43a5",
+       "gruvbox_dark_hard": "#9eb909",
+       "gruvbox_light_hard": "#ac43a5",
+       "kicad_2020": "#9eb909",
+       "light": "#ac43a5",
+       "monokai": "#9eb909",
+       "outrun_dark": "#9eb909",
+       "paper": "#ac43a5",
+       "slate": "#9eb909",
+       "slot": 3,
+       "solarized_dark": "#9eb909",
+       "token": "groups.2"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": [
+       "quad \u203a RFB"
+      ]
+     },
+     "full_name": "2 quad \u203a rod_py",
+     "groups": [
+      "RFB"
+     ],
+     "hover_text": [
+      "RFB: sin 100 V, 180\u00b0, 2 MHz",
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "quad \u203a rod_py",
+     "label": 6,
+     "local_label": 3,
+     "name": "rod_py",
+     "note": null,
+     "stage": "quad"
+    },
+    {
+     "colors": {
+      "dc_voltage": {
+       "blueprint": "#e6e9ed",
+       "bugaloo": "#3d3d5c",
+       "dark": "#c3c2bc",
+       "github_light_colorblind": "#484844",
+       "gruvbox_dark_hard": "#c3c2bc",
+       "gruvbox_light_hard": "#484844",
+       "kicad_2020": "#c3c2bc",
+       "light": "#484844",
+       "monokai": "#c3c2bc",
+       "outrun_dark": "#c3c2bc",
+       "paper": "#484844",
+       "slate": "#c3c2bc",
+       "solarized_dark": "#c3c2bc",
+       "token": "scales.dc_voltage_versions"
+      },
+      "each": {
+       "blueprint": "#e8cf6a",
+       "bugaloo": "#ffe600",
+       "dark": "#cd86fe",
+       "dash_px": null,
+       "github_light_colorblind": "#8c8c06",
+       "gruvbox_dark_hard": "#cd86fe",
+       "gruvbox_light_hard": "#8c8c06",
+       "kicad_2020": "#cd86fe",
+       "light": "#8c8c06",
+       "monokai": "#cd86fe",
+       "outrun_dark": "#cd86fe",
+       "paper": "#8c8c06",
+       "slate": "#cd86fe",
+       "slot": 4,
+       "solarized_dark": "#cd86fe",
+       "token": "groups.3"
+      }
+     },
+     "dc_group": null,
+     "dc_v": 0.0,
+     "drives": {
+      "rf_group": [
+       "quad \u203a RFB"
+      ]
+     },
+     "full_name": "2 quad \u203a rod_my",
+     "groups": [
+      "RFB"
+     ],
+     "hover_text": [
+      "RFB: sin 100 V, 180\u00b0, 2 MHz",
+      "DC 0 V"
+     ],
+     "in_labels": true,
+     "is_grid": false,
+     "key": "quad \u203a rod_my",
+     "label": 7,
+     "local_label": 4,
+     "name": "rod_my",
+     "note": null,
+     "stage": "quad"
+    }
+   ],
+   "field_dims": 3,
+   "field_key": "d7c29e85ede9e614",
+   "field_layer": null,
+   "geometry_id": "6d746d65a6e30ca1",
+   "marks": {
+    "bounds": [],
+    "seams": [
+     {
+      "at_mm": 18.0,
+      "axis": "z",
+      "from_stage": "lens",
+      "index": 1,
+      "label": "seam 1 \u2192 2",
+      "outline_mm": [
+       [
+        -5.25,
+        -5.25,
+        18.0
+       ],
+       [
+        5.250000000000001,
+        -5.25,
+        18.0
+       ],
+       [
+        5.250000000000001,
+        5.25,
+        18.0
+       ],
+       [
+        -5.25,
+        5.25,
+        18.0
+       ]
+      ],
+      "sign": 1,
+      "text": "seam 1 \u2192 2 \u00b7 z = 18 mm",
+      "to_stage": "quad"
+     }
+    ],
+    "stations": [
+     {
+      "axis": "z",
+      "kind": "detect",
+      "name": "quad \u203a DETECTOR",
+      "on_hit": "pass",
+      "pos_mm": 23.5,
+      "window": {}
+     }
+    ]
+   },
+   "mesh3d": null,
+   "notes": [],
+   "path_radial": null,
+   "path_scales": {
+    "magnitude": {
+     "blueprint": [
+      "#a51f99",
+      "#b7318a",
+      "#c8437b",
+      "#d7566c",
+      "#e4695e",
+      "#ef7e50",
+      "#f79342",
+      "#fca934",
+      "#fdc328",
+      "#f9dd25",
+      "#f0f921"
+     ],
+     "bugaloo": [
+      "#33005c",
+      "#52008f",
+      "#7400c2",
+      "#9a00e6",
+      "#c010f0",
+      "#e830e0",
+      "#ff50b8",
+      "#ff7a80",
+      "#ffa040",
+      "#ffd000",
+      "#fffaa0"
+     ],
+     "choice": "plasma",
+     "dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "github_light_colorblind": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "gruvbox_dark_hard": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "gruvbox_light_hard": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "kicad_2020": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "light": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "monokai": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "outrun_dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ],
+     "paper": [
+      "#0d0887",
+      "#41049d",
+      "#6a00a8",
+      "#8f0da4",
+      "#b12a90",
+      "#cc4778",
+      "#e16462",
+      "#f2844b",
+      "#fca636",
+      "#fcce25",
+      "#f0f921"
+     ],
+     "slate": [
+      "#9a169f",
+      "#b02991",
+      "#c23c81",
+      "#d24f71",
+      "#e16462",
+      "#ed7953",
+      "#f68f44",
+      "#fca636",
+      "#fec029",
+      "#f9dc24",
+      "#f0f921"
+     ],
+     "solarized_dark": [
+      "#7e03a8",
+      "#99159f",
+      "#b12a90",
+      "#c5407e",
+      "#d6556d",
+      "#e66c5c",
+      "#f2844b",
+      "#fa9e3b",
+      "#feba2c",
+      "#fad824",
+      "#f0f921"
+     ]
+    },
+    "signed": {
+     "blueprint": [
+      "#9fd8ff",
+      "#95c6e9",
+      "#8bb3d4",
+      "#82a2bf",
+      "#7890aa",
+      "#6e7f96",
+      "#8d848e",
+      "#ab8784",
+      "#c78979",
+      "#e38a6c",
+      "#ff8a5c"
+     ],
+     "bugaloo": [
+      "#00f0ff",
+      "#00c4dc",
+      "#0098b4",
+      "#0e6f8c",
+      "#2a4a6a",
+      "#3d3d5c",
+      "#6a2f73",
+      "#94268f",
+      "#c01aac",
+      "#e60dd6",
+      "#ff00ff"
+     ],
+     "choice": "blue_red",
+     "dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "github_light_colorblind": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "gruvbox_dark_hard": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "gruvbox_light_hard": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "kicad_2020": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "light": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "monokai": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "outrun_dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ],
+     "paper": [
+      "#3b4cc0",
+      "#5977e3",
+      "#7b9ff9",
+      "#9ebeff",
+      "#c0d4f5",
+      "#dddcdc",
+      "#f2cbb7",
+      "#f7ac8e",
+      "#ee8468",
+      "#d65244",
+      "#b40426"
+     ],
+     "slate": [
+      "#88a7fd",
+      "#809be1",
+      "#788fc5",
+      "#7182a9",
+      "#69768e",
+      "#626a74",
+      "#827175",
+      "#a07676",
+      "#be7b76",
+      "#dd7f75",
+      "#fb8274"
+     ],
+     "solarized_dark": [
+      "#88a7fd",
+      "#7b94d8",
+      "#7082b3",
+      "#647090",
+      "#585f6e",
+      "#4d4d4d",
+      "#6f5955",
+      "#91645d",
+      "#b46e65",
+      "#d7786d",
+      "#fb8274"
+     ]
+    }
+   },
+   "pitch_mm": 0.5,
+   "pooled": null,
+   "route": "assembly",
+   "sections": {},
+   "solve_pitch_mm": 0.5,
+   "source": "preview",
+   "stage_declared": [
+    {
+     "caps": null,
+     "cut": {
+      "at_mm": -0.5,
+      "axis": "z",
+      "keep": "above",
+      "node": 9
+     },
+     "cutaway": null,
+     "edge_label": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "edges": {
+      "$array": "a255",
+      "dtype": "f4",
+      "shape": [
+       508,
+       2,
+       3
+      ],
+      "unit": "mm"
+     },
+     "feature_edges": {
+      "bare": [],
+      "bodies": [
+       {
+        "label": 1,
+        "n_cap_edges": 0,
+        "n_edges": 168
+       },
+       {
+        "label": 2,
+        "n_cap_edges": 0,
+        "n_edges": 172
+       },
+       {
+        "label": 3,
+        "n_cap_edges": 0,
+        "n_edges": 168
+       }
+      ],
+      "n_edges": 508,
+      "note": "outline only: each body's feature edges (where a face stops continuing in its plane), no fill"
+     },
+     "index": {
+      "$array": "a253",
+      "dtype": "i4",
+      "shape": [
+       980,
+       3
+      ],
+      "unit": null
+     },
+     "note": "the declared section revolved about the axis",
+     "positions": {
+      "$array": "a252",
+      "dtype": "f4",
+      "shape": [
+       496,
+       3
+      ],
+      "unit": "mm"
+     },
+     "reported": [],
+     "stamp": "SCHEMATIC",
+     "tri_label": {
+      "$array": "a254",
+      "dtype": "i2",
+      "shape": [
+       980
+      ],
+      "unit": null
+     }
+    },
+    {
+     "caps": null,
+     "cut": {
+      "at_mm": 0.5,
+      "axis": "x",
+      "keep": "below",
+      "node": 11
+     },
+     "cutaway": null,
+     "edge_label": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "edges": {
+      "$array": "a259",
+      "dtype": "f4",
+      "shape": [
+       304,
+       2,
+       3
+      ],
+      "unit": "mm"
+     },
+     "feature_edges": {
+      "bare": [],
+      "bodies": [
+       {
+        "label": 2,
+        "n_cap_edges": 0,
+        "n_edges": 128
+       },
+       {
+        "label": 3,
+        "n_cap_edges": 0,
+        "n_edges": 88
+       },
+       {
+        "label": 4,
+        "n_cap_edges": 0,
+        "n_edges": 88
+       }
+      ],
+      "n_edges": 304,
+      "note": "outline only: each body's feature edges (where a face stops continuing in its plane), no fill"
+     },
+     "index": {
+      "$array": "a257",
+      "dtype": "i4",
+      "shape": [
+       588,
+       3
+      ],
+      "unit": null
+     },
+     "note": "the declared solids and meshes",
+     "positions": {
+      "$array": "a256",
+      "dtype": "f4",
+      "shape": [
+       300,
+       3
+      ],
+      "unit": "mm"
+     },
+     "reported": [],
+     "stamp": "SCHEMATIC",
+     "tri_label": {
+      "$array": "a258",
+      "dtype": "i2",
+      "shape": [
+       588
+      ],
+      "unit": null
+     }
+    }
+   ],
+   "stage_declared_sections": {
+    "zx": [
+     {
+      "extent_mm": [
+       -0.25,
+       20.25,
+       -5.25,
+       5.25
+      ],
+      "ghost_run_label": [],
+      "ghost_run_offsets": [
+       0
+      ],
+      "ghost_runs": [],
+      "index": [
+       [
+        0,
+        1,
+        3
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        7
+       ],
+       [
+        5,
+        6,
+        7
+       ],
+       [
+        8,
+        9,
+        11
+       ],
+       [
+        9,
+        10,
+        11
+       ],
+       [
+        12,
+        13,
+        15
+       ],
+       [
+        13,
+        14,
+        15
+       ],
+       [
+        16,
+        17,
+        19
+       ],
+       [
+        17,
+        18,
+        19
+       ],
+       [
+        20,
+        21,
+        23
+       ],
+       [
+        21,
+        22,
+        23
+       ]
+      ],
+      "kind": "mesh",
+      "note": "the declared shapes mirrored about the axis \u00b7 paths at their signed x, across the section plane",
+      "positions": [
+       [
+        8.0,
+        4.0
+       ],
+       [
+        4.0,
+        4.0
+       ],
+       [
+        4.0,
+        3.0
+       ],
+       [
+        8.0,
+        3.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -4.0
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        8.5,
+        3.5
+       ],
+       [
+        8.5,
+        2.5
+       ],
+       [
+        11.5,
+        2.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -3.5
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        12.0,
+        4.0
+       ],
+       [
+        12.0,
+        3.0
+       ],
+       [
+        16.0,
+        3.0
+       ],
+       [
+        16.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -4.0
+       ]
+      ],
+      "reported": [],
+      "run_label": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10,
+       15,
+       20,
+       25,
+       30
+      ],
+      "runs": [
+       [
+        8.0,
+        4.0
+       ],
+       [
+        4.0,
+        4.0
+       ],
+       [
+        4.0,
+        3.0
+       ],
+       [
+        8.0,
+        3.0
+       ],
+       [
+        8.0,
+        4.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        8.5,
+        3.5
+       ],
+       [
+        8.5,
+        2.5
+       ],
+       [
+        11.5,
+        2.5
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        12.0,
+        4.0
+       ],
+       [
+        12.0,
+        3.0
+       ],
+       [
+        16.0,
+        3.0
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        16.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -3.0
+       ]
+      ],
+      "stamp": "SCHEMATIC",
+      "tri_label": [
+       1,
+       1,
+       1,
+       1,
+       2,
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       3
+      ]
+     },
+     {
+      "extent_mm": [
+       17.75,
+       24.25,
+       -5.25,
+       5.25
+      ],
+      "ghost_run_label": [],
+      "ghost_run_offsets": [
+       0
+      ],
+      "ghost_runs": [],
+      "index": [
+       [
+        0,
+        1,
+        3
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        7
+       ],
+       [
+        5,
+        6,
+        7
+       ]
+      ],
+      "kind": "mesh",
+      "note": "the declared shapes cut at y = 0 mm (node 10) \u00b7 paths projected",
+      "positions": [
+       [
+        24.0,
+        4.25
+       ],
+       [
+        18.0,
+        4.25
+       ],
+       [
+        18.0,
+        1.75
+       ],
+       [
+        24.0,
+        1.75
+       ],
+       [
+        24.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -4.25
+       ]
+      ],
+      "reported": [],
+      "run_label": [
+       1,
+       2
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10
+      ],
+      "runs": [
+       [
+        24.0,
+        4.25
+       ],
+       [
+        18.0,
+        4.25
+       ],
+       [
+        18.0,
+        1.75
+       ],
+       [
+        24.0,
+        1.75
+       ],
+       [
+        24.0,
+        4.25
+       ],
+       [
+        24.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -1.75
+       ]
+      ],
+      "stamp": "SCHEMATIC",
+      "tri_label": [
+       1,
+       1,
+       2,
+       2
+      ]
+     }
+    ],
+    "zy": [
+     {
+      "extent_mm": [
+       -0.25,
+       20.25,
+       -5.25,
+       5.25
+      ],
+      "ghost_run_label": [],
+      "ghost_run_offsets": [
+       0
+      ],
+      "ghost_runs": [],
+      "index": [
+       [
+        0,
+        1,
+        3
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        7
+       ],
+       [
+        5,
+        6,
+        7
+       ],
+       [
+        8,
+        9,
+        11
+       ],
+       [
+        9,
+        10,
+        11
+       ],
+       [
+        12,
+        13,
+        15
+       ],
+       [
+        13,
+        14,
+        15
+       ],
+       [
+        16,
+        17,
+        19
+       ],
+       [
+        17,
+        18,
+        19
+       ],
+       [
+        20,
+        21,
+        23
+       ],
+       [
+        21,
+        22,
+        23
+       ]
+      ],
+      "kind": "mesh",
+      "note": "the declared shapes mirrored about the axis \u00b7 paths at their signed x, across the section plane",
+      "positions": [
+       [
+        8.0,
+        4.0
+       ],
+       [
+        4.0,
+        4.0
+       ],
+       [
+        4.0,
+        3.0
+       ],
+       [
+        8.0,
+        3.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -4.0
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        8.5,
+        3.5
+       ],
+       [
+        8.5,
+        2.5
+       ],
+       [
+        11.5,
+        2.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -3.5
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        12.0,
+        4.0
+       ],
+       [
+        12.0,
+        3.0
+       ],
+       [
+        16.0,
+        3.0
+       ],
+       [
+        16.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -4.0
+       ]
+      ],
+      "reported": [],
+      "run_label": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10,
+       15,
+       20,
+       25,
+       30
+      ],
+      "runs": [
+       [
+        8.0,
+        4.0
+       ],
+       [
+        4.0,
+        4.0
+       ],
+       [
+        4.0,
+        3.0
+       ],
+       [
+        8.0,
+        3.0
+       ],
+       [
+        8.0,
+        4.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -3.0
+       ],
+       [
+        4.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -4.0
+       ],
+       [
+        8.0,
+        -3.0
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        8.5,
+        3.5
+       ],
+       [
+        8.5,
+        2.5
+       ],
+       [
+        11.5,
+        2.5
+       ],
+       [
+        11.5,
+        3.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -2.5
+       ],
+       [
+        8.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -3.5
+       ],
+       [
+        11.5,
+        -2.5
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        12.0,
+        4.0
+       ],
+       [
+        12.0,
+        3.0
+       ],
+       [
+        16.0,
+        3.0
+       ],
+       [
+        16.0,
+        4.0
+       ],
+       [
+        16.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -3.0
+       ],
+       [
+        12.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -4.0
+       ],
+       [
+        16.0,
+        -3.0
+       ]
+      ],
+      "stamp": "SCHEMATIC",
+      "tri_label": [
+       1,
+       1,
+       1,
+       1,
+       2,
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       3
+      ]
+     },
+     {
+      "extent_mm": [
+       17.75,
+       24.25,
+       -5.25,
+       5.25
+      ],
+      "ghost_run_label": [],
+      "ghost_run_offsets": [
+       0
+      ],
+      "ghost_runs": [],
+      "index": [
+       [
+        0,
+        1,
+        3
+       ],
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        7
+       ],
+       [
+        5,
+        6,
+        7
+       ]
+      ],
+      "kind": "mesh",
+      "note": "the declared shapes cut at x = 0 mm (node 10) \u00b7 paths projected",
+      "positions": [
+       [
+        24.0,
+        4.25
+       ],
+       [
+        18.0,
+        4.25
+       ],
+       [
+        18.0,
+        1.75
+       ],
+       [
+        24.0,
+        1.75
+       ],
+       [
+        24.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -4.25
+       ]
+      ],
+      "reported": [],
+      "run_label": [
+       3,
+       4
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10
+      ],
+      "runs": [
+       [
+        24.0,
+        4.25
+       ],
+       [
+        18.0,
+        4.25
+       ],
+       [
+        18.0,
+        1.75
+       ],
+       [
+        24.0,
+        1.75
+       ],
+       [
+        24.0,
+        4.25
+       ],
+       [
+        24.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -1.75
+       ],
+       [
+        18.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -4.25
+       ],
+       [
+        24.0,
+        -1.75
+       ]
+      ],
+      "stamp": "SCHEMATIC",
+      "tri_label": [
+       3,
+       3,
+       4,
+       4
+      ]
+     }
+    ]
+   },
+   "stage_meshes": [
+    {
+     "caps": null,
+     "cut": {
+      "at_mm": -0.5,
+      "axis": "z",
+      "keep": "above",
+      "node": 9
+     },
+     "cutaway": null,
+     "edge_label": {
+      "$array": "a249",
+      "dtype": "i2",
+      "shape": [
+       516
+      ],
+      "unit": null
+     },
+     "edges": {
+      "$array": "a248",
+      "dtype": "f4",
+      "shape": [
+       516,
+       2,
+       3
+      ],
+      "unit": "mm"
+     },
+     "feature_edges": {
+      "bare": [],
+      "bodies": [
+       {
+        "label": 1,
+        "n_cap_edges": 0,
+        "n_edges": 172
+       },
+       {
+        "label": 2,
+        "n_cap_edges": 0,
+        "n_edges": 172
+       },
+       {
+        "label": 3,
+        "n_cap_edges": 0,
+        "n_edges": 172
+       }
+      ],
+      "n_edges": 516,
+      "note": "outline only: each body's feature edges (where a face stops continuing in its plane), no fill"
+     },
+     "index": {
+      "$array": "a246",
+      "dtype": "i4",
+      "shape": [
+       996,
+       3
+      ],
+      "unit": null
+     },
+     "note": "the solved section revolved about the axis, the whole turn; kept z \u2265 -0.5 mm, closed with its own section there",
+     "positions": {
+      "$array": "a245",
+      "dtype": "f4",
+      "shape": [
+       504,
+       3
+      ],
+      "unit": "mm"
+     },
+     "quarter": null,
+     "stamp": "PREVIEW",
+     "tri_label": {
+      "$array": "a247",
+      "dtype": "i2",
+      "shape": [
+       996
+      ],
+      "unit": null
+     }
+    },
+    {
+     "caps": {
+      "edge_label": [
+       4,
+       3,
+       4,
+       3,
+       4,
+       3,
+       4,
+       3
+      ],
+      "edges": [
+       [
+        [
+         0.5,
+         -4.25,
+         6.25
+        ],
+        [
+         0.5,
+         -1.75,
+         6.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         1.75,
+         6.25
+        ],
+        [
+         0.5,
+         4.25,
+         6.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         -4.25,
+         -0.25
+        ],
+        [
+         0.5,
+         -1.75,
+         -0.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         1.75,
+         -0.25
+        ],
+        [
+         0.5,
+         4.25,
+         -0.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         -1.75,
+         -0.25
+        ],
+        [
+         0.5,
+         -1.75,
+         6.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         4.25,
+         -0.25
+        ],
+        [
+         0.5,
+         4.25,
+         6.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         -4.25,
+         -0.25
+        ],
+        [
+         0.5,
+         -4.25,
+         6.25
+        ]
+       ],
+       [
+        [
+         0.5,
+         1.75,
+         -0.25
+        ],
+        [
+         0.5,
+         1.75,
+         6.25
+        ]
+       ]
+      ],
+      "index": [
+       [
+        0,
+        1,
+        2
+       ],
+       [
+        0,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        6
+       ],
+       [
+        4,
+        6,
+        7
+       ]
+      ],
+      "note": "the cut faces: the section itself, as every 2-D section draws it (the metal, each electrode's staircase in its drive color)",
+      "positions": [
+       [
+        0.5,
+        1.75,
+        -0.25
+       ],
+       [
+        0.5,
+        4.25,
+        -0.25
+       ],
+       [
+        0.5,
+        4.25,
+        6.25
+       ],
+       [
+        0.5,
+        1.75,
+        6.25
+       ],
+       [
+        0.5,
+        -4.25,
+        -0.25
+       ],
+       [
+        0.5,
+        -1.75,
+        -0.25
+       ],
+       [
+        0.5,
+        -1.75,
+        6.25
+       ],
+       [
+        0.5,
+        -4.25,
+        6.25
+       ]
+      ],
+      "tri_label": [
+       3,
+       3,
+       4,
+       4
+      ]
+     },
+     "cut": {
+      "at_mm": 0.5,
+      "axis": "x",
+      "keep": "below",
+      "node": 11,
+      "text": "x \u2264 0.5 mm (node 11)"
+     },
+     "cutaway": null,
+     "edge_label": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "edges": {
+      "$array": "a251",
+      "dtype": "f4",
+      "shape": [
+       76,
+       2,
+       3
+      ],
+      "unit": "mm"
+     },
+     "feature_edges": {
+      "bare": [],
+      "bodies": [
+       {
+        "label": 2,
+        "n_cap_edges": 0,
+        "n_edges": 36
+       },
+       {
+        "label": 3,
+        "n_cap_edges": 4,
+        "n_edges": 20
+       },
+       {
+        "label": 4,
+        "n_cap_edges": 4,
+        "n_edges": 20
+       }
+      ],
+      "n_edges": 84,
+      "note": "outline only: each body's feature edges (where a face stops continuing in its plane; the section on the two cut faces), no fill"
+     },
+     "index": [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       4,
+       5,
+       6
+      ],
+      [
+       8,
+       9,
+       10
+      ],
+      [
+       12,
+       13,
+       14
+      ],
+      [
+       16,
+       17,
+       18
+      ],
+      [
+       20,
+       21,
+       22
+      ],
+      [
+       24,
+       25,
+       26
+      ],
+      [
+       28,
+       29,
+       30
+      ],
+      [
+       32,
+       33,
+       34
+      ],
+      [
+       36,
+       37,
+       38
+      ],
+      [
+       40,
+       41,
+       42
+      ],
+      [
+       44,
+       45,
+       46
+      ],
+      [
+       48,
+       49,
+       50
+      ],
+      [
+       52,
+       53,
+       54
+      ],
+      [
+       56,
+       57,
+       58
+      ],
+      [
+       60,
+       61,
+       62
+      ],
+      [
+       64,
+       65,
+       66
+      ],
+      [
+       68,
+       69,
+       70
+      ],
+      [
+       0,
+       2,
+       3
+      ],
+      [
+       4,
+       6,
+       7
+      ],
+      [
+       8,
+       10,
+       11
+      ],
+      [
+       12,
+       14,
+       15
+      ],
+      [
+       16,
+       18,
+       19
+      ],
+      [
+       20,
+       22,
+       23
+      ],
+      [
+       24,
+       26,
+       27
+      ],
+      [
+       28,
+       30,
+       31
+      ],
+      [
+       32,
+       34,
+       35
+      ],
+      [
+       36,
+       38,
+       39
+      ],
+      [
+       40,
+       42,
+       43
+      ],
+      [
+       44,
+       46,
+       47
+      ],
+      [
+       48,
+       50,
+       51
+      ],
+      [
+       52,
+       54,
+       55
+      ],
+      [
+       56,
+       58,
+       59
+      ],
+      [
+       60,
+       62,
+       63
+      ],
+      [
+       64,
+       66,
+       67
+      ],
+      [
+       68,
+       70,
+       71
+      ],
+      [
+       72,
+       73,
+       74
+      ],
+      [
+       76,
+       77,
+       78
+      ],
+      [
+       80,
+       81,
+       82
+      ],
+      [
+       88,
+       89,
+       90
+      ],
+      [
+       92,
+       93,
+       94
+      ],
+      [
+       96,
+       97,
+       98
+      ],
+      [
+       100,
+       101,
+       102
+      ],
+      [
+       104,
+       105,
+       106
+      ],
+      [
+       108,
+       109,
+       110
+      ],
+      [
+       112,
+       113,
+       114
+      ],
+      [
+       116,
+       117,
+       118
+      ],
+      [
+       72,
+       74,
+       75
+      ],
+      [
+       76,
+       78,
+       79
+      ],
+      [
+       80,
+       82,
+       83
+      ],
+      [
+       88,
+       90,
+       91
+      ],
+      [
+       92,
+       94,
+       95
+      ],
+      [
+       96,
+       98,
+       99
+      ],
+      [
+       100,
+       102,
+       103
+      ],
+      [
+       104,
+       106,
+       107
+      ],
+      [
+       108,
+       110,
+       111
+      ],
+      [
+       112,
+       114,
+       115
+      ],
+      [
+       116,
+       118,
+       119
+      ],
+      [
+       120,
+       121,
+       122
+      ],
+      [
+       124,
+       125,
+       126
+      ],
+      [
+       128,
+       129,
+       130
+      ],
+      [
+       136,
+       137,
+       138
+      ],
+      [
+       140,
+       141,
+       142
+      ],
+      [
+       144,
+       145,
+       146
+      ],
+      [
+       148,
+       149,
+       150
+      ],
+      [
+       152,
+       153,
+       154
+      ],
+      [
+       156,
+       157,
+       158
+      ],
+      [
+       160,
+       161,
+       162
+      ],
+      [
+       164,
+       165,
+       166
+      ],
+      [
+       120,
+       122,
+       123
+      ],
+      [
+       124,
+       126,
+       127
+      ],
+      [
+       128,
+       130,
+       131
+      ],
+      [
+       136,
+       138,
+       139
+      ],
+      [
+       140,
+       142,
+       143
+      ],
+      [
+       144,
+       146,
+       147
+      ],
+      [
+       148,
+       150,
+       151
+      ],
+      [
+       152,
+       154,
+       155
+      ],
+      [
+       156,
+       158,
+       159
+      ],
+      [
+       160,
+       162,
+       163
+      ],
+      [
+       164,
+       166,
+       167
+      ]
+     ],
+     "note": "the exposed faces of the label cells, coplanar faces merged; kept x \u2264 0.5 mm (node 11), capped with the section at that node",
+     "positions": {
+      "$array": "a250",
+      "dtype": "f4",
+      "shape": [
+       168,
+       3
+      ],
+      "unit": "mm"
+     },
+     "stamp": "PREVIEW",
+     "tri_label": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ]
+    }
+   ],
+   "stage_sections": {
+    "zx": [
+     {
+      "cell_mm": [
+       0.5,
+       0.5
+      ],
+      "extent_mm": [
+       -0.25,
+       20.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "cells",
+      "labels": {
+       "$array": "a243",
+       "dtype": "i2",
+       "shape": [
+        21,
+        41
+       ],
+       "unit": null
+      },
+      "run_label": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10,
+       15,
+       20,
+       25,
+       30
+      ],
+      "runs": [
+       [
+        3.75,
+        -4.25
+       ],
+       [
+        8.25,
+        -4.25
+       ],
+       [
+        8.25,
+        -2.75
+       ],
+       [
+        3.75,
+        -2.75
+       ],
+       [
+        3.75,
+        -4.25
+       ],
+       [
+        3.75,
+        2.75
+       ],
+       [
+        8.25,
+        2.75
+       ],
+       [
+        8.25,
+        4.25
+       ],
+       [
+        3.75,
+        4.25
+       ],
+       [
+        3.75,
+        2.75
+       ],
+       [
+        8.25,
+        -3.75
+       ],
+       [
+        11.75,
+        -3.75
+       ],
+       [
+        11.75,
+        -2.25
+       ],
+       [
+        8.25,
+        -2.25
+       ],
+       [
+        8.25,
+        -3.75
+       ],
+       [
+        8.25,
+        2.25
+       ],
+       [
+        11.75,
+        2.25
+       ],
+       [
+        11.75,
+        3.75
+       ],
+       [
+        8.25,
+        3.75
+       ],
+       [
+        8.25,
+        2.25
+       ],
+       [
+        11.75,
+        -4.25
+       ],
+       [
+        16.25,
+        -4.25
+       ],
+       [
+        16.25,
+        -2.75
+       ],
+       [
+        11.75,
+        -2.75
+       ],
+       [
+        11.75,
+        -4.25
+       ],
+       [
+        11.75,
+        2.75
+       ],
+       [
+        16.25,
+        2.75
+       ],
+       [
+        16.25,
+        4.25
+       ],
+       [
+        11.75,
+        4.25
+       ],
+       [
+        11.75,
+        2.75
+       ]
+      ]
+     },
+     {
+      "cell_mm": [
+       0.5,
+       0.5
+      ],
+      "extent_mm": [
+       17.75,
+       24.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "cells",
+      "labels": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ],
+       [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ],
+       [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ],
+       [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ],
+       [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "run_label": [
+       1,
+       2
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10
+      ],
+      "runs": [
+       [
+        17.75,
+        1.75
+       ],
+       [
+        24.25,
+        1.75
+       ],
+       [
+        24.25,
+        4.25
+       ],
+       [
+        17.75,
+        4.25
+       ],
+       [
+        17.75,
+        1.75
+       ],
+       [
+        17.75,
+        -4.25
+       ],
+       [
+        24.25,
+        -4.25
+       ],
+       [
+        24.25,
+        -1.75
+       ],
+       [
+        17.75,
+        -1.75
+       ],
+       [
+        17.75,
+        -4.25
+       ]
+      ]
+     }
+    ],
+    "zy": [
+     {
+      "cell_mm": [
+       0.5,
+       0.5
+      ],
+      "extent_mm": [
+       -0.25,
+       20.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "cells",
+      "labels": {
+       "$array": "a244",
+       "dtype": "i2",
+       "shape": [
+        21,
+        41
+       ],
+       "unit": null
+      },
+      "run_label": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10,
+       15,
+       20,
+       25,
+       30
+      ],
+      "runs": [
+       [
+        3.75,
+        -4.25
+       ],
+       [
+        8.25,
+        -4.25
+       ],
+       [
+        8.25,
+        -2.75
+       ],
+       [
+        3.75,
+        -2.75
+       ],
+       [
+        3.75,
+        -4.25
+       ],
+       [
+        3.75,
+        2.75
+       ],
+       [
+        8.25,
+        2.75
+       ],
+       [
+        8.25,
+        4.25
+       ],
+       [
+        3.75,
+        4.25
+       ],
+       [
+        3.75,
+        2.75
+       ],
+       [
+        8.25,
+        -3.75
+       ],
+       [
+        11.75,
+        -3.75
+       ],
+       [
+        11.75,
+        -2.25
+       ],
+       [
+        8.25,
+        -2.25
+       ],
+       [
+        8.25,
+        -3.75
+       ],
+       [
+        8.25,
+        2.25
+       ],
+       [
+        11.75,
+        2.25
+       ],
+       [
+        11.75,
+        3.75
+       ],
+       [
+        8.25,
+        3.75
+       ],
+       [
+        8.25,
+        2.25
+       ],
+       [
+        11.75,
+        -4.25
+       ],
+       [
+        16.25,
+        -4.25
+       ],
+       [
+        16.25,
+        -2.75
+       ],
+       [
+        11.75,
+        -2.75
+       ],
+       [
+        11.75,
+        -4.25
+       ],
+       [
+        11.75,
+        2.75
+       ],
+       [
+        16.25,
+        2.75
+       ],
+       [
+        16.25,
+        4.25
+       ],
+       [
+        11.75,
+        4.25
+       ],
+       [
+        11.75,
+        2.75
+       ]
+      ]
+     },
+     {
+      "cell_mm": [
+       0.5,
+       0.5
+      ],
+      "extent_mm": [
+       17.75,
+       24.25,
+       -5.25,
+       5.25
+      ],
+      "kind": "cells",
+      "labels": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ]
+      ],
+      "run_label": [
+       3,
+       4
+      ],
+      "run_offsets": [
+       0,
+       5,
+       10
+      ],
+      "runs": [
+       [
+        17.75,
+        1.75
+       ],
+       [
+        24.25,
+        1.75
+       ],
+       [
+        24.25,
+        4.25
+       ],
+       [
+        17.75,
+        4.25
+       ],
+       [
+        17.75,
+        1.75
+       ],
+       [
+        17.75,
+        -4.25
+       ],
+       [
+        24.25,
+        -4.25
+       ],
+       [
+        24.25,
+        -1.75
+       ],
+       [
+        17.75,
+        -1.75
+       ],
+       [
+        17.75,
+        -4.25
+       ]
+      ]
+     }
+    ]
+   },
+   "stamp": "PREVIEW",
+   "stamp_label": {
+    "stamp": "PREVIEW",
+    "text": "Metal: before solving, 2 stages",
+    "title": "Each stage draws its own metal: 1 lens: before solving \u00b7 h 0.5 mm (PREVIEW); 2 quad: before solving \u00b7 h 0.5 mm (PREVIEW). A solved deck draws the solver's own grid (stamp SOLVER-DERIVED); one not yet solved, its route's pre-solve raster (stamp PREVIEW). Solve all stages (I/O \u203a Assembly) to draw the solved metal."
+   },
+   "subject": "assembly",
+   "units": {
+    "at_mm": "mm",
+    "cell_mm": "mm",
+    "dash_px": "px",
+    "dc_v": "V",
+    "edges": "mm",
+    "extent_mm": "mm",
+    "first_mm": "mm",
+    "ghost_runs": "mm",
+    "hi": "mm",
+    "last_mm": "mm",
+    "lo": "mm",
+    "pitch_mm": "mm",
+    "points": "mm",
+    "pooled_pitch_mm": "mm",
+    "pos_mm": "mm",
+    "positions": "mm",
+    "runs": "mm",
+    "solve_pitch_mm": "mm",
+    "split_px": "px",
+    "step_mm": "mm"
+   },
+   "views": [
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -0.25,
+      24.25,
+      -5.25,
+      5.25
+     ],
+     "h_axis": {
+      "axial": true,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zx",
+     "kind": "section",
+     "label": "z\u2013x",
+     "note": "world, y = 0 mm: each stage's own section in the plane through the assembly's axis, placed by its declared pose, never resampled \u00b7 the seams dashed at the declared exits \u00b7 paths projected",
+     "primary": false,
+     "reason": null,
+     "stamp": "PREVIEW",
+     "v_axis": {
+      "axial": false,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "x",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -0.25,
+      24.25,
+      -5.25,
+      5.25
+     ],
+     "h_axis": {
+      "axial": true,
+      "channel": "z",
+      "deck_axis": "z",
+      "name": "z",
+      "unit": "mm"
+     },
+     "id": "zy",
+     "kind": "section",
+     "label": "z\u2013y",
+     "note": "world, x = 0 mm: each stage's own section in the plane through the assembly's axis, placed by its declared pose, never resampled \u00b7 the seams dashed at the declared exits \u00b7 paths projected",
+     "primary": false,
+     "reason": null,
+     "stamp": "PREVIEW",
+     "v_axis": {
+      "axial": false,
+      "channel": "y",
+      "deck_axis": "y",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": false,
+     "extent_mm": null,
+     "h_axis": {
+      "axial": false,
+      "channel": "x",
+      "deck_axis": "x",
+      "name": "x",
+      "unit": "mm"
+     },
+     "id": "xy",
+     "kind": "end-on",
+     "label": "x\u2013y end-on",
+     "note": "",
+     "primary": false,
+     "reason": "the end-on view draws one stage at a time: seen along the axis, the stages lie over one another (View \u203a Show \u203a a stage)",
+     "stamp": "PREVIEW",
+     "v_axis": {
+      "axial": false,
+      "channel": "y",
+      "deck_axis": "y",
+      "name": "y",
+      "unit": "mm"
+     }
+    },
+    {
+     "cut": null,
+     "enabled": true,
+     "extent_mm": [
+      -5.25,
+      5.250000000000001,
+      -5.25,
+      5.25,
+      -0.25000000000000033,
+      24.25
+     ],
+     "h_axis": null,
+     "id": "3d",
+     "kind": "3d",
+     "label": "3-D",
+     "note": "each stage's metal as its own 3-D view draws it, placed by its declared pose, never resampled \u00b7 the seams dashed at the declared exits \u00b7 the assembly flight's paths in world coordinates \u00b7 cut x \u2264 0.5 mm (world)",
+     "primary": true,
+     "reason": null,
+     "stamp": "PREVIEW",
+     "v_axis": null
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": "lens",
+    "edited": false,
+    "editing": "lens",
+    "flight": null,
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z + 3-D",
+    "name": "toy mixed assembly (r-z lens, 3-D quadrupole)",
+    "pipeline": {
+     "analyze": {
+      "reason": "waits on fly",
+      "status": "pending"
+     },
+     "fly": {
+      "reason": "the assembly has not flown yet",
+      "status": "pending"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "lens",
+       "label": "1 lens"
+      },
+      {
+       "id": "quad",
+       "label": "2 quad"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": true,
+      "name": "lens"
+     },
+     {
+      "born_here": false,
+      "name": "quad"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 1,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "b5027e66e768640b577d8738aa1e20182c80836c5137d802b9256dbc0cc02b26",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

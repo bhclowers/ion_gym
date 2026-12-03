@@ -1,0 +1,123 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "name": "ladder"
+   },
+   "name": "drive.autonumber_dc"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "drive.autonumber_dc",
+  "history_length": 16,
+  "ok": true,
+  "result": {
+   "by": "z",
+   "group": "ladder",
+   "members": [
+    {
+     "axial_mm": 6.0,
+     "dc_index": 1,
+     "electrode": "ring_02"
+    },
+    {
+     "axial_mm": 8.5,
+     "dc_index": 2,
+     "electrode": "ring_03"
+    },
+    {
+     "axial_mm": 11.0,
+     "dc_index": 3,
+     "electrode": "ring_04"
+    },
+    {
+     "axial_mm": 13.5,
+     "dc_index": 4,
+     "electrode": "ring_05"
+    },
+    {
+     "axial_mm": 16.0,
+     "dc_index": 5,
+     "electrode": "ring_06"
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is on display (none of the stored runs flew in the loaded deck's geometry)",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 6,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": true,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z RF ring stack",
+   "deck_serial": 2,
+   "history_length": 16,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on weights",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the drive changed (DC, drive groups or waveforms)",
+     "status": "stale"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "6ea65344a490b21339453063843c896f86165187964bd065baa24ff8f6d22b3d",
+    "raster": "5fa1db397d6d0400",
+    "solve": "5fa1db397d6d0400",
+    "weights": "63b81cad6a6ebb3ba0a40996f05f32f2d6578900130b5775c87f60c46e20f9f0"
+   }
+  }
+ }
+}

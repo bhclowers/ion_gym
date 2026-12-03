@@ -1,14 +1,14 @@
-<!-- Generated from the ion_gym user manual and the shipped decks and notebooks. Edits made here are overwritten. -->
+<!-- Generated from the ion_gym user manual, the STL walkthrough and the shipped decks and notebooks. Edits made here are overwritten. -->
 
 # 11. When the toolkit refuses: reading the guards
 
 A consistent design choice runs through everything above: where a configuration cannot mean what it says, the toolkit refuses by name rather than flying something plausible. A refusal is not a crash — it is the tool telling you which declaration to change, usually with the arithmetic in hand. The ones you will actually meet:
 
-**The trajectory record would not fit.** Before anything is built, the record's size is quoted exactly — ions × samples × channels × 8 bytes. An oversized run refuses; a merely large one warns and flies. The ceiling is this machine's memory, or the budget you declare (max record RAM on the Config tab; scripts pass record_budget_gb). The cheapest lever is almost always the recording interval: on a single-stage flight it is a storage decision, not a physics one — time of flight, fates, impact positions and collision counts are identical at any recording density.
+**The trajectory record would not fit.** Before anything is built, the record's size is quoted exactly — ions × samples × channels × 8 bytes. An oversized run refuses; a merely large one warns and flies. The ceiling is this machine's memory, or the budget you declare (ion-gym ui --record-budget-gb when the server starts, or the engine's session.set_options while it runs; scripts pass record_budget_gb). The cheapest lever is almost always the recording interval: on a single-stage flight it is a storage decision, not a physics one — time of flight, fates, impact positions and collision counts are identical at any recording density.
 
 **The recording cannot cover the flight.** With the per-ion record cap too low for the declared flight time, a single-stage run announces truncation — the stored trace stops, the flight continues to its true fate, and the summary reports that fate. A staged flight refuses instead, because its arrival times are read off the recorded trace: a crossing after the buffer filled would be invisible, and the ion falsely reported as never detected.
 
-**The solve is priced before it runs.** Loading an example or changing resolution quotes the node count and the expected solve time for this machine before you commit, and the smallest-feature field warns when the pitch cannot resolve the gap you care about (less than about three cells across it).
+**The solve is priced before it runs.** An example's details in I/O › Examples, and Solve › Grid for a candidate pitch, quote the node count and the expected solve time for this machine before you commit, and the smallest-feature field warns when the gap you care about is less than six cells across: at three cells notebook V01 measures a slit's own contribution to the potential 20–25% off, and about 6 cells (8 with the slit's edges between grid nodes) bring it within 10% (section 12). The warning sizes only a gap you type in; the engine does not find the smallest feature itself.
 
 **A station's window names its own axis, or its pair is inverted.** Both refuse: a plane cannot be windowed along its own normal, and a backwards (lo, hi) pair would silently turn a wall into a pass-through.
 

@@ -358,20 +358,23 @@ def test_unknown_schema_version_is_refused(version):
 
 def test_current_and_absent_schema_version_load():
     d = _deck(QUAD)
-    d["schema_version"] = 1
-    assert SimSpec.from_dict(d).validate() == []
+    for v in (1, 2):
+        d["schema_version"] = v
+        assert SimSpec.from_dict(d).validate() == []
     d.pop("schema_version")
     assert SimSpec.from_dict(d).validate() == []
+    # a save writes the current schema
+    assert SimSpec.from_dict(d).to_dict()["schema_version"] == 2
 
 
 def test_stage_with_unknown_schema_version_is_refused(tmp_path):
     from ion_gym.physics.staged_flight import load_assembly
     src = EXAMPLES / "funnel_hexapole" / "instrument.json"
     doc = json.loads(src.read_text(encoding="utf-8"))
-    doc["stages"][0]["spec"]["schema_version"] = 2
+    doc["stages"][0]["spec"]["schema_version"] = 3
     p = tmp_path / "instrument.json"
     p.write_text(json.dumps(doc), encoding="utf-8")
-    with pytest.raises(ValueError, match="schema_version 2"):
+    with pytest.raises(ValueError, match="schema_version 3"):
         load_assembly(str(p))
 
 

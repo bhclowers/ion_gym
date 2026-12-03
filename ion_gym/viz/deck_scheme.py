@@ -22,10 +22,12 @@ from __future__ import annotations
 import numpy as np
 
 from ion_gym.io.spec_io import deck_excerpt
+from ion_gym.viz.view_scene import RADIAL_VIEW
 from ion_gym.viz.viz_core import (STYLE, VizError, _body_colors,
                                   _mpl_headless_if_needed, _mpl_release,
-                                  body_electrode_name,
-                                  draw_view, project, scene_from_simspec,
+                                  body_electrode_name, group_outline_colors,
+                                  draw_view, panel_view, project,
+                                  project_paths, scene_from_simspec,
                                   view_extent, views_for)
 
 # Named layout defaults (inches and points), documented rather than buried.
@@ -89,12 +91,12 @@ def deck_scheme_figure(spec, keep_paths, *, model=None, views=None,
     el_color = {body_electrode_name(b.name): edges[i]
                 for i, b in enumerate(scene.bodies)}
     grp_names = sorted({b.group for b in scene.bodies if b.group})
-    pal = STYLE["groups"]
-    grp_color = {g: pal[k % len(pal)] for k, g in enumerate(grp_names)}
-    # a group that drives no drawn body still gets a defined colour, so its
-    # excerpt lines are banded rather than silently left plain
-    for g in spec.geometry.rf_groups:
-        grp_color.setdefault(g.name, pal[len(grp_color) % len(pal)])
+    # a group that drives no drawn body still gets a defined colour, after
+    # the drawn ones, so its excerpt lines are banded rather than silently
+    # left plain
+    order = grp_names + [g.name for g in spec.geometry.rf_groups
+                         if g.name not in grp_names]
+    grp_color = dict(zip(order, group_outline_colors(len(order))))
     births_color = STYLE["births"]
 
     pts = None
@@ -159,14 +161,25 @@ def deck_scheme_figure(spec, keep_paths, *, model=None, views=None,
         if label_electrodes:
             # deck name at the centroid of each body's drawn vertices in
             # this view, so a reader can match the excerpt's "name" lines
-            # to the metal
+            # to the metal. An r-z section draws each electrode mirrored
+            # about the axis, so the centroid of both halves sits on the
+            # axis, away from the metal: the name goes on the solved half
+            # (r >= 0); a body drawn only below the axis is named where it
+            # is drawn.
+            meta = panel_view(scene, v)
+            rz_section = meta is not None and meta["id"] == RADIAL_VIEW
             for b in scene.bodies:
                 q = np.vstack([project(pp, v) for pp in b.polys])
+                upper = q[q[:, 1] >= 0.0]
+                if rz_section and len(upper):
+                    q = upper
                 ax.text(float(q[:, 0].mean()), float(q[:, 1].mean()),
                         body_electrode_name(b.name), fontsize=TICK_FONT_PT,
                         ha="center", va="center", zorder=7)
         if pts is not None:
-            q = project(pts, v)
+            # births are ion positions: drawn at the view's channels, as
+            # draw_view draws the paths (r on an r-z section)
+            q = project_paths(pts, scene, v)
             ax.plot(q[:, 0], q[:, 1], ls="none", marker="+",
                     ms=BIRTH_MARKER_PT, mew=1.2, color=births_color,
                     zorder=6)

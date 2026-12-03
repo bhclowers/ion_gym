@@ -4,7 +4,7 @@ test_pe_view.py — gate the PE landscape.
 Asserts figure STRUCTURE (surface sheet, mesh + draped red contours on,
 trajectories draped at surface height, adiabatic caveat annotation) and
 the draping MATH (trajectory z equals PE sampled at (x,y) plus the fixed
-lift) on a real einzel run. The 2-D overlay path is exercised too.
+lift) on a real einzel run.
 """
 import _bootstrap  # noqa: F401  -- repo root on sys.path, before any ion_gym import
 from ion_gym.viz import viz_core as V
@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 from ion_gym.physics.sim_build import build_run
 from ion_gym.physics.ensemble_driver import run
-from ion_gym.viz.pe_view import pe_figure_3d, pe_overlay_2d, _pe_sampler
+from ion_gym.viz.pe_view import pe_figure_3d, _pe_sampler
 
 
 def _einzel_spec(lens_v=-100.0, mm_per_gu=0.2, n_ions=15):
@@ -124,14 +124,6 @@ def main():
     assert np.allclose(got, want, atol=1e-9), "draping height wrong"
     print(f"  3-D: sheet+mesh+contours, title set, RF caveat gated, "
           f"linear+asinh scaling, {n3d} draped traces exact  OK")
-
-    # 2-D overlay adds heatmap + red contour to an existing figure
-    import plotly.graph_objects as go
-    f2 = go.Figure()
-    pe_overlay_2d(f2, model, mz=spec.source.mz_list[0])
-    k2 = [t.type for t in f2.data]
-    assert "heatmap" in k2 and "contour" in k2
-    print("  2-D overlay: heatmap + red PE contours  OK")
 
 
 if __name__ == "__main__":

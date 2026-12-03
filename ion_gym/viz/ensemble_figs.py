@@ -412,9 +412,10 @@ def slip_persistence_figure(results, cols, *, f_hz, lambda_mm,
 def station_crossings(results, cols, station, *, first_only=True):
     """Per-ion crossing times of a plane station, applied POST-HOC to
     recorded trajectories — the StationSpec contract for 'record' and
-    'detect' kinds ('impact_plane' fates come from the kernel and need no
-    helper). station: a StationSpec or a dict with axis, pos_mm and an
-    optional window {axis: [lo, hi]} over the transverse axes.
+    'detect' kinds ('impact_plane' and 'aperture_plate' fates come from
+    the kernel and need no helper). station: a StationSpec or a dict with
+    axis, pos_mm and an optional window {axis: [lo, hi]} over the
+    transverse axes.
 
     Crossing time and transverse point are linearly interpolated
     between the bracketing records, and the window is tested at the

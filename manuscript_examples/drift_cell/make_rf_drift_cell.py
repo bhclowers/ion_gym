@@ -36,7 +36,8 @@ ours.  Nothing here is fitted.
 from ion_gym.io.sim_spec import (SimSpec, GeometrySpec, ElectrodeSpec,
                                  ShapeSpec, SourceSpec, CollisionSpec,
                                  IntegrationSpec, ViewSpec, SymmetrySpec,
-                                 RFGroupSpec, DCGroupSpec, BoundsSpec)
+                                 RFGroupSpec, DCGroupSpec, BoundsSpec,
+                                 non_strobe_rec_every)
 
 # --- paper geometry (mm) --------------------------------------------------
 PITCH_MM = 1.5           # centre-to-centre ring spacing
@@ -139,7 +140,7 @@ def rf_drift_cell_spec(*, bore_id_mm=5.0, n_rings=56, rf_vpp=200.0,
     height = R_OUT_MM + 0.5
     collisions_spec = CollisionSpec(enabled=collisions, gas=gas, T_k=T_k,
                                     P_torr=p_torr, sigma_m2=sigma_m2,
-                                    model="hs1", sigma_model="fixed")
+                                    model="hs", sigma_model="fixed")
     # -- default flight duration: 3 x the Mason-Schamp drift time of THIS
     # ion over the ladder, from the same cross section the kernel flies
     # (replaces a former K0 = 7 cm^2/V/s guess -- a guessed constant that
@@ -160,7 +161,11 @@ def rf_drift_cell_spec(*, bore_id_mm=5.0, n_rings=56, rf_vpp=200.0,
         v_d_mm_us = K_m2Vs * E_v_per_mm
         t_max_us = 3.0 * (L_ladder + 2 * lead_mm) / v_d_mm_us
     if rec_every is None:
-        rec_every = max(int(t_max_us / (dt_ns * 1e-3) / 2000), 1)
+        # ~2000 rows per ion, moved off any RF-period multiple so the
+        # records do not sample one drive phase (sim_spec's strobe rule)
+        rec_every = non_strobe_rec_every(
+            max(int(t_max_us / (dt_ns * 1e-3) / 2000), 1), dt_ns,
+            [rf_freq_hz] if rf_vpp else [])
     spec = SimSpec(
         name=f"rf-confining drift cell (Allen & Bush 2016) id {bore_id_mm:g} mm",
         notes=(f"Allen & Bush 2016 geometry: {n_rings} rings x 0.5 mm, pitch "

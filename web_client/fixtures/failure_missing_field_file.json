@@ -1,0 +1,20 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "path": "<repo>/fields/no_such_field.npz"
+   },
+   "name": "field.load"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "field.load",
+  "kind": "failed",
+  "message": "[Errno 2] No such file or directory: '<repo>/fields/no_such_field.npz'",
+  "ok": false,
+  "traceback": "  File \"ion_gym/engine/session.py\", line 183, in execute\n    result = obj.run(self)\n  File \"ion_gym/engine/commands/field.py\", line 208, in run\n    key = field_io.load_field(self.path, spec)\n  File \"ion_gym/io/field_io.py\", line 281, in load_field\n    meta = read_field_meta(path)\n  File \"ion_gym/io/field_io.py\", line 243, in read_field_meta\n    with np.load(path) as z:\n  File \"numpy/lib/_npyio_impl.py\", line 454, in load\n    fid = stack.enter_context(open(os.fspath(file), \"rb\"))\nFileNotFoundError: [Errno 2] No such file or directory: '<repo>/fields/no_such_field.npz'",
+  "type": "FileNotFoundError"
+ }
+}

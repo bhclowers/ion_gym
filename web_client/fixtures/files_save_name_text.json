@@ -1,0 +1,123 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "for_command": "deck.save",
+    "name": "rz_edited.json",
+    "text": "{\n \"schema_version\": 2,\n \"name\": \"toy r-z lens\",\n \"notes\": \"Toy three-tube lens in r-z: DC only, 0.5 mm lattice.\\nA toy deck for behavior tests: coarse lattice, few electrodes, short flights.\",\n \"geometry\": {\n  \"width_mm\": 20.0,\n  \"height_mm\": 5.0,\n  \"depth_mm\": 0.0,\n  \"metal_depth_mm\": 0.0,\n  \"axial_extent_mm\": null,\n  \"mm_per_gu\": 0.25,\n  \"symmetry\": {\n   \"coords\": \"rz\",\n   \"planes\": {\n    \"x\": \"none\",\n    \"y\": \"none\",\n    \"z\": \"none\"\n   }\n  },\n  \"stl_dir\": null,\n  \"stl_manifest\": null,\n  \"electrodes\": [\n   {\n    \"name\": \"entrance\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 4.0,\n      \"y_mm\": 3.0,\n      \"width_mm\": 4.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 0.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   },\n   {\n    \"name\": \"centre\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 8.5,\n      \"y_mm\": 2.5,\n      \"width_mm\": 3.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 6.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   },\n   {\n    \"name\": \"exit\",\n    \"shapes\": [\n     {\n      \"type\": \"rect\",\n      \"x_mm\": 12.0,\n      \"y_mm\": 3.0,\n      \"width_mm\": 4.0,\n      \"height_mm\": 1.0\n     }\n    ],\n    \"stl\": null,\n    \"is_grid\": false,\n    \"dc\": 0.0,\n    \"rf_groups\": [],\n    \"dc_group\": null,\n    \"dc_index\": null,\n    \"dc_weight\": null,\n    \"color\": [\n     200,\n     60,\n     60\n    ],\n    \"basis\": null,\n    \"metal_depth_mm\": null\n   }\n  ],\n  \"rf_groups\": [],\n  \"dc_groups\": []\n },\n \"source\": {\n  \"n_ions\": 3,\n  \"distribution\": \"disc\",\n  \"x0_mm\": 1.0,\n  \"y0_mm\": 0.0,\n  \"z0_mm\": 0.0,\n  \"r_mm\": 1.0,\n  \"len_mm\": 0.0,\n  \"box_mm\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"axis\": \"x\",\n  \"direction\": [\n   1.0,\n   0.0,\n   0.0\n  ],\n  \"ke_lo\": 10.0,\n  \"ke_hi\": 10.0,\n  \"temperature_k\": 0.0,\n  \"dv_fwhm_ms\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"fwhm_mm\": null,\n  \"trunc_mm\": null,\n  \"v_drift_mm_us\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"mz_list\": [\n   100.0\n  ],\n  \"charge\": 1,\n  \"tob_span_us\": 0.0,\n  \"births_file\": null,\n  \"seed\": 7\n },\n \"collisions\": {\n  \"enabled\": false,\n  \"gas\": \"N2\",\n  \"T_k\": 300.0,\n  \"P_torr\": 0.0,\n  \"model\": \"hs\",\n  \"gas_diam_nm\": 0.366,\n  \"flow_mm_us\": [\n   0.0,\n   0.0,\n   0.0\n  ],\n  \"sigma_model\": \"ccs_fit\"\n },\n \"integration\": {\n  \"dt_ns\": 2.0,\n  \"t_max_us\": 10.0,\n  \"rec_every\": 4,\n  \"max_records\": 100000,\n  \"record_channels\": [\n   \"speed\",\n   \"ke_ev\",\n   \"e_field\"\n  ]\n },\n \"bounds\": {\n  \"x_min_on\": false,\n  \"x_max_on\": true,\n  \"y_min_on\": false,\n  \"y_max_on\": false,\n  \"z_min_on\": false,\n  \"z_max_on\": false,\n  \"x_min\": 0.0,\n  \"x_max\": 20.0,\n  \"y_min\": 0.0,\n  \"y_max\": 5.0,\n  \"z_min\": 0.0,\n  \"z_max\": 0.0\n },\n \"stations\": [\n  {\n   \"name\": \"detector\",\n   \"kind\": \"detect\",\n   \"on_hit\": \"pass\",\n   \"axis\": \"x\",\n   \"pos_mm\": 19.0,\n   \"window\": {\n    \"y\": [\n     -3.0,\n     3.0\n    ],\n    \"z\": [\n     -3.0,\n     3.0\n    ]\n   }\n  }\n ],\n \"view\": {\n  \"mode\": \"2d\",\n  \"planes\": [\n   \"xy\"\n  ],\n  \"equipotential_lines\": 8,\n  \"show_field\": false,\n  \"color_by\": \"fate\",\n  \"decimate\": 1\n },\n \"builder\": \"\",\n \"import_path\": \"\",\n \"scene\": null\n}"
+   },
+   "name": "files.save_name"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "files.save_name",
+  "history_length": 8,
+  "ok": true,
+  "result": {
+   "added": false,
+   "ending": ".json",
+   "for_command": "deck.save",
+   "given": "rz_edited.json",
+   "kind": null,
+   "local": {
+    "description": "ion_gym deck",
+    "ending": ".json",
+    "handed": "Handed to the browser",
+    "handed_text": "is the browser's now: its downloads list shows the progress and where it went.",
+    "history": "to this computer",
+    "media_type": "application/json",
+    "picker_id": "ion_gym_deck",
+    "picker_refused": "This browser has a Save dialog but would not open it here, so it saves rz_edited.json to its Downloads folder, or asks where, depending on its settings.",
+    "refused_head": "Not saved: this computer refused the write",
+    "refused_lead": "The folder you chose cannot be written. The browser says:",
+    "refused_tail": "Nothing was written; choose another folder.",
+    "saved": "Saved to this computer",
+    "saved_text": "in the folder you chose.",
+    "sends": "rz_edited.json",
+    "several": null,
+    "with_picker": "Opens your system's Save dialog with rz_edited.json; you choose the folder. The engine never learns where it went.",
+    "without_picker": "This browser saves rz_edited.json to its Downloads folder, or asks where, depending on its settings."
+   },
+   "name": "rz_edited.json",
+   "problem": null,
+   "what": "a deck file"
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 2
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 8,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "stale"
+    },
+    "fly": {
+     "reason": "the deck changed outside the field (source, gas, integration, bounds, stations or other settings)",
+     "status": "stale"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "f708aabca0aaf7d057d7cbdf71ad0f09263ea69b7210db4a23cdc9871549e6b6",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

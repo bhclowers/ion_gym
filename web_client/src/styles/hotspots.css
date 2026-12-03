@@ -1,0 +1,95 @@
+/* The Hotspots tab's map: one View tile of its own, drawn by
+   its own renderer, a legend row carrying the engine's scale whole, and
+   the status line. Colors from the tokens only. */
+.hotspot-stage {
+  flex-direction: column;
+  height: clamp(260px, 62vh, 1200px);
+  margin-top: var(--s2);
+}
+/* Maximized, the tile takes the results pane's height under the action row;
+   the legend follows it. */
+.hotspot-stage[data-maximized] {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 260px;
+}
+.hotspot-tile {
+  flex: 1 1 auto;
+}
+.hotspot-stamp {
+  flex: none;
+  padding: 0 var(--s2);
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-plot-xs);
+  white-space: nowrap;
+}
+.hotspot-hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.hotspot-hover rect {
+  fill: none;
+  stroke: var(--ig-ui-accent);
+  stroke-width: 2;
+}
+.hotspot-status {
+  flex: none;
+  margin: var(--s1) 0 0;
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.hotspot-keys {
+  align-self: center;
+}
+.hotspot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+  font-size: var(--sc-plot-sm);
+}
+.hotspot-legend-title {
+  color: var(--ig-ui-muted);
+  white-space: nowrap;
+}
+.hotspot-scale {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+}
+.hotspot-scale-bar {
+  display: block;
+  height: 12px;
+  border: var(--hair) solid var(--ig-ui-border);
+}
+.hotspot-scale-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--sc-plot-xs);
+}
+.hotspot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.hotspot-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 11px;
+  border: 1px solid var(--ig-ui-muted);
+  border-radius: 1px;
+}
+.hotspot-path-sample {
+  display: inline-block;
+  width: 18px;
+  height: 1.5px;
+}

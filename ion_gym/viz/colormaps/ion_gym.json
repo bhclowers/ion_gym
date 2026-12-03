@@ -1,0 +1,9 @@
+{
+ "id": "ion_gym",
+ "label": "ion_gym",
+ "kind": "categorical",
+ "menus": {"palettes": {"order": 1}},
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later", "library": "own"},
+ "blurb": "Eight hues, ordered so neighbors stay apart for color-blind readers.",
+ "versions": "colors.categorical"
+}

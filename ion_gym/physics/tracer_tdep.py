@@ -43,6 +43,7 @@ from numba import njit
 from ion_gym.physics.tracer_numba import build_field, _sample
 
 from ion_gym.physics.constants import E_CHG, KG_AMU as AMU  # noqa: E402
+from ion_gym.physics.kinematics import ke_ev, speed_mm_us  # noqa: E402
 V_UNIT = 1.0e4          # basis grids are 10 kV unit solutions
 
 
@@ -180,7 +181,7 @@ def fly_tdep(field, mz_Da, K_eV, z0_mm, u0_mm, breakpoints_us, wave_levels,
                      for the global-clock case but unused for per-ion clock.
     """
     m = mz_Da * AMU
-    v0 = np.sqrt(2.0 * K_eV * E_CHG / m)
+    v0 = speed_mm_us(mz_Da, K_eV) * 1e3          # mm/us -> m/s (SI tracer)
     a0 = ang0_mrad * 1e-3
     vz0, vu0 = v0 * np.cos(a0), v0 * np.sin(a0)
     dt0 = dt_frac * (h_mm * 1e-3) / v0
@@ -197,7 +198,8 @@ def fly_tdep(field, mz_Da, K_eV, z0_mm, u0_mm, breakpoints_us, wave_levels,
         qm, vz0, vu0, z0_mm*1e-3, u0_mm*1e-3, dt0, Lz_m, max_steps,
         tob_us, bp, wl, z_hist, u_hist)
 
-    KE = 0.5 * m * (vz*vz + vu*vu) / E_CHG
+    # final velocity is SI (m/s): *1e-6 gives (mm/us)^2
+    KE = ke_ev(float(mz_Da), (vz*vz + vu*vu) * 1e-6)
     return dict(z=z_hist[:n].copy(), u=u_hist[:n].copy(),
                 tof_us=tof * 1e6, KE_eV=KE, ang_mrad=1e3*np.arctan2(vu, vz),
                 vz_mm_us=vz*1e-3, vu_mm_us=vu*1e-3,

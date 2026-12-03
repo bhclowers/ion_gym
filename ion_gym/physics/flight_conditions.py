@@ -76,9 +76,50 @@ def set_flight_conditions(spec, *, voltages=None, drives=None, ion=None,
     integration{dt_ns=, t_max_us=, rec_every=, max_records=}
 
     Returns the report lines. Raises FlightConditionError on an unknown
-    name or on any change that would alter the geometry cache key.
+    name or on any change that would alter the geometry cache key; the
+    spec is then unchanged. Every condition is applied and checked on a
+    copy first (names, fields, the geometry key), and only then applied
+    to `spec` itself, in place (callers keep using the object they
+    passed).
     """
+    import copy
     before = solved_key if solved_key is not None else _basis_key(spec)
+    kw = dict(voltages=voltages, drives=drives, ion=ion, gas=gas,
+              integration=integration, dc_groups=dc_groups)
+    trial = copy.deepcopy(spec)
+    _apply(trial, **kw)
+    after = _basis_key(trial)
+    if after != before:
+        raise FlightConditionError(
+            "the geometry key does not match the solved fields "
+            f"({before} -> {after}), so the fields shown above no longer "
+            "describe this spec and the next build_run would RE-SOLVE. "
+            "Flight conditions are voltage/ion/gas/integration only. If the "
+            "geometry really must change, change it in the geometry cell and "
+            "re-solve deliberately."
+            + ("" if solved_key is not None else
+               "  (No solved_key was passed, so this call could only compare "
+               "against the key at entry -- pass solved_key=solved_key(spec) "
+               "captured right after build_run to catch changes made "
+               "outside this call too.)"))
+    # the copy took every condition: the same steps on the spec itself
+    L = _apply(spec, **kw)
+
+    if show:
+        print("FLIGHT CONDITIONS (applied to the SOLVED model; the next "
+              "build_run re-weights cached bases, it does not re-solve)")
+        for line in L:
+            print("  " + line)
+        if not L:
+            print("  (none changed -- flying the deck's own conditions)")
+    return L
+
+
+def _apply(spec, *, voltages, drives, ion, gas, integration, dc_groups):
+    """Apply the conditions to `spec` in place (set_flight_conditions'
+    steps); the report lines. Raises FlightConditionError on an unknown
+    name, possibly after applying the conditions before it, which is why
+    set_flight_conditions runs it on a copy first."""
     L = []
 
     if voltages:
@@ -217,27 +258,4 @@ def set_flight_conditions(spec, *, voltages=None, drives=None, ion=None,
                     f"integration has no field {attr!r}")
             L.append(f"{attr}: {getattr(i, attr)!r} -> {val!r}")
             setattr(i, attr, val)
-
-    after = _basis_key(spec)
-    if after != before:
-        raise FlightConditionError(
-            "the geometry key does not match the solved fields "
-            f"({before} -> {after}), so the fields shown above no longer "
-            "describe this spec and the next build_run would RE-SOLVE. "
-            "Flight conditions are voltage/ion/gas/integration only. If the "
-            "geometry really must change, change it in the geometry cell and "
-            "re-solve deliberately."
-            + ("" if solved_key is not None else
-               "  (No solved_key was passed, so this call could only compare "
-               "against the key at entry -- pass solved_key=solved_key(spec) "
-               "captured right after build_run to catch changes made "
-               "outside this call too.)"))
-
-    if show:
-        print("FLIGHT CONDITIONS (applied to the SOLVED model; the next "
-              "build_run re-weights cached bases, it does not re-solve)")
-        for line in L:
-            print("  " + line)
-        if not L:
-            print("  (none changed -- flying the deck's own conditions)")
     return L

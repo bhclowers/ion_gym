@@ -148,19 +148,52 @@ def _canon_params(p):
     return tuple(out)
 
 
+def _canon_rotation(deg):
+    """A rect's rotation_deg as its canonical value in [0, 180): a rect
+    turned by 180 degrees about its center is the same rect."""
+    r = round(float(deg) % 180.0, _ROUND)
+    return 0.0 if r == 180.0 else r
+
+
+def _canon_ring(pts):
+    """A polygon's vertex ring in canonical order: the least of its
+    rotations, read forward and backward. A ring and its mirror image
+    run in opposite senses, so the same outline compares equal whatever
+    vertex it starts at and whichever way it winds. A closing vertex that
+    repeats the first is dropped (the ring closes itself)."""
+    ring = [tuple(round(float(c), _ROUND) for c in q) for q in pts]
+    if len(ring) > 1 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if not ring:
+        return []
+    n = len(ring)
+    cands = [ring[s:] + ring[:s] for s in range(n)]
+    back = ring[::-1]
+    cands += [back[s:] + back[:s] for s in range(n)]
+    return [list(q) for q in min(cands)]
+
+
 def _canon_shape(shape, axis=None, plane=None):
     """Canonical tuple of a ShapeSpec; if axis/plane are given, of its
-    mirror image about axis=plane. Raises on a shape type it cannot
-    reflect -- refusing beats silently skipping the shape."""
+    mirror image about axis=plane (axis 'x' or 'y': a 2-D cross-section
+    has no z to reflect). Raises on a shape type it cannot reflect --
+    refusing beats silently skipping the shape."""
     p = dict(shape.params)
+    t = shape.type
     if axis is not None:
-        t = shape.type
+        if axis not in ("x", "y"):
+            raise ValueError(
+                f"_canon_shape reflects a 2-D cross-section about x or y, "
+                f"not {axis!r}")
         if t == "rect":
             lo_key, sz_key = (("x_mm", "width_mm") if axis == "x"
                               else ("y_mm", "height_mm"))
             lo = float(p.get(lo_key, 0.0))
             sz = float(p.get(sz_key, 0.0))
             p[lo_key] = 2.0 * plane - (lo + sz)
+            # a reflection reverses the sense of a rotation about the
+            # rect's center (which the line above reflects)
+            p["rotation_deg"] = -float(p.get("rotation_deg", 0.0) or 0.0)
         elif t == "ellipse":
             c_key = "cx_mm" if axis == "x" else "cy_mm"
             p[c_key] = 2.0 * plane - float(p.get(c_key, 0.0))
@@ -181,6 +214,12 @@ def _canon_shape(shape, axis=None, plane=None):
                 f"shape type {t!r}: no exact reflection rule -- refusing "
                 f"to verify a declared mirror against a shape I cannot "
                 f"reflect (extend _canon_shape)")
+    if t == "rect":
+        p["rotation_deg"] = _canon_rotation(p.get("rotation_deg", 0.0) or 0.0)
+    elif t == "polygon":
+        key = "points_mm" if "points_mm" in p else "points"
+        if p.get(key) is not None:
+            p[key] = _canon_ring(p[key])
     kids = tuple(sorted(_canon_shape(c, axis, plane)
                         for c in shape.children))
     return (shape.type, _canon_params(p), kids)
@@ -204,7 +243,8 @@ def _electrical_id(el):
 
 def verify_symmetry_shapes(sym: SymmetrySpec, electrodes, extents):
     """Shape tier: prove every declared MIRROR plane against the continuous
-    shapes, exactly.
+    shapes, exactly. Its callers are the 2-D routes (planar and r-z), so a
+    z mirror passes as it stands: their field is invariant in z.
 
     electrodes: iterable of ElectrodeSpec (name, shapes, dc, rf_groups via
     group_names(), is_grid). extents: {axis: extent_mm} for midline defaults.
@@ -219,6 +259,12 @@ def verify_symmetry_shapes(sym: SymmetrySpec, electrodes, extents):
     all_ok = True
     for axis in AXES:
         if sym.kind(axis) != "mirror":
+            continue
+        if axis == "z":
+            # the shape tier serves the 2-D routes, whose field does not
+            # vary in z: every plane normal to z is a mirror of it
+            report.append((axis, "mirror", True,
+                           "a 2-D field is invariant in z", "shapes"))
             continue
         plane = sym.plane(axis, extents.get(axis, 0.0))
         orig, refl = [], []
@@ -349,3 +395,37 @@ def reduction_summary(sym: SymmetrySpec):
         elif k == "translational":
             parts.append(f"{axis}: single layer + extrude")
     return "; ".join(parts) if parts else "full domain (no reduction)"
+
+
+def mirror_unfold(arr, axis: int):
+    """Unfold an array stored on one side of a mirror plane into the full
+    array across it: the stored half reflected about its FIRST node (the
+    plane) and then the half itself. The plane appears once, so n nodes
+    along `axis` become 2n - 1.
+
+    The one unfold rule for every route and view: a solve's mirrored axes,
+    the r-z half-plane (r >= 0) shown as its full cross-section, the
+    pre-solve 3-D preview, and every display of them. A display that
+    doubled the plane (2n nodes) drew the stored half one cell outward
+    against an origin placed for 2n - 1."""
+    a = np.asarray(arr)
+    sl = [slice(None)] * a.ndim
+    sl[axis] = slice(None, 0, -1)
+    return np.concatenate([a[tuple(sl)], a], axis=axis)
+
+
+def mirror_unfold_coords(coords_mm):
+    """Node coordinates (mm) matching mirror_unfold along one axis: the
+    stored coordinates start ON the mirror plane, which is at zero, and
+    are reflected about it. A first node off zero is refused, naming it:
+    a mirror plane sits at local zero on a lattice node, and reflecting
+    about anything else would draw a different instrument."""
+    c = np.asarray(coords_mm, dtype=float)
+    if c.ndim != 1 or c.size == 0:
+        raise ValueError(f"mirror_unfold_coords: needs a 1-D array of node "
+                         f"coordinates, got shape {c.shape}")
+    if abs(c[0]) > 1e-9 * max(1.0, float(np.abs(c).max())):
+        raise ValueError(f"mirror_unfold_coords: the first node is at "
+                         f"{c[0]:g} mm, but the mirror plane is at 0; the "
+                         f"stored half must start on the plane")
+    return np.concatenate([-c[:0:-1], c])

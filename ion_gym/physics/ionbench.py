@@ -39,9 +39,13 @@ import numpy as np
 from ion_gym.physics.tracer_numba import _sample
 
 from ion_gym.physics.constants import E_CHG, KG_AMU as AMU  # noqa: E402
+from ion_gym.physics.kinematics import ke_ev  # noqa: E402
+from ion_gym.physics.symmetry import (mirror_unfold,  # noqa: E402
+                                      mirror_unfold_coords)
 
 
-def build_field_aware(Z_mm, U_mm, phi, ele, symmetry="cylindrical"):
+def build_field_aware(Z_mm, U_mm, phi, ele, symmetry="cylindrical",
+                      fixed=None):
     """Electrode-aware field build: like tracer_numba.build_field (gradient of
     phi -> V/m on a mirror-extended grid for cylindrical symmetry), but at
     METAL-SURFACE nodes the axis derivative is replaced with the ONE-SIDED
@@ -60,14 +64,32 @@ def build_field_aware(Z_mm, U_mm, phi, ele, symmetry="cylindrical"):
     (comparing the local field magnitude against a ionbench component of the
     3-degree-rotated instance); once compared in a common frame the agreement
     is exact.
+
+    OPEN EDGES (the z ends and r_max, or the four edges of a planar
+    array): the solvers apply an even reflection at a free edge node
+    (ghost = the first interior node), so the field NORMAL to the edge is
+    exactly 0 there; the component along the edge is np.gradient's
+    central difference. A node the solve held fixed keeps the one-sided
+    normal difference (a Dirichlet edge). `fixed` is that mask on the
+    stored (unmirrored) grid; None takes `ele` as the fixed nodes. The
+    axis of a cylindrical array is interior once unfolded, and the
+    central difference there is already 0 by symmetry.
     """
+    if fixed is None:
+        fixed = ele
+    if np.shape(fixed) != np.shape(ele):
+        raise ValueError(f"build_field_aware: fixed mask shape "
+                         f"{np.shape(fixed)} does not match ele "
+                         f"{np.shape(ele)}")
     if symmetry == "cylindrical":
         assert abs(U_mm[0]) < 1e-12
-        Ue = np.concatenate([-U_mm[:0:-1], U_mm])
-        pe = np.concatenate([phi[:, :0:-1], phi], axis=1)
-        ee = np.concatenate([ele[:, :0:-1], ele], axis=1)
+        Ue = mirror_unfold_coords(U_mm)
+        pe = mirror_unfold(phi, 1)
+        ee = mirror_unfold(ele, 1)
+        ff = mirror_unfold(np.asarray(fixed, bool), 1)
     else:
         Ue, pe, ee = U_mm.copy(), phi.copy(), ele.copy()
+        ff = np.asarray(fixed, bool).copy()
     dpz, dpu = np.gradient(pe, Z_mm, Ue)          # V/mm, node-centred
     hz = Z_mm[1] - Z_mm[0]
     hu = Ue[1] - Ue[0]
@@ -89,6 +111,10 @@ def build_field_aware(Z_mm, U_mm, phi, ele, symmetry="cylindrical"):
             dpu[i, j] = (pe[i, j + 1] - pe[i, j]) / hu
         elif vac_m and not vac_p:
             dpu[i, j] = (pe[i, j] - pe[i, j - 1]) / hu
+    # open edges: zero normal field at every free edge node
+    for edge in (0, -1):
+        dpz[edge, :] = np.where(ff[edge, :], dpz[edge, :], 0.0)
+        dpu[:, edge] = np.where(ff[:, edge], dpu[:, edge], 0.0)
     Ez = np.ascontiguousarray(-dpz * 1e3)         # V/m
     Eu = np.ascontiguousarray(-dpu * 1e3)
     return (np.ascontiguousarray(Z_mm, np.float64),
@@ -279,7 +305,8 @@ def fly_ionbench(wb, mz_Da, x0, y0, vx0_mm_us, vy0_mm_us, dt_ns=1.0,
         if step % record_every == 0:
             xs.append(x); ys.append(y); ts.append(t * 1e6)
 
-    KE = 0.5 * m * (vx*vx + vy*vy) / E_CHG
+    # final velocity is SI (m/s): *1e-6 gives (mm/us)^2
+    KE = ke_ev(float(mz_Da), (vx*vx + vy*vy) * 1e-6)
     return dict(x=np.array(xs), y=np.array(ys), t_us=np.array(ts),
                 tof_us=t * 1e6, KE_eV=KE, vx_mm_us=vx*1e-3, vy_mm_us=vy*1e-3,
                 impact=impact, steps=step)

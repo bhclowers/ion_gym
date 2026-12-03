@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["TrajRecord", "record"]
+__all__ = ["TrajRecord", "record", "derived_channel", "DERIVED_CHANNELS"]
 
 
 class TrajRecord:
@@ -154,12 +154,60 @@ def record(traj, columns):
     return None if traj is None else TrajRecord(traj, columns)
 
 
-# constants for derived-channel physics: the ONE authority (these
-# were retyped here)
-from ion_gym.physics.constants import KG_AMU as _AMU_KG   # noqa: E402
-from ion_gym.physics.constants import E_CHG as _E_CHG     # noqa: E402
+# kinetic energy from velocity: the package's one conversion
+from ion_gym.physics.kinematics import ke_ev as _ke_ev    # noqa: E402
 
 _AXES = "xyz"
+
+# Channels computed from the base record rather than recorded by a kernel.
+DERIVED_CHANNELS = ("speed", "ke_ev", "ke_x", "ke_y", "ke_z", "e_field")
+
+
+def _present(src, names):
+    """True when `src` carries every channel in `names` with a value. An
+    endpoint mapping may hold a key whose value is None (not recorded for
+    that ion); that counts as absent."""
+    return all(n in src and src[n] is not None for n in names)
+
+
+def derived_channel(name, src, mz_da=None):
+    """A channel DERIVED from base channels: the one derivation of speed,
+    kinetic energy (total and per axis) and |E|, used when a record is
+    assembled and by every reader after flight (the app's plots, the
+    notebooks).
+
+    `src` is anything addressed by channel name with ``in`` and ``[]``: a
+    TrajRecord (arrays over record steps) or a per-ion endpoint mapping
+    (scalars).
+
+      speed   = |v|                         (mm/us)
+      ke_ev   = 1/2 m |v|^2 / e             (eV, m = mz_da Da)
+      ke_<a>  = 1/2 m v_a^2 / e             (eV; the three sum to ke_ev)
+      e_field = |E| from e_x, e_y, e_z      (V/mm)
+
+    Returns None when `src` lacks the inputs (vx, vy, vz; or e_x, e_y,
+    e_z), and for the kinetic-energy channels when mz_da is None, so the
+    caller names the missing input instead of plotting a zero. A name that
+    is not a derived channel is refused."""
+    if name not in DERIVED_CHANNELS:
+        raise ValueError(f"derived_channel: {name!r} is not a derived "
+                         f"channel (known: {', '.join(DERIVED_CHANNELS)})")
+    if name == "e_field":
+        if not _present(src, ("e_x", "e_y", "e_z")):
+            return None
+        ex, ey, ez = src["e_x"], src["e_y"], src["e_z"]
+        return np.sqrt(ex * ex + ey * ey + ez * ez)
+    if not _present(src, ("vx", "vy", "vz")):
+        return None
+    vx, vy, vz = src["vx"], src["vy"], src["vz"]
+    if name == "speed":
+        return np.sqrt(vx * vx + vy * vy + vz * vz)
+    if mz_da is None:
+        return None
+    if name == "ke_ev":
+        return _ke_ev(float(mz_da), vx * vx + vy * vy + vz * vz)
+    v_axis = {"ke_x": vx, "ke_y": vy, "ke_z": vz}[name]
+    return _ke_ev(float(mz_da), v_axis * v_axis)
 
 
 def radial_values(name, rec, frame):
@@ -244,23 +292,16 @@ def assemble_record(o, columns, mz_da, frame=None):
     vx, vy, vz = o["vx"], o["vy"], o["vz"]
     base = {"t": o["t_us"], "x": o["x"], "y": o["y"], "z": o["z"],
             "vx": vx, "vy": vy, "vz": vz}
-    m_kg = float(mz_da) * _AMU_KG
-    # 0.5 m v^2 / e with v in mm/us (*1e3 -> m/s)
-    _ke = 0.5 * m_kg * 1e6 / _E_CHG
     have_e = all(k in o for k in ("ex", "ey", "ez"))
+    # the derived channels read the kernel's field under record names
+    src = dict(base)
+    if have_e:
+        src.update(e_x=o["ex"], e_y=o["ey"], e_z=o["ez"])
     for c in columns:
         if c in base:
             rec[c][:] = base[c]
-        elif c == "speed":
-            rec[c][:] = np.sqrt(vx * vx + vy * vy + vz * vz)
-        elif c == "ke_ev":
-            rec[c][:] = _ke * (vx * vx + vy * vy + vz * vz)
-        elif c == "ke_x":
-            rec[c][:] = _ke * vx * vx
-        elif c == "ke_y":
-            rec[c][:] = _ke * vy * vy
-        elif c == "ke_z":
-            rec[c][:] = _ke * vz * vz
+        elif c in ("speed", "ke_ev", "ke_x", "ke_y", "ke_z"):
+            rec[c][:] = derived_channel(c, src, mz_da)
         elif c == "radius":
             # about the declared/route axis (this assumed z
             # through the origin while e_axial below assumed x)
@@ -286,7 +327,7 @@ def assemble_record(o, columns, mz_da, frame=None):
             elif c == "e_z":
                 rec[c][:] = ez
             elif c == "e_field":
-                rec[c][:] = np.sqrt(ex * ex + ey * ey + ez * ez)
+                rec[c][:] = derived_channel("e_field", src)
             elif c in ("e_axial", "e_radial"):
                 if frame is None:
                     radial_values(c, rec, None)       # refuses by name

@@ -1,0 +1,170 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "h_mm": 10.0,
+    "v_mm": 3.0,
+    "view": "zr"
+   },
+   "name": "view.probe"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.probe",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "deck_point": {
+    "x": 10.0,
+    "y": 3.0,
+    "z": 0.0
+   },
+   "drive": {
+    "id": "rf_peak",
+    "label": "RF peak",
+    "phrase": "at RF peak"
+   },
+   "electrode": {
+    "kind": "electrode \u00b7 label 2",
+    "label": 2,
+    "name": "centre",
+    "note": "Fate 0 is a metal strike: the electrode named is the one whose metal the flight's own metal test finds at the ion's end point.",
+    "rows": [
+     {
+      "label": "Drive",
+      "text": "DC 5 V"
+     },
+     {
+      "label": "Design",
+      "text": "rect \u00b7 z 8.5 to 11.5, r 2.5 to 3.5 mm"
+     },
+     {
+      "label": "Solved",
+      "text": "label 2 at 0.5 mm: z 8.25 to 11.75, r 2.25 to 3.75 mm"
+     },
+     {
+      "label": "Struck by",
+      "text": "0 of 3 ions in run 'toy r-z lens [00:00:00]'"
+     }
+    ],
+    "title": "centre"
+   },
+   "field_key": "3c1b0902a225673a",
+   "in_metal": true,
+   "lines": [
+    "\u03c6 = 5 V at RF peak",
+    "at z 10, x 3 mm",
+    "linear between the 4 nodes around it, as the kernel samples the field",
+    "in centre's metal (label 2)"
+   ],
+   "node": {
+    "index": [
+     20,
+     6
+    ],
+    "label": 2,
+    "text": "node [20, 6] at z 10, r 3 mm",
+    "value": 5.0
+   },
+   "point": {
+    "h_mm": 10.0,
+    "v_mm": 3.0
+   },
+   "quantity": {
+    "id": "potential",
+    "label": "Potential",
+    "symbol": "\u03c6",
+    "unit": "V"
+   },
+   "stale": false,
+   "stamp": "SOLVER-DERIVED",
+   "status": "view.probe: \u03c6 = 5 V at RF peak at z 10, x 3 mm (z\u2013x section)",
+   "text": "z 10, x 3 mm",
+   "units": {
+    "h_mm": "mm",
+    "v_mm": "mm",
+    "value": "V"
+   },
+   "value": 5.0,
+   "value_text": "\u03c6 = 5 V",
+   "view": "zr"
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

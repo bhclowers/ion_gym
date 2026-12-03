@@ -1,0 +1,111 @@
+{
+ "final": {
+  "command": "field.solve",
+  "job": {
+   "error": null,
+   "name": "field.solve",
+   "progress": {
+    "elapsed_s": 1.0
+   },
+   "result": {
+    "field_source": "solved",
+    "n_ions": 3,
+    "seed": 7
+   },
+   "status": "done",
+   "stop_reason": null
+  },
+  "ok": true,
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": true,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 6,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "c46317bd6011d9f7f425f8cc9e7aa950d2ab1d67ccf907071c40523f431bf8be",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ },
+ "request": {
+  "body": {
+   "args": {},
+   "name": "field.solve"
+  },
+  "method": "POST",
+  "path": "/api/job"
+ },
+ "response": {
+  "command": "field.solve",
+  "job": {
+   "error": null,
+   "name": "field.solve",
+   "status": "running",
+   "stop_reason": null
+  },
+  "ok": true
+ }
+}

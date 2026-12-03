@@ -1,0 +1,16 @@
+{
+ "id": "cividis",
+ "label": "cividis",
+ "kind": "sequential",
+ "menus": {"magnitude": {"order": 3}},
+ "source": {"name": "cividis", "author": "Jamie R. Nuñez, Christopher R. Anderton and Ryan S. Renslow", "license": "Matplotlib License", "library": "matplotlib"},
+ "blurb": "dark from 0.25",
+ "versions": {
+  "light": {"cmap": "cividis"},
+  "dark": {"cmap": "cividis", "from": 0.25}
+ },
+ "density": {
+  "light": {"cmap": "cividis", "from": 0.75, "to": 0.0},
+  "dark": {"cmap": "cividis", "from": 0.25}
+ }
+}

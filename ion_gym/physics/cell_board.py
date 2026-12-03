@@ -280,6 +280,11 @@ def build_spec(p: CellBoardParam, template):
     spec = copy.deepcopy(template)
     g = spec.geometry
     g.width_mm, g.height_mm = outer_w, outer_h
+    # The symmetry is this candidate's own declaration (set below), never
+    # the template's: a non-mirrored build from a mirrored template kept
+    # the template's y mirror and its plane.
+    g.symmetry.planes = {a: "none" for a in ("x", "y", "z")}
+    g.symmetry.plane_mm = {}
 
     def rect(x, y, w, h):
         return ShapeSpec.from_dict({"type": "rect", "x_mm": x, "y_mm": y,
@@ -1024,8 +1029,9 @@ class PlanarCarpetSpace:
       (they need not match). 500 um is the rail-width FLOOR, not a
       cap.
 
-    gap_surface_mm is the CLEAR face-to-face distance (ions cross it in y);
-    channel height = gap + two 0.2 mm board thicknesses. Guard DC stays in
+    gap_surface_mm is the CLEAR face-to-face distance (ions cross it in y)
+    and the channel height; the domain adds the two boards
+    (board_thick_mm each) outside it. Guard DC stays in
     the few-volt band the narrow-gap sweep showed holds. Sides OPEN.
 
     Dims: [board_w_mm, gap_surface_mm, w_rf_mm, w_guard_mm, guard_dc_v,
@@ -1111,13 +1117,16 @@ class PlanarCarpetSpace:
             return cell
         bot, top = board(-1.0), board(1.0)
         ch_w = sum(r.width_mm for r in bot) + (len(bot)-1)*g
-        ch_h = surf_gap + 2.0 * self.board_thick_mm
+        # the channel height IS the clear face-to-face gap: build_spec puts
+        # the boards (rail_thick_mm each) outside [t, t + channel_h_mm]
+        ch_h = surf_gap
         return CellBoardParam(
             channel_w_mm=ch_w, channel_h_mm=ch_h,
             bottom=WallParam(cell=bot, n_tiles=1, force_last_rf_off=False),
             top=WallParam(cell=top, n_tiles=1, force_last_rf_off=False),
             left=WallParam(active=False), right=WallParam(active=False),
-            mirror_tb=False, mirror_lr=False, frequency_hz=freq)
+            mirror_tb=False, mirror_lr=False, frequency_hz=freq,
+            rail_thick_mm=self.board_thick_mm)
 
     def n_rails_of(self, x):
         return self._n_rails(float(x[0]), float(x[2]), float(x[3]))
@@ -1126,7 +1135,8 @@ class PlanarCarpetSpace:
         return float(x[2]) + self.gap_mm
 
     def surface_gap_mm(self, x):
-        return float(x[1])
+        """The clear face-to-face gap of the geometry x builds (mm)."""
+        return float(self.to_param(x).channel_h_mm)
 
     def tag(self):
         return "planarcarpet"
@@ -1150,7 +1160,7 @@ def slim2d_cross_section(*, n_rf: int = 6,
                          guard_gap_mm: float = 0.254,
                          center_dc: bool = False,
                          center_w_mm: float = 0.406,
-                         dc_every_pairs: int = None,
+                         dc_period: int = None,
                          dc_w_mm: float = 0.406,
                          gap_mm: float = 2.75,
                          board_t_mm: float = 0.2,
@@ -1166,6 +1176,11 @@ def slim2d_cross_section(*, n_rf: int = 6,
     inner faces), each board_t_mm thick — total height = gap + 2*t.
     Rails alternate dc-less RF groups RF_A / RF_B (0 V, 0 Hz until the
     caller assigns); guards are one DC electrode "Guard" (0 V).
+    dc_period places one interstitial DC rail (electrode "DC_rails", a
+    single bias) after every dc_period RF rails: 1 = a DC rail between
+    EVERY rail (RF DC RF DC RF ...), 2 = between every A/B pair (RF RF
+    DC RF RF ...), None = no interstitial rails. n_rf must be a whole
+    number of groups, and the run never starts or ends on a DC rail.
     mirror_x declares an x-mirror at the domain midline (folded solve;
     only valid when the layout is x-symmetric, which this constructor
     guarantees). Returns the SimSpec (validate()d — refuses on error).
@@ -1182,29 +1197,31 @@ def slim2d_cross_section(*, n_rf: int = 6,
     if center_dc and n_rf % 2:
         raise ValueError(
             "center_dc needs an EVEN n_rf (half the rails each side of "
-            f"the centre electrode); got n_rf={n_rf}")
-    if dc_every_pairs:
-        # interstitial DC rails at RF-pair boundaries (reference layout:
-        # 8 rails -> 3 DC rails, one at every boundary;
-        # the centre electrode is just the middle member of this family)
-        if n_rf % 2:
+            f"the center electrode); got n_rf={n_rf}")
+    if dc_period is not None:
+        # interstitial DC rails after every dc_period RF rails (reference
+        # layouts: period 2, 8 rails -> 3 DC rails at the pair boundaries;
+        # period 1, 4 rails -> 3 DC rails, one between every pair of
+        # neighbours). The centre electrode is the middle member of the
+        # period-2 family, so the two options exclude each other.
+        if int(dc_period) != dc_period or int(dc_period) < 1:
             raise ValueError(
-                f"dc_every_pairs needs an EVEN n_rf (complete A/B "
-                f"pairs); got n_rf={n_rf}")
+                f"dc_period must be a positive integer number of RF rails "
+                f"between DC rails, got {dc_period!r}")
+        dc_period = int(dc_period)
+        if n_rf % dc_period:
+            raise ValueError(
+                f"dc_period={dc_period} needs n_rf to be a whole number of "
+                f"groups of {dc_period} rails; got n_rf={n_rf}")
         if center_dc:
             raise ValueError(
-                "center_dc and dc_every_pairs overlap (the middle "
-                "interstitial IS the centre electrode) — use one.")
+                "center_dc and dc_period overlap (the middle "
+                "interstitial IS the center electrode) — use one.")
         if mirror_x:
             raise ValueError(
-                "mirror_x with dc_every_pairs is NOT a symmetry: the "
-                "fold reverses each A/B pair's phase order. Drop "
-                "mirror_x (mirror_y remains the natural SLIM fold).")
-        if int(dc_every_pairs) != 1:
-            raise ValueError(
-                f"dc_every_pairs={dc_every_pairs}: only 1 (a DC rail "
-                f"between EVERY RF pair) is defined so far — say the "
-                f"word and coarser periods get built.")
+                "mirror_x with dc_period is NOT a symmetry: the fold maps "
+                "RF_A rails onto RF_B rails. Drop mirror_x (mirror_y "
+                "remains the natural SLIM fold).")
     if mirror_x:
         # an x-mirror maps rail k onto rail n-1-k; with A/B alternation
         # that is only the SAME phase group when n_rf is odd (or when a
@@ -1214,14 +1231,14 @@ def slim2d_cross_section(*, n_rf: int = 6,
         ok = (n_rf % 2 == 1) or center_dc
         if not ok:
             raise ValueError(
-                "mirror_x with even n_rf and no centre electrode is NOT "
+                "mirror_x with even n_rf and no center electrode is NOT "
                 "a symmetry: the fold maps RF_A rails onto RF_B rails. "
                 "Use odd n_rf, add center_dc=True, or drop mirror_x.")
 
     # lateral layout: [G1][gap?G2][edge_gap][rails (+ centre)][mirrored]
     g2 = float(guard2_w_mm) if guard2_w_mm else 0.0
     end_w = guard_w_mm + ((guard_gap_mm + g2) if g2 else 0.0)
-    n_dc_rails = (n_rf // 2 - 1) if dc_every_pairs else 0
+    n_dc_rails = (n_rf // dc_period - 1) if dc_period else 0
     span = (n_rf - 1) * pitch_mm + rail_w_mm
     if center_dc:
         span += pitch_mm                      # one extra slot mid-run
@@ -1281,8 +1298,10 @@ def slim2d_cross_section(*, n_rf: int = 6,
             cx = x + (rail_w_mm - center_w_mm) / 2.0
             els.append(ElectrodeSpec(name="DC_center", dc=0.0,
                                      shapes=rects(cx, center_w_mm)))
-        elif dc_every_pairs and slot % 3 == 2:
-            # every third slot is a DC rail: RF RF | DC | RF RF | DC ...
+        elif dc_period and slot % (dc_period + 1) == dc_period:
+            # after every dc_period RF slots comes a DC slot: period 2 is
+            # RF RF | DC | RF RF | DC ..., period 1 is RF | DC | RF | DC ...
+            # (the run ends on an RF slot because n_dc_rails = groups - 1)
             cx = x + (rail_w_mm - dc_w_mm) / 2.0
             dc_shapes.extend(rects(cx, dc_w_mm))
         else:
@@ -1332,4 +1351,258 @@ def slim2d_cross_section(*, n_rf: int = 6,
     if errs:
         raise ValueError("slim2d_cross_section produced an invalid spec "
                          f"— parameter conflict: {errs}")
+    return spec
+
+
+# ---------------------------------------------------------------------------
+# 2-D slice -> 3-D segmented travelling-wave device
+# ---------------------------------------------------------------------------
+
+TW_LATERAL_PATTERNS = ("straight", "chevron", "ramp")
+
+
+def tw_lateral_offsets(n_rails: int, pattern="straight") -> tuple:
+    """Per-rail TW phase offsets, in phase steps, across the lateral RF
+    rails (ordered by x). Rail j in z-segment k carries TW phase
+    (k + offsets[j]) mod n_tw, so the offsets describe how the wavefront
+    is arranged ACROSS the channel:
+
+      "straight"  (0, 0, 0, ...)      every rail in a segment shares one
+                                      phase: 1111 / 2222 / 3333 ...
+      "chevron"   (0, 1, ..., 1, 0)   symmetric about the channel axis,
+                                      the outer rails lagging the centre
+                                      by one step per rail: 12321 / 23432
+      "ramp"      (0, 1, 2, ...)      a lateral tilt, one step per rail
+      a sequence of n_rails ints      any explicit arrangement
+
+    Offsets are taken modulo n_tw by the builder, so a value may exceed
+    the phase count. Refuses an unknown pattern name or an explicit
+    sequence of the wrong length.
+    """
+    if n_rails < 1:
+        raise ValueError(f"tw_lateral_offsets: n_rails must be >= 1, "
+                         f"got {n_rails}")
+    if isinstance(pattern, str):
+        if pattern == "straight":
+            return tuple(0 for _ in range(n_rails))
+        if pattern == "chevron":
+            return tuple(min(j, n_rails - 1 - j) for j in range(n_rails))
+        if pattern == "ramp":
+            return tuple(range(n_rails))
+        raise ValueError(
+            f"tw_lateral_offsets: unknown pattern {pattern!r}; one of "
+            f"{TW_LATERAL_PATTERNS} or an explicit sequence of "
+            f"{n_rails} ints")
+    offs = tuple(pattern)
+    if len(offs) != n_rails:
+        raise ValueError(
+            f"tw_lateral_offsets: explicit pattern has {len(offs)} "
+            f"entries for {n_rails} RF rails")
+    bad = [o for o in offs if int(o) != o]
+    if bad:
+        raise ValueError(f"tw_lateral_offsets: offsets must be integers "
+                         f"(phase steps), got {bad}")
+    return tuple(int(o) for o in offs)
+
+
+def tw_phase_table(n_rails: int, n_tw: int, n_segments: int,
+                   pattern="straight"):
+    """The (n_segments x n_rails) table of 1-based TW phase numbers the
+    builder will assign, for printing before a solve: row k is the z
+    segment, column j the lateral RF rail. Pure arithmetic, no spec."""
+    offs = tw_lateral_offsets(n_rails, pattern)
+    return [[(k + offs[j]) % n_tw + 1 for j in range(n_rails)]
+            for k in range(n_segments)]
+
+
+def slim_tw3d_from_slice(slice_spec, *, n_tw: int, lz_mm: float,
+                         pitch_z_mm: float, n_periods: int,
+                         tw_f_hz: float, tw_v: float,
+                         tw_waveform: str = "square",
+                         tw_direction: int = +1,
+                         lateral="straight",
+                         clearance_mm: float = 0.15,
+                         h_mm: Optional[float] = None,
+                         name: Optional[str] = None):
+    """Promote a two-board planar SLIM cross-section to a 3-D segmented
+    travelling-wave device, in the ruled frame: x = lateral (the slice's
+    x, verbatim), y = the gap axis, mirrored about the channel midline
+    and stored as the non-negative half (plate at [half_gap, half_gap +
+    t], the solver unfolds), z = transport.
+
+    Every electrode of the slice that belongs to a drive group is an RF
+    rail: it is cut into n_tw * n_periods segments of lz_mm metal at
+    pitch_z_mm along z, and segment k of lateral rail j carries BOTH its
+    rail's drive group and TW phase (k + offsets[j]) mod n_tw, offsets
+    from tw_lateral_offsets(n_rails, lateral). Segments sharing (drive
+    group, TW phase) merge into one electrode, so the basis count is
+    (groups x n_tw) + the continuous electrodes however many segments
+    there are. Electrodes in no drive group (guards, interstitial DC
+    rails) run continuous along the full length and keep their names,
+    DC and colours. The transport axis is never the mirrored one:
+    mirroring the phase sequence would turn the travelling wave into a
+    standing one.
+
+    tw_direction (+1 or -1) is the direction the wave TRAVELS along z.
+    Every drive is sin(w t + phase), so a segment whose phase is larger
+    peaks EARLIER; for the crest to move toward +z, the phase must
+    DECREASE with segment index. TW phase number p (1-based) therefore
+    gets phase_deg = (-tw_direction * (p - 1) * 360 / n_tw) mod 360. The
+    ion is born one segment pitch in from the end the wave moves AWAY
+    from (z = pitch for +1, the far end for -1), launched along the
+    wave.
+
+    Lattice: width is the slice's; the stored half-height is half_gap +
+    t + clearance_mm and the depth is the segment run plus one end gap,
+    each covered up to a whole number of cells at h_mm (default: the
+    slice's pitch). The slice's source, gas and integration carry over,
+    with the ion placed on the channel axis one segment pitch in from
+    z = 0 and launched along +z. Returns the validated SimSpec; refuses
+    on any inconsistency it can name.
+    """
+    import json as _json
+    from ion_gym.io.sim_spec import SimSpec
+    if n_tw < 2:
+        raise ValueError(f"n_tw must be >= 2 phases, got {n_tw}")
+    if n_periods < 1:
+        raise ValueError(f"n_periods must be >= 1, got {n_periods}")
+    if lz_mm <= 0 or pitch_z_mm <= 0:
+        raise ValueError(f"lz_mm {lz_mm} and pitch_z_mm {pitch_z_mm} must "
+                         f"be positive")
+    if lz_mm > pitch_z_mm:
+        raise ValueError(f"lz_mm {lz_mm} exceeds pitch_z_mm {pitch_z_mm} "
+                         f"— segments would overlap")
+    if clearance_mm < 0:
+        raise ValueError(f"clearance_mm must be >= 0, got {clearance_mm}")
+    if tw_direction not in (+1, -1):
+        raise ValueError(f"tw_direction must be +1 (wave toward +z) or -1 "
+                         f"(toward -z), got {tw_direction!r}")
+
+    d2 = _json.loads(slice_spec.to_json())
+    g2 = d2["geometry"]
+    if float(g2.get("depth_mm") or 0.0) != 0.0:
+        raise ValueError("slim_tw3d_from_slice takes a planar (depth 0) "
+                         f"slice; got depth_mm={g2.get('depth_mm')}")
+    h = float(h_mm) if h_mm is not None else float(g2["mm_per_gu"])
+
+    # ---- the two boards: find them from the shapes, not from a rule ----
+    rects = [(e, s) for e in g2["electrodes"] for s in e["shapes"]]
+    if not rects or any(s.get("type") != "rect" for _, s in rects):
+        raise ValueError("slim_tw3d_from_slice needs a slice made of rect "
+                         "shapes only (two boards of rails)")
+    y_lo = min(float(s["y_mm"]) for _, s in rects)
+    bottom = [(e, s) for e, s in rects if float(s["y_mm"]) == y_lo]
+    top = [(e, s) for e, s in rects if float(s["y_mm"]) != y_lo]
+    if not top:
+        raise ValueError("slice has a single board; a two-board slice is "
+                         "needed for a mirrored gap")
+    t_vals = sorted({float(s["height_mm"]) for _, s in bottom})
+    if len(t_vals) != 1:
+        raise ValueError(f"bottom-board shapes differ in thickness: "
+                         f"{t_vals}; one board thickness is needed")
+    board_t = t_vals[0]
+    y_hi_vals = sorted({float(s["y_mm"]) for _, s in top})
+    if len(y_hi_vals) != 1:
+        raise ValueError(f"top-board shapes sit at several y: {y_hi_vals}; "
+                         f"two flat boards are needed")
+    gap = y_hi_vals[0] - (y_lo + board_t)
+    if gap <= 0:
+        raise ValueError(f"boards overlap or touch: gap {gap} mm")
+    half_gap = gap / 2.0
+
+    # ---- rails: drive-group electrodes, ordered by x ---------------------
+    rails = sorted(((float(s["x_mm"]), float(s["width_mm"]), e)
+                    for e, s in bottom if e.get("rf_groups")),
+                   key=lambda r: r[0])
+    if not rails:
+        raise ValueError("no electrode of the slice belongs to a drive "
+                         "group; nothing to segment")
+    for _, _, e in rails:
+        if len(e["rf_groups"]) != 1:
+            raise ValueError(
+                f"rail {e['name']!r} belongs to {e['rf_groups']}; one "
+                f"confining drive group per rail is what the segmentation "
+                f"superposes a TW phase onto")
+    offs = tw_lateral_offsets(len(rails), lateral)
+    n_seg = n_tw * n_periods
+    Lz_raw = n_seg * pitch_z_mm + (pitch_z_mm - lz_mm)
+
+    W = cover_extent_mm(float(g2["width_mm"]), h)
+    Hhalf = cover_extent_mm(half_gap + board_t + clearance_mm, h)
+    Lz = cover_extent_mm(Lz_raw, h)
+
+    def seg_rect(x0, w, k):
+        z0 = k * pitch_z_mm + (pitch_z_mm - lz_mm) / 2.0
+        return dict(type="rect", x_mm=x0, y_mm=half_gap, width_mm=w,
+                    height_mm=board_t,
+                    extrude=dict(axis="z", lo_mm=z0, hi_mm=z0 + lz_mm))
+
+    def cont_rect(x0, w):
+        return dict(type="rect", x_mm=x0, y_mm=half_gap, width_mm=w,
+                    height_mm=board_t,
+                    extrude=dict(axis="z", lo_mm=0.0, hi_mm=Lz))
+
+    families = {}            # (group, phase) -> dict(shapes, dc, color)
+    for j, (x0, w, e) in enumerate(rails):
+        grp = e["rf_groups"][0]
+        for k in range(n_seg):
+            key = (grp, (k + offs[j]) % n_tw)
+            fam = families.setdefault(
+                key, dict(shapes=[], dc=float(e.get("dc") or 0.0),
+                          color=e.get("color"), is_grid=bool(e.get("is_grid"))))
+            if fam["dc"] != float(e.get("dc") or 0.0):
+                raise ValueError(
+                    f"rails sharing drive {grp} and TW phase {key[1]+1} "
+                    f"carry different DC biases ({fam['dc']} vs "
+                    f"{e.get('dc')}); one family, one DC")
+            fam["shapes"].append(seg_rect(x0, w, k))
+
+    taken = {gr["name"] for gr in g2["rf_groups"]}
+    tw_names = [f"TW{k+1}" for k in range(n_tw)]
+    clash = sorted(taken & set(tw_names))
+    if clash:
+        raise ValueError(f"the slice already defines drive group(s) "
+                         f"{clash}; the TW groups need those names")
+
+    els = []
+    for (grp, ph), fam in sorted(families.items()):
+        els.append(dict(name=f"{grp}_tw{ph+1}", dc=fam["dc"],
+                        rf_groups=[grp, f"TW{ph+1}"], shapes=fam["shapes"],
+                        stl=None, is_grid=fam["is_grid"], dc_group=None,
+                        dc_index=None, dc_weight=None, color=fam["color"],
+                        basis=None))
+    for e in g2["electrodes"]:
+        if e.get("rf_groups"):
+            continue
+        shapes = [cont_rect(float(s["x_mm"]), float(s["width_mm"]))
+                  for s in e["shapes"] if float(s["y_mm"]) == y_lo]
+        if shapes:
+            els.append(dict(e, shapes=shapes))
+
+    groups = list(g2["rf_groups"]) + [
+        dict(name=tw_names[k], frequency_hz=float(tw_f_hz),
+             amplitude_v=float(tw_v),
+             phase_deg=(-tw_direction * k * 360.0 / n_tw) % 360.0,
+             duty=0.5, offset_v=0.0, waveform=tw_waveform,
+             table_t_us=[], table_v=[], interp="hold", pe_mode=None)
+        for k in range(n_tw)]
+
+    d3 = dict(d2)
+    d3["name"] = name or (f"segmented TW 3-D — {n_tw} phases, {tw_v:g} V @ "
+                          f"{tw_f_hz:g} Hz, Lz {lz_mm:g}/{pitch_z_mm:g} mm, "
+                          f"lateral {lateral if isinstance(lateral, str) else tuple(lateral)}")
+    d3["geometry"] = dict(
+        g2, width_mm=W, height_mm=Hhalf, depth_mm=Lz, mm_per_gu=h,
+        electrodes=els, rf_groups=groups,
+        symmetry=dict(coords="xyz",
+                      planes=dict(x="none", y="mirror", z="none")))
+    z_birth = pitch_z_mm if tw_direction > 0 else Lz - pitch_z_mm
+    d3["source"] = dict(d2["source"], x0_mm=W / 2.0, y0_mm=0.0,
+                        z0_mm=z_birth,
+                        direction=[0.0, 0.0, float(tw_direction)])
+    spec = SimSpec.from_dict(d3)
+    errs = spec.validate()
+    if errs:
+        raise ValueError("slim_tw3d_from_slice produced an invalid spec: "
+                         + "; ".join(errs))
     return spec

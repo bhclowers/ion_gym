@@ -1,0 +1,67 @@
+{
+ "request": {
+  "body": {
+   "files": [
+    "rod_mx.stl",
+    "rod_my.stl",
+    "rod_px.stl",
+    "rod_py.stl",
+    "not_a_mesh.stl"
+   ]
+  },
+  "method": "POST",
+  "path": "/api/upload"
+ },
+ "response": {
+  "command": "upload",
+  "ok": true,
+  "result": {
+   "manifest": {
+    "rod_mx.stl": "45b31e01ee20adaf6c57a19bbeb69734f8e01f645c97288069989de519e3a6f8",
+    "rod_my.stl": "4d7d330aeecfbc010d36fc73bf7884ca10fccf5ed84dbe68bede40fdcad748e3",
+    "rod_px.stl": "24bcd0e84cc3cf328ec1537dd3be4383e95fb7f7f265a74a4a3a95b9f26cae0a",
+    "rod_py.stl": "a83953a3071dcb69958061e088335ef9c8f9800613c26f0d14d61dd9cd50d20b"
+   },
+   "meshes": [
+    {
+     "faces": 12,
+     "file": "rod_mx.stl",
+     "reason": null,
+     "sha256": "45b31e01ee20adaf6c57a19bbeb69734f8e01f645c97288069989de519e3a6f8",
+     "staged": true
+    },
+    {
+     "faces": 12,
+     "file": "rod_my.stl",
+     "reason": null,
+     "sha256": "4d7d330aeecfbc010d36fc73bf7884ca10fccf5ed84dbe68bede40fdcad748e3",
+     "staged": true
+    },
+    {
+     "faces": 12,
+     "file": "rod_px.stl",
+     "reason": null,
+     "sha256": "24bcd0e84cc3cf328ec1537dd3be4383e95fb7f7f265a74a4a3a95b9f26cae0a",
+     "staged": true
+    },
+    {
+     "faces": 12,
+     "file": "rod_py.stl",
+     "reason": null,
+     "sha256": "a83953a3071dcb69958061e088335ef9c8f9800613c26f0d14d61dd9cd50d20b",
+     "staged": true
+    },
+    {
+     "faces": null,
+     "file": "not_a_mesh.stl",
+     "reason": "uploaded STL 'not_a_mesh.stl': not a usable electrode mesh -- it has no triangles (the file is empty, truncated or not an STL). Re-export a closed solid from CAD.",
+     "sha256": "9403d89f24ab7db1a111b8bf7e2abbd5a247907226aa189d1153acde34f8ba70",
+     "staged": false
+    }
+   ],
+   "notes": [
+    "4 of 5 mesh(es) staged by their content in the uploads folder; nothing is loaded until a deck is made from them (deck.from_meshes); 1 not read as an STL, each row says why: not_a_mesh.stl"
+   ]
+  }
+ }
+}

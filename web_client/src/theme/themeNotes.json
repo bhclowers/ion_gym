@@ -1,0 +1,680 @@
+{
+ "about": "Generated from ion_gym/viz/theme_tokens.json by ion_gym.viz.theme.theme_notes_json; do not edit.",
+ "notes": {
+  "bugaloo": {
+   "mode": "bugaloo",
+   "label": "Electric Bugaloo",
+   "checks": 19,
+   "failed": [
+    {
+     "id": "series_band",
+     "subject": "Series palette",
+     "check": "lightness inside OKLCH L 0.48 to 0.67",
+     "detail": "6 of 8 outside: #00f0ff L 0.87, #ffe600 L 0.92, #39ff14 L 0.87, #ff00ff L 0.70, #ff6a00 L 0.70, #00ff9c L 0.88"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #ffe600 and #39ff14 ΔE 1.8, protan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #39ff14 and #00ff9c ΔE 9.9"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#e830e0 to #ff50b8 ΔL 0.040; #ff50b8 to #ff7a80 ΔL 0.032; #ff7a80 to #ffa040 ΔL 0.051"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#33005c 1.28:1, ΔE 20.2"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #00f0ff ΔE 0.0 from slot 1 #00f0ff, the same color; nearest other series color: #39ff14 ΔE 0.0 from slot 5 #39ff14; 7 of the 8 drive fills are series colors themselves"
+    },
+    {
+     "id": "electrode_fills_hue",
+     "subject": "Electrode fills",
+     "check": "none in the blue hues (OKLCH 205° to 300°)",
+     "detail": "#00c4dc at 210°, #0098b4 at 217°, #0e6f8c at 225°, #2a4a6a at 250°, #3d3d5c at 284°, #4b4bff at 274°"
+    },
+    {
+     "id": "electrode_fills_contrast",
+     "subject": "Electrode fills",
+     "check": "3:1 on the surface, or a stated miss",
+     "detail": "under 3:1: #2a4a6a 2.26:1, #3d3d5c 2.00:1, #6a2f73 2.24:1, #94268f 2.90:1"
+    }
+   ],
+   "text": "Electric Bugaloo fails 8 of 19 checks: Series palette, lightness inside OKLCH L 0.48 to 0.67 (6 of 8 outside: #00f0ff L 0.87, #ffe600 L 0.92, #39ff14 L 0.87, #ff00ff L 0.70, #ff6a00 L 0.70, #00ff9c L 0.88); Series palette, color-blind separation of all pairs, ΔE 8 (worst #ffe600 and #39ff14 ΔE 1.8, protan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #39ff14 and #00ff9c ΔE 9.9); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#e830e0 to #ff50b8 ΔL 0.040; #ff50b8 to #ff7a80 ΔL 0.032; #ff7a80 to #ffa040 ΔL 0.051); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#33005c 1.28:1, ΔE 20.2); Electrode fills, ΔE 15 or more from series slot 1 (worst #00f0ff ΔE 0.0 from slot 1 #00f0ff, the same color; nearest other series color: #39ff14 ΔE 0.0 from slot 5 #39ff14; 7 of the 8 drive fills are series colors themselves); Electrode fills, none in the blue hues (OKLCH 205° to 300°) (#00c4dc at 210°, #0098b4 at 217°, #0e6f8c at 225°, #2a4a6a at 250°, #3d3d5c at 284°, #4b4bff at 274°); Electrode fills, 3:1 on the surface, or a stated miss (under 3:1: #2a4a6a 2.26:1, #3d3d5c 2.00:1, #6a2f73 2.24:1, #94268f 2.90:1).",
+   "imported": null
+  },
+  "kicad_2020": {
+   "mode": "kicad_2020",
+   "label": "KiCad 2020",
+   "checks": 29,
+   "failed": [
+    {
+     "id": "series_band",
+     "subject": "Series palette",
+     "check": "lightness inside OKLCH L 0.48 to 0.67",
+     "detail": "4 of 8 outside: #840000 L 0.39, #c2c200 L 0.79, #000084 L 0.28, #840084 L 0.43"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #c20000 and #008400 ΔE 1.0, deutan"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #c20000 and #008400 ΔE 1.0, deutan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #008400 and #848400 ΔE 11.8"
+    },
+    {
+     "id": "series_contrast",
+     "subject": "Series palette",
+     "check": "3:1 on the plot surface",
+     "detail": "#840000 1.80:1, #c20000 3.00:1, #000084 1.21:1, #840084 2.11:1"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059"
+    },
+    {
+     "id": "electrode_scheme_fills_turbo",
+     "subject": "Electrode fills turbo (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 8.8 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.55:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from KiCad color schemes (pointhi/kicad-color-schemes), not reviewed: KiCad 2020 (KiCad color schemes), by not stated in the file (CC0-1.0). KiCad 2020 fails 7 of 29 checks: Series palette, lightness inside OKLCH L 0.48 to 0.67 (4 of 8 outside: #840000 L 0.39, #c2c200 L 0.79, #000084 L 0.28, #840084 L 0.43); Series palette, color-blind separation of neighbors, ΔE 8 (worst #c20000 and #008400 ΔE 1.0, deutan); Series palette, color-blind separation of all pairs, ΔE 8 (worst #c20000 and #008400 ΔE 1.0, deutan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #008400 and #848400 ΔE 11.8); Series palette, 3:1 on the plot surface (#840000 1.80:1, #c20000 3.00:1, #000084 1.21:1, #840084 2.11:1); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059); Electrode fills turbo (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 8.8 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.55:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "kicad/kicad_2020.json",
+    "project": "KiCad color schemes (pointhi/kicad-color-schemes)"
+   }
+  },
+  "outrun_dark": {
+   "mode": "outrun_dark",
+   "label": "Outrun Dark",
+   "checks": 29,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 1.63:1"
+    },
+    {
+     "id": "series_band",
+     "subject": "Series palette",
+     "check": "lightness inside OKLCH L 0.48 to 0.67",
+     "detail": "6 of 8 outside: #66b0ff L 0.74, #fc8d28 L 0.75, #59f176 L 0.85, #f3e877 L 0.92, #0ef0f0 L 0.87, #f003ef L 0.67"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #59f176 and #f3e877 ΔE 1.4, protan"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #59f176 and #f3e877 ΔE 1.4, protan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #f10596 and #f003ef ΔE 13.5"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #7abcb4 ΔE 12.5 from slot 1 #66b0ff; nearest other series color: #ed8e54 ΔE 3.9 from slot 2 #fc8d28"
+    },
+    {
+     "id": "electrode_scheme_dc_purple_teal",
+     "subject": "DC voltage scale Purple–teal (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 12.5 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_turbo",
+     "subject": "Electrode fills turbo (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 10.9 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.71:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Outrun Dark (Base16/Tinted Theming), by Hugo Delahousse (http://github.com/hugodelahousse/) (MIT). Outrun Dark fails 9 of 29 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 1.63:1); Series palette, lightness inside OKLCH L 0.48 to 0.67 (6 of 8 outside: #66b0ff L 0.74, #fc8d28 L 0.75, #59f176 L 0.85, #f3e877 L 0.92, #0ef0f0 L 0.87, #f003ef L 0.67); Series palette, color-blind separation of neighbors, ΔE 8 (worst #59f176 and #f3e877 ΔE 1.4, protan); Series palette, color-blind separation of all pairs, ΔE 8 (worst #59f176 and #f3e877 ΔE 1.4, protan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #f10596 and #f003ef ΔE 13.5); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059); Electrode fills, ΔE 15 or more from series slot 1 (worst #7abcb4 ΔE 12.5 from slot 1 #66b0ff; nearest other series color: #ed8e54 ΔE 3.9 from slot 2 #fc8d28); DC voltage scale Purple–teal (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 12.5 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)); Electrode fills turbo (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 10.9 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.71:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "base16/outrun-dark.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  },
+  "gruvbox_dark_hard": {
+   "mode": "gruvbox_dark_hard",
+   "label": "Gruvbox Dark Hard",
+   "checks": 29,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 1.35:1"
+    },
+    {
+     "id": "series_band",
+     "subject": "Series palette",
+     "check": "lightness inside OKLCH L 0.48 to 0.67",
+     "detail": "6 of 8 outside: #83a598 L 0.69, #fe8019 L 0.73, #b8bb26 L 0.77, #fabd2f L 0.83, #d3869b L 0.71, #8ec07c L 0.76"
+    },
+    {
+     "id": "series_chroma",
+     "subject": "Series palette",
+     "check": "chroma 0.1 or more",
+     "detail": "#83a598 C 0.042, #d3869b C 0.098"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #fb4934 and #d65d0e ΔE 2.6, protan"
+    },
+    {
+     "id": "series_normal_neighbors",
+     "subject": "Series palette",
+     "check": "normal-vision separation of neighbors, ΔE 15",
+     "detail": "worst #fb4934 and #d65d0e ΔE 7.9"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #83a598 and #d3869b ΔE 1.9, deutan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #b8bb26 and #8ec07c ΔE 7.9"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#7e03a8 1.93:1, ΔE 30.4"
+    },
+    {
+     "id": "signed_neutral",
+     "subject": "Signed scale (Blue–red)",
+     "check": "neutral 2:1 and ΔE 15",
+     "detail": "1.94:1, ΔE 17.9"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #75b1a3 ΔE 3.4 from slot 1 #83a598; nearest other series color: #ef7926 ΔE 3.3 from slot 2 #fe8019"
+    },
+    {
+     "id": "electrode_scheme_dc_purple_teal",
+     "subject": "DC voltage scale Purple–teal (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 1.4 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.98:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_plotly",
+     "subject": "Electrode fills Plotly (plotly)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 12.8 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 11.5 from Sand (stated: ΔE 11.5 from Sand, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_dark24",
+     "subject": "Electrode fills Dark24 (plotly)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 9.6 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.69:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 14.0 from Mid gray (stated: ΔE 14.0 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_turbo",
+     "subject": "Electrode fills turbo (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 12.3 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.19:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Gruvbox dark, hard (Base16/Tinted Theming), by Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox) (MIT). Gruvbox Dark Hard fails 15 of 29 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 1.35:1); Series palette, lightness inside OKLCH L 0.48 to 0.67 (6 of 8 outside: #83a598 L 0.69, #fe8019 L 0.73, #b8bb26 L 0.77, #fabd2f L 0.83, #d3869b L 0.71, #8ec07c L 0.76); Series palette, chroma 0.1 or more (#83a598 C 0.042, #d3869b C 0.098); Series palette, color-blind separation of neighbors, ΔE 8 (worst #fb4934 and #d65d0e ΔE 2.6, protan); Series palette, normal-vision separation of neighbors, ΔE 15 (worst #fb4934 and #d65d0e ΔE 7.9); Series palette, color-blind separation of all pairs, ΔE 8 (worst #83a598 and #d3869b ΔE 1.9, deutan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #b8bb26 and #8ec07c ΔE 7.9); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#7e03a8 1.93:1, ΔE 30.4); Signed scale (Blue–red), neutral 2:1 and ΔE 15 (1.94:1, ΔE 17.9); Electrode fills, ΔE 15 or more from series slot 1 (worst #75b1a3 ΔE 3.4 from slot 1 #83a598; nearest other series color: #ef7926 ΔE 3.3 from slot 2 #fe8019); DC voltage scale Purple–teal (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 1.4 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.98:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)); Electrode fills Plotly (plotly), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 12.8 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 11.5 from Sand (stated: ΔE 11.5 from Sand, warned in the note for the neutral chosen)); Electrode fills Dark24 (plotly), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 9.6 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.69:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 14.0 from Mid gray (stated: ΔE 14.0 from Mid gray, warned in the note for the neutral chosen)); Electrode fills turbo (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 12.3 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.19:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "base16/gruvbox-dark-hard.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  },
+  "monokai": {
+   "mode": "monokai",
+   "label": "Monokai",
+   "checks": 29,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 1.88:1"
+    },
+    {
+     "id": "series_band",
+     "subject": "Series palette",
+     "check": "lightness inside OKLCH L 0.48 to 0.67",
+     "detail": "6 of 8 outside: #66d9ef L 0.83, #fd971f L 0.77, #a6e22e L 0.84, #f4bf75 L 0.84, #ae81ff L 0.70, #a1efe4 L 0.90"
+    },
+    {
+     "id": "series_chroma",
+     "subject": "Series palette",
+     "check": "chroma 0.1 or more",
+     "detail": "#a1efe4 C 0.078"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #a6e22e and #f4bf75 ΔE 4.6, deutan"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #a6e22e and #f4bf75 ΔE 4.6, deutan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #66d9ef and #a1efe4 ΔE 8.9"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#7e03a8 1.75:1, ΔE 29.0"
+    },
+    {
+     "id": "signed_neutral",
+     "subject": "Signed scale (Blue–red)",
+     "check": "neutral 2:1 and ΔE 15",
+     "detail": "1.76:1, ΔE 14.7"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #9bc5be ΔE 8.0 from slot 1 #66d9ef; nearest other series color: #be794f ΔE 4.6 from slot 8 #cc6633"
+    },
+    {
+     "id": "electrode_scheme_dc_coolwarm",
+     "subject": "DC voltage scale coolwarm (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 8.8 from series slot 1 (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); none in the blue hues: 5 in the blue hues (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); 3:1 on the surface: 2 under 3:1 (down to 2.76:1, with Pale gray) (not stated)"
+    },
+    {
+     "id": "electrode_scheme_dc_purple_teal",
+     "subject": "DC voltage scale Purple–teal (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 9.5 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.70:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_dc_teal_red",
+     "subject": "DC voltage scale Teal–red (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 9.3 from series slot 1 (stated: near the first path color (ΔE 14.8 from series slot 1), named in its note); 3:1 on the surface: 1 under 3:1 (down to 2.80:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.5 from Mid gray (stated: ΔE 9.5 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_plotly",
+     "subject": "Electrode fills Plotly (plotly)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 13.7 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 11.5 from Sand (stated: ΔE 11.5 from Sand, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_turbo",
+     "subject": "Electrode fills turbo (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 6.2 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.98:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Monokai (Base16/Tinted Theming), by Wimer Hazenberg (http://www.monokai.nl) (MIT). Monokai fails 15 of 29 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 1.88:1); Series palette, lightness inside OKLCH L 0.48 to 0.67 (6 of 8 outside: #66d9ef L 0.83, #fd971f L 0.77, #a6e22e L 0.84, #f4bf75 L 0.84, #ae81ff L 0.70, #a1efe4 L 0.90); Series palette, chroma 0.1 or more (#a1efe4 C 0.078); Series palette, color-blind separation of neighbors, ΔE 8 (worst #a6e22e and #f4bf75 ΔE 4.6, deutan); Series palette, color-blind separation of all pairs, ΔE 8 (worst #a6e22e and #f4bf75 ΔE 4.6, deutan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #66d9ef and #a1efe4 ΔE 8.9); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#7e03a8 1.75:1, ΔE 29.0); Signed scale (Blue–red), neutral 2:1 and ΔE 15 (1.76:1, ΔE 14.7); Electrode fills, ΔE 15 or more from series slot 1 (worst #9bc5be ΔE 8.0 from slot 1 #66d9ef; nearest other series color: #be794f ΔE 4.6 from slot 8 #cc6633); DC voltage scale coolwarm (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 8.8 from series slot 1 (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); none in the blue hues: 5 in the blue hues (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); 3:1 on the surface: 2 under 3:1 (down to 2.76:1, with Pale gray) (not stated)); DC voltage scale Purple–teal (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 9.5 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.70:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)); DC voltage scale Teal–red (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 9.3 from series slot 1 (stated: near the first path color (ΔE 14.8 from series slot 1), named in its note); 3:1 on the surface: 1 under 3:1 (down to 2.80:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.5 from Mid gray (stated: ΔE 9.5 from Mid gray, warned in the note for the neutral chosen)); Electrode fills Plotly (plotly), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 13.7 from series slot 1 (not stated); ΔE 15 or more from every offered neutral: ΔE 11.5 from Sand (stated: ΔE 11.5 from Sand, warned in the note for the neutral chosen)); Electrode fills turbo (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 6.2 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.98:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.7 from Pale gray (stated: ΔE 13.7 from Pale gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "base16/monokai.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  },
+  "solarized_dark": {
+   "mode": "solarized_dark",
+   "label": "Solarized Dark",
+   "checks": 29,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 1.21:1"
+    },
+    {
+     "id": "marks",
+     "subject": "Focus ring, accent and field boundary",
+     "check": "3:1 on every interface surface",
+     "detail": "worst accent on accent soft 1.46:1"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #859900 and #b58900 ΔE 1.5, deutan"
+    },
+    {
+     "id": "series_normal_neighbors",
+     "subject": "Series palette",
+     "check": "normal-vision separation of neighbors, ΔE 15",
+     "detail": "worst #859900 and #b58900 ΔE 8.3"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #cb4b16 and #dc322f ΔE 1.4, deutan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #cb4b16 and #dc322f ΔE 5.3"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#7e03a8 1.76:1, ΔE 29.2"
+    },
+    {
+     "id": "signed_neutral",
+     "subject": "Signed scale (Blue–red)",
+     "check": "neutral 2:1 and ΔE 15",
+     "detail": "1.78:1, ΔE 16.0"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #51938b ΔE 12.0 from slot 1 #268bd2; nearest other series color: #3b9d95 ΔE 1.3 from slot 6 #2aa198"
+    },
+    {
+     "id": "electrode_scheme_dc_coolwarm",
+     "subject": "DC voltage scale coolwarm (matplotlib)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 5.1 from series slot 1 (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); none in the blue hues: 5 in the blue hues (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); 3:1 on the surface: 2 under 3:1 (down to 2.79:1, with Pale gray) (not stated)"
+    },
+    {
+     "id": "electrode_scheme_dc_purple_teal",
+     "subject": "DC voltage scale Purple–teal (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 12.2 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.73:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_dc_teal_red",
+     "subject": "DC voltage scale Teal–red (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 11.6 from series slot 1 (stated: near the first path color (ΔE 14.8 from series slot 1), named in its note); 3:1 on the surface: 1 under 3:1 (down to 2.82:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.5 from Mid gray (stated: ΔE 9.5 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_dark24",
+     "subject": "Electrode fills Dark24 (plotly)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 14.1 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.54:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 14.0 from Mid gray (stated: ΔE 14.0 from Mid gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Solarized Dark (Base16/Tinted Theming), by Ethan Schoonover (modified by aramisgithub) (MIT). Solarized Dark fails 14 of 29 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 1.21:1); Focus ring, accent and field boundary, 3:1 on every interface surface (worst accent on accent soft 1.46:1); Series palette, color-blind separation of neighbors, ΔE 8 (worst #859900 and #b58900 ΔE 1.5, deutan); Series palette, normal-vision separation of neighbors, ΔE 15 (worst #859900 and #b58900 ΔE 8.3); Series palette, color-blind separation of all pairs, ΔE 8 (worst #cb4b16 and #dc322f ΔE 1.4, deutan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #cb4b16 and #dc322f ΔE 5.3); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#7e03a8 to #99159f ΔL 0.041; #99159f to #b12a90 ΔL 0.043; #b12a90 to #c5407e ΔL 0.045; #c5407e to #d6556d ΔL 0.045; #d6556d to #e66c5c ΔL 0.051; #e66c5c to #f2844b ΔL 0.050; #f2844b to #fa9e3b ΔL 0.052; #fa9e3b to #feba2c ΔL 0.054; #feba2c to #fad824 ΔL 0.054; #fad824 to #f0f921 ΔL 0.059); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#7e03a8 1.76:1, ΔE 29.2); Signed scale (Blue–red), neutral 2:1 and ΔE 15 (1.78:1, ΔE 16.0); Electrode fills, ΔE 15 or more from series slot 1 (worst #51938b ΔE 12.0 from slot 1 #268bd2; nearest other series color: #3b9d95 ΔE 1.3 from slot 6 #2aa198); DC voltage scale coolwarm (matplotlib), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 5.1 from series slot 1 (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); none in the blue hues: 5 in the blue hues (stated: a blue pole, offered with ⚠ on its chip and the ΔE in its note); 3:1 on the surface: 2 under 3:1 (down to 2.79:1, with Pale gray) (not stated)); DC voltage scale Purple–teal (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 12.2 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 2.73:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.7 from Mid gray (stated: ΔE 9.7 from Mid gray, warned in the note for the neutral chosen)); DC voltage scale Teal–red (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 11.6 from series slot 1 (stated: near the first path color (ΔE 14.8 from series slot 1), named in its note); 3:1 on the surface: 1 under 3:1 (down to 2.82:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 9.5 from Mid gray (stated: ΔE 9.5 from Mid gray, warned in the note for the neutral chosen)); Electrode fills Dark24 (plotly), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 14.1 from series slot 1 (not stated); 3:1 on the surface: 1 under 3:1 (down to 1.54:1, with Pale gray) (stated: 1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 14.0 from Mid gray (stated: ΔE 14.0 from Mid gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "base16/solarized-dark.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  },
+  "github_light_colorblind": {
+   "mode": "github_light_colorblind",
+   "label": "GitHub Light Colorblind",
+   "checks": 34,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 2.42:1"
+    },
+    {
+     "id": "series_chroma",
+     "subject": "Series palette",
+     "check": "chroma 0.1 or more",
+     "detail": "#1b7c83 C 0.084"
+    },
+    {
+     "id": "series_normal_neighbors",
+     "subject": "Series palette",
+     "check": "normal-vision separation of neighbors, ΔE 15",
+     "detail": "worst #bc4c00 and #953800 ΔE 9.4"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #953800 and #953800 ΔE 0.0, deutan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #953800 and #953800 ΔE 0.0"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#6a00a8 to #8f0da4 ΔL 0.056; #8f0da4 to #b12a90 ΔL 0.059"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#f0f921 1.15:1, ΔE 21.2"
+    },
+    {
+     "id": "signed_neutral",
+     "subject": "Signed scale (Blue–red)",
+     "check": "neutral 2:1 and ΔE 15",
+     "detail": "1.37:1, ΔE 10.5"
+    },
+    {
+     "id": "pe_sheet_low_end",
+     "subject": "PE surface (Topo)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#d9f5e3 1.16:1, ΔE 6.7"
+    },
+    {
+     "id": "pe_sheet_far_end",
+     "subject": "PE surface (Topo)",
+     "check": "far end 3:1",
+     "detail": "2.24:1"
+    },
+    {
+     "id": "pe_sheet_lines",
+     "subject": "PE surface (Topo)",
+     "check": "mesh and contour 3:1 on every stop",
+     "detail": "worst mesh #2d6a4f on #70bd91 2.85:1"
+    },
+    {
+     "id": "electrode_fills_contrast",
+     "subject": "Electrode fills",
+     "check": "3:1 on the surface, or a stated miss",
+     "detail": "under 3:1: #6aa59d 2.81:1, #87ada6 2.45:1, #a3b4ae 2.17:1, #bdbcb7 1.90:1, #c5ab9e 2.17:1, #cb9985 2.49:1, #cf866b 2.89:1, #799f98 2.91:1, #90a29c 2.68:1, #a5a5a0 2.47:1, #b1998c 2.69:1, #bc8c78 2.93:1, #87a392 2.73:1, #a1a894 2.46:1, #baac96 2.23:1, #c19e83 2.47:1, #c88f71 2.75:1"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Github Light Colorblind (Base16/Tinted Theming), by Tinted Theming (https://github.com/tinted-theming) (MIT). GitHub Light Colorblind fails 12 of 34 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 2.42:1); Series palette, chroma 0.1 or more (#1b7c83 C 0.084); Series palette, normal-vision separation of neighbors, ΔE 15 (worst #bc4c00 and #953800 ΔE 9.4); Series palette, color-blind separation of all pairs, ΔE 8 (worst #953800 and #953800 ΔE 0.0, deutan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #953800 and #953800 ΔE 0.0); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#6a00a8 to #8f0da4 ΔL 0.056; #8f0da4 to #b12a90 ΔL 0.059); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#f0f921 1.15:1, ΔE 21.2); Signed scale (Blue–red), neutral 2:1 and ΔE 15 (1.37:1, ΔE 10.5); PE surface (Topo), end nearest the surface 2:1 and ΔE 15 (#d9f5e3 1.16:1, ΔE 6.7); PE surface (Topo), far end 3:1 (2.24:1); PE surface (Topo), mesh and contour 3:1 on every stop (worst mesh #2d6a4f on #70bd91 2.85:1); Electrode fills, 3:1 on the surface, or a stated miss (under 3:1: #6aa59d 2.81:1, #87ada6 2.45:1, #a3b4ae 2.17:1, #bdbcb7 1.90:1, #c5ab9e 2.17:1, #cb9985 2.49:1, #cf866b 2.89:1, #799f98 2.91:1, #90a29c 2.68:1, #a5a5a0 2.47:1, #b1998c 2.69:1, #bc8c78 2.93:1, #87a392 2.73:1, #a1a894 2.46:1, #baac96 2.23:1, #c19e83 2.47:1, #c88f71 2.75:1).",
+   "imported": {
+    "file": "base16/github-light-colorblind.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  },
+  "gruvbox_light_hard": {
+   "mode": "gruvbox_light_hard",
+   "label": "Gruvbox Light Hard",
+   "checks": 34,
+   "failed": [
+    {
+     "id": "text",
+     "subject": "Text",
+     "check": "4.5:1 on every interface surface",
+     "detail": "worst faint on accent soft 1.27:1"
+    },
+    {
+     "id": "series_chroma",
+     "subject": "Series palette",
+     "check": "chroma 0.1 or more",
+     "detail": "#076678 C 0.082, #427b58 C 0.082"
+    },
+    {
+     "id": "series_cvd_neighbors",
+     "subject": "Series palette",
+     "check": "color-blind separation of neighbors, ΔE 8",
+     "detail": "worst #af3a03 and #79740e ΔE 2.6, deutan"
+    },
+    {
+     "id": "series_normal_neighbors",
+     "subject": "Series palette",
+     "check": "normal-vision separation of neighbors, ΔE 15",
+     "detail": "worst #79740e and #b57614 ΔE 10.4"
+    },
+    {
+     "id": "series_cvd_all",
+     "subject": "Series palette",
+     "check": "color-blind separation of all pairs, ΔE 8",
+     "detail": "worst #79740e and #d65d0e ΔE 0.4, protan"
+    },
+    {
+     "id": "series_normal_all",
+     "subject": "Series palette",
+     "check": "normal-vision separation of all pairs, ΔE 15",
+     "detail": "worst #b57614 and #d65d0e ΔE 7.7"
+    },
+    {
+     "id": "magnitude_steps",
+     "subject": "Magnitude scale (plasma)",
+     "check": "neighbor steps ΔL 0.06 or more",
+     "detail": "#6a00a8 to #8f0da4 ΔL 0.056; #8f0da4 to #b12a90 ΔL 0.059"
+    },
+    {
+     "id": "magnitude_low_end",
+     "subject": "Magnitude scale (plasma)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#f0f921 1.04:1, ΔE 16.7"
+    },
+    {
+     "id": "signed_neutral",
+     "subject": "Signed scale (Blue–red)",
+     "check": "neutral 2:1 and ΔE 15",
+     "detail": "1.24:1, ΔE 8.0"
+    },
+    {
+     "id": "pe_sheet_low_end",
+     "subject": "PE surface (Topo)",
+     "check": "end nearest the surface 2:1 and ΔE 15",
+     "detail": "#d9f5e3 1.05:1, ΔE 4.2"
+    },
+    {
+     "id": "pe_sheet_far_end",
+     "subject": "PE surface (Topo)",
+     "check": "far end 3:1",
+     "detail": "2.03:1"
+    },
+    {
+     "id": "pe_sheet_lines",
+     "subject": "PE surface (Topo)",
+     "check": "mesh and contour 3:1 on every stop",
+     "detail": "worst mesh #2d6a4f on #70bd91 2.85:1"
+    },
+    {
+     "id": "electrode_fills_slot1",
+     "subject": "Electrode fills",
+     "check": "ΔE 15 or more from series slot 1",
+     "detail": "worst #426660 ΔE 5.2 from slot 1 #076678; nearest other series color: #d35d31 ΔE 2.0 from slot 8 #d65d0e"
+    },
+    {
+     "id": "electrode_fills_contrast",
+     "subject": "Electrode fills",
+     "check": "3:1 on the surface, or a stated miss",
+     "detail": "under 3:1: #ba73ea 2.83:1, #479c94 2.96:1, #6aa59d 2.55:1, #87ada6 2.23:1, #a3b4ae 1.97:1, #bdbcb7 1.73:1, #c5ab9e 1.97:1, #cb9985 2.26:1, #cf866b 2.62:1, #609c94 2.85:1, #799f98 2.64:1, #90a29c 2.43:1, #a5a5a0 2.25:1, #b1998c 2.44:1, #bc8c78 2.66:1, #c57e63 2.92:1, #6b9f90 2.73:1, #87a392 2.48:1, #a1a894 2.23:1, #baac96 2.02:1, #c19e83 2.25:1, #c88f71 2.50:1, #cc805d 2.80:1"
+    },
+    {
+     "id": "electrode_scheme_dc_purple_teal",
+     "subject": "DC voltage scale Purple–teal (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 5.8 from series slot 1 (not stated); 3:1 on the surface: 10 under 3:1 (down to 1.73:1, with Pale gray) (stated: 8 under 3:1 on the Light surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.6 from Mid gray (stated: ΔE 13.6 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_dc_teal_red",
+     "subject": "DC voltage scale Teal–red (ion_gym)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "ΔE 15 or more from series slot 1: ΔE 5.5 from series slot 1 (not stated); 3:1 on the surface: 10 under 3:1 (down to 1.73:1, with Pale gray) (stated: 8 under 3:1 on the Light surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.4 from Mid gray (stated: ΔE 13.4 from Mid gray, warned in the note for the neutral chosen)"
+    },
+    {
+     "id": "electrode_scheme_fills_dark24",
+     "subject": "Electrode fills Dark24 (plotly)",
+     "check": "the electrode fill gates over every offered neutral, or misses the scheme states",
+     "detail": "3:1 on the surface: 3 under 3:1 (down to 2.89:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 14.4 from Mid gray (stated: ΔE 14.4 from Mid gray, warned in the note for the neutral chosen)"
+    }
+   ],
+   "text": "Imported from Base16/Tinted Theming (tinted-theming/schemes), not reviewed: Gruvbox light, hard (Base16/Tinted Theming), by Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox) (MIT). Gruvbox Light Hard fails 17 of 34 checks: Text, 4.5:1 on every interface surface (worst faint on accent soft 1.27:1); Series palette, chroma 0.1 or more (#076678 C 0.082, #427b58 C 0.082); Series palette, color-blind separation of neighbors, ΔE 8 (worst #af3a03 and #79740e ΔE 2.6, deutan); Series palette, normal-vision separation of neighbors, ΔE 15 (worst #79740e and #b57614 ΔE 10.4); Series palette, color-blind separation of all pairs, ΔE 8 (worst #79740e and #d65d0e ΔE 0.4, protan); Series palette, normal-vision separation of all pairs, ΔE 15 (worst #b57614 and #d65d0e ΔE 7.7); Magnitude scale (plasma), neighbor steps ΔL 0.06 or more (#6a00a8 to #8f0da4 ΔL 0.056; #8f0da4 to #b12a90 ΔL 0.059); Magnitude scale (plasma), end nearest the surface 2:1 and ΔE 15 (#f0f921 1.04:1, ΔE 16.7); Signed scale (Blue–red), neutral 2:1 and ΔE 15 (1.24:1, ΔE 8.0); PE surface (Topo), end nearest the surface 2:1 and ΔE 15 (#d9f5e3 1.05:1, ΔE 4.2); PE surface (Topo), far end 3:1 (2.03:1); PE surface (Topo), mesh and contour 3:1 on every stop (worst mesh #2d6a4f on #70bd91 2.85:1); Electrode fills, ΔE 15 or more from series slot 1 (worst #426660 ΔE 5.2 from slot 1 #076678; nearest other series color: #d35d31 ΔE 2.0 from slot 8 #d65d0e); Electrode fills, 3:1 on the surface, or a stated miss (under 3:1: #ba73ea 2.83:1, #479c94 2.96:1, #6aa59d 2.55:1, #87ada6 2.23:1, #a3b4ae 1.97:1, #bdbcb7 1.73:1, #c5ab9e 1.97:1, #cb9985 2.26:1, #cf866b 2.62:1, #609c94 2.85:1, #799f98 2.64:1, #90a29c 2.43:1, #a5a5a0 2.25:1, #b1998c 2.44:1, #bc8c78 2.66:1, #c57e63 2.92:1, #6b9f90 2.73:1, #87a392 2.48:1, #a1a894 2.23:1, #baac96 2.02:1, #c19e83 2.25:1, #c88f71 2.50:1, #cc805d 2.80:1); DC voltage scale Purple–teal (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 5.8 from series slot 1 (not stated); 3:1 on the surface: 10 under 3:1 (down to 1.73:1, with Pale gray) (stated: 8 under 3:1 on the Light surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.6 from Mid gray (stated: ΔE 13.6 from Mid gray, warned in the note for the neutral chosen)); DC voltage scale Teal–red (ion_gym), the electrode fill gates over every offered neutral, or misses the scheme states (ΔE 15 or more from series slot 1: ΔE 5.5 from series slot 1 (not stated); 3:1 on the surface: 10 under 3:1 (down to 1.73:1, with Pale gray) (stated: 8 under 3:1 on the Light surface; every electrode keeps its axis-ink edge); ΔE 15 or more from every offered neutral: ΔE 13.4 from Mid gray (stated: ΔE 13.4 from Mid gray, warned in the note for the neutral chosen)); Electrode fills Dark24 (plotly), the electrode fill gates over every offered neutral, or misses the scheme states (3:1 on the surface: 3 under 3:1 (down to 2.89:1, with Pale gray) (not stated); ΔE 15 or more from every offered neutral: ΔE 14.4 from Mid gray (stated: ΔE 14.4 from Mid gray, warned in the note for the neutral chosen)).",
+   "imported": {
+    "file": "base16/gruvbox-light-hard.yaml",
+    "project": "Base16/Tinted Theming (tinted-theming/schemes)"
+   }
+  }
+ }
+}

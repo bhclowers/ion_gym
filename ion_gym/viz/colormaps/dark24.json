@@ -1,0 +1,86 @@
+{
+ "id": "dark24",
+ "label": "Dark24",
+ "kind": "categorical",
+ "menus": {
+  "fills": {
+   "order": 4
+  }
+ },
+ "source": {
+  "name": "Dark24",
+  "author": "Plotly Technologies Inc.",
+  "license": "MIT License",
+  "library": "plotly"
+ },
+ "about": "plotly's Dark24 qualitative set",
+ "versions": {
+  "light": {
+   "fills": [
+    "#e15f99",
+    "#1ca71c",
+    "#fb0d0d",
+    "#da16ff",
+    "#750d86",
+    "#eb663b",
+    "#00a08b"
+   ]
+  },
+  "dark": {
+   "fills": [
+    "#e15f99",
+    "#1ca71c",
+    "#fb0d0d",
+    "#da16ff",
+    "#750d86",
+    "#eb663b",
+    "#00a08b"
+   ]
+  },
+  "slate": {
+   "fills": [
+    "#e15f99",
+    "#1ca71c",
+    "#fb0d0d",
+    "#da16ff",
+    "#750d86",
+    "#eb663b",
+    "#00a08b"
+   ]
+  },
+  "paper": {
+   "fills": [
+    "#e15f99",
+    "#1ca71c",
+    "#fb0d0d",
+    "#da16ff",
+    "#750d86",
+    "#eb663b",
+    "#00a08b"
+   ]
+  }
+ },
+ "left_out": [
+  "#2e91e5",
+  "#222a2a",
+  "#b68100",
+  "#511cfb"
+ ],
+ "stated_misses": {
+  "light": {
+   "neutral": "ΔE 14.4 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "dark": {
+   "contrast": "1 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 14.0 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "slate": {
+   "contrast": "1 under 3:1 on the Slate CAD surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 14.0 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "paper": {
+   "contrast": "1 under 3:1 on the Paper surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 14.4 from Mid gray, warned in the note for the neutral chosen"
+  }
+ }
+}

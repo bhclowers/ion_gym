@@ -1,0 +1,19 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "channel": "e_axial",
+    "color_by": "channel"
+   },
+   "name": "view.paths"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.paths",
+  "kind": "refused",
+  "message": "view.paths: run 'toy r-z lens [00:00:00]' records no 'e_axial' channel; its columns are t, x, y, z, vx, vy, vz, speed, ke_ev, e_field",
+  "ok": false
+ }
+}

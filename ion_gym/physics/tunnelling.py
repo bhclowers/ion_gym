@@ -27,11 +27,10 @@ no kernel.
     (n - 1) nodes. Grid electrodes (transparent by declaration) and the
     domain's ground border are not walls.
 """
-import math
-
 import numpy as np
 
-from ion_gym.physics.collision3d import E_CHG, KG_AMU
+from ion_gym.physics.kinematics import ke_ev, speed_mm_us
+from ion_gym.physics.symmetry import mirror_unfold
 
 # a suggested step moves the fastest ion this fraction of the thinnest wall
 SAFE_WALL_FRACTION = 0.5
@@ -40,8 +39,9 @@ SAFE_WALL_FRACTION = 0.5
 def voltage_span(spec):
     """Highest minus lowest potential the deck can apply (V): each
     electrode's effective DC plus or minus the peak of every drive it is in
-    (amplitude, or the largest table value, plus the offset); ground (0 V)
-    is always present."""
+    (amplitude, or the amplitude times the largest table value, since table
+    values multiply amplitude_v, plus the offset); ground (0 V) is always
+    present."""
     g = spec.geometry
     groups = {gr.name: gr for gr in g.rf_groups}
     hi = lo = 0.0
@@ -53,7 +53,8 @@ def voltage_span(spec):
             if gr is None:
                 continue                    # validate() names a missing group
             if gr.waveform == "table" and gr.table_v:
-                peak = max(abs(float(x)) for x in gr.table_v)
+                peak = abs(float(gr.amplitude_v)) * max(
+                    abs(float(x)) for x in gr.table_v)
             else:
                 peak = abs(float(gr.amplitude_v))
             swing += peak + abs(float(gr.offset_v or 0.0))
@@ -69,11 +70,11 @@ def fastest_speed_mm_per_ns(spec, births):
     m_amu = min(float(m) for m in spec.source.mz_list)
     z = abs(int(spec.source.charge or 1))
     span = voltage_span(spec)
-    v0 = v0_mm_us * 1e3                                 # m/s
-    v = math.sqrt(v0 ** 2 + 2.0 * z * E_CHG * span / (m_amu * KG_AMU))
-    ke_ev = 0.5 * m_amu * KG_AMU * v ** 2 / E_CHG
-    return v * 1e-6, dict(mass_amu=m_amu, charge=z, span_v=span,
-                          ke_ev=ke_ev)
+    # birth energy plus the most the deck's voltage span can add to it
+    ke = ke_ev(m_amu, v0_mm_us * v0_mm_us) + z * span
+    v = speed_mm_us(m_amu, ke)                          # mm/us
+    return v * 1e-3, dict(mass_amu=m_amu, charge=z, span_v=span,
+                          ke_ev=ke)
 
 
 def thinnest_wall(ele, h_mm, electrodes, *, rz, all_metal_cells):
@@ -82,7 +83,7 @@ def thinnest_wall(ele, h_mm, electrodes, *, rz, all_metal_cells):
     from scipy import ndimage
     lab = np.asarray(ele)
     if rz:                               # the stored half, axis at index 0
-        lab = np.concatenate([lab[:, :0:-1], lab], axis=1)
+        lab = mirror_unfold(lab, 1)
     walls = [i for i, el in enumerate(electrodes, start=1)
              if not getattr(el, "is_grid", False)]
     metal = np.isin(lab, walls)

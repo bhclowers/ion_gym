@@ -1,0 +1,130 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "path": "<repo>/examples/quadrupole_analytic_rods_2d.json"
+   },
+   "name": "deck.check"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.check",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "changes": [],
+   "compared_to": null,
+   "in_sync": null,
+   "invalidates": null,
+   "n_changes": null,
+   "name": "Quadrupole (2D, analytic)",
+   "parses": true,
+   "passes": true,
+   "path": "<repo>/examples/quadrupole_analytic_rods_2d.json",
+   "problems": [
+    {
+     "column": null,
+     "kind": "advisory",
+     "line": 5,
+     "text": "geometry: curved/mesh metal voxelized at 0.2 mm/gu carries an O(h) surface-position term on NEAR-SURFACE observables (impact positions, near-electrode paths) \u2014 measured ~1.5 mm at h=0.5 on 4.6 mm rods, 66% smaller per h-halving. If such observables are certified, demonstrate an h-plateau or quote the term inline; interior/paraxial observables are unaffected (measured)."
+    }
+   ],
+   "size": {
+    "dims": [
+     140,
+     140,
+     1
+    ],
+    "est_range_s": null,
+    "est_solve_s": 0.001,
+    "est_text": "< 1 s",
+    "fold": "",
+    "grid_text": "140 \u00d7 140",
+    "line": 13,
+    "mem_bases_bytes": 313600,
+    "mem_bases_text": "0.00 GB",
+    "min_feature_cells": null,
+    "min_feature_mm": null,
+    "mirror_stored": "",
+    "n_electrodes": 4,
+    "n_nodes": 19600,
+    "n_nodes_solved": 19600,
+    "notes": [
+     {
+      "text": "no symmetry fold declared \u2014 if the geometry has a mirror plane, declaring it (and letting the solver VERIFY it) halves the cost per plane",
+      "tone": "info"
+     }
+    ],
+    "pitch_mm": 0.2,
+    "rate_note": "LU: one factorization + 4 back-solve(s), the median of this machine's 3 solves nearest in size, scaled (22,500 to 122,500 nodes)",
+    "solver": "lu",
+    "solver_label": "LU",
+    "text": "140 \u00d7 140 = 19,600 nodes at 0.2 mm, LU, est. < 1 s, bases 0.00 GB",
+    "warnings": []
+   },
+   "size_why": null,
+   "valid": true
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

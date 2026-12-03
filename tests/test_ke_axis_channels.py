@@ -33,6 +33,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.sim_build import build_run, build_route
+from tests.support import toy_decks
 
 from ion_gym.physics.constants import E_CHG, KG_AMU  # THE authority
 MS = 1.0e3   # mm/us -> m/s
@@ -94,9 +95,11 @@ def _check_route(name, spec, mz_da):
     return ok
 
 
+# The decks are toys (tests/support/toy_decks.py), one per recorder: the
+# planar RF quadrupole, the r-z lens, and the 3-D quadrupole as STL meshes
+# (the stl3d recorder), each solving in about a second.
 def _planar_spec():
-    s = SimSpec.from_json(
-        "examples/slim_tetramer_confinement_2-d_acrossxgap.json")
+    s = SimSpec.from_dict(toy_decks.deck("planar_rf"))
     s.geometry.field_method = "plain_gradient"
     s.source.n_ions = 3
     s.integration.record_channels = KE_CHANNELS[:]      # all five
@@ -105,30 +108,15 @@ def _planar_spec():
 
 
 def _rz_spec():
-    s = SimSpec.from_json("examples/einzel_round_r-z.json")
+    s = SimSpec.from_dict(toy_decks.deck("rz"))
     s.source.n_ions = 2
     s.integration.record_channels = KE_CHANNELS[:]
     s.integration.t_max_us = min(getattr(s.integration, "t_max_us", 5.0), 5.0)
     return s, s.source.mz_list[0]
 
 
-def _three_d_spec():
-    s = SimSpec.from_json("examples/quadrupole_stl_rods_full_3-d.json")
-    # COARSEN FOR SPEED -- but mm_per_gu is NOT independently settable on
-    # a conforming deck (A7). This deck is 20.5 x 20.5 x 120.5 mm, an
-    # exact 41/41/241 cells at its own 0.5 mm pitch; setting the pitch to
-    # 1.0 alone left every axis on a HALF cell and the loader refused the
-    # spec. Changing a pitch means re-deriving the extents at the new
-    # one, which is what cover_extent_mm does -- outward, so no rod is
-    # clipped. This deck declares no mirror plane, so no axis needs an
-    # even count.
-    from ion_gym.io.lattice import cover_extent_mm
-    _h = 1.0                              # coarse -> fast solve
-    g = s.geometry
-    g.width_mm = cover_extent_mm(g.width_mm, _h)
-    g.height_mm = cover_extent_mm(g.height_mm, _h)
-    g.depth_mm = cover_extent_mm(g.depth_mm, _h)
-    g.mm_per_gu = _h
+def _three_d_spec(folder):
+    s = SimSpec.from_json(str(toy_decks.write("xyz_stl_rf", folder)))
     s.source.n_ions = 2
     s.integration.record_channels = KE_CHANNELS[:]
     s.integration.t_max_us = min(getattr(s.integration, "t_max_us", 5.0), 5.0)
@@ -148,10 +136,12 @@ def main():
     ok &= _check_route("r-z", sr, mzr)
 
     print("3-D route:")
-    s3, mz3 = _three_d_spec()
-    assert build_route(s3).builder in ("stl3d", "scene3d"), \
-        build_route(s3).builder
-    ok &= _check_route("3-D", s3, mz3)
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        s3, mz3 = _three_d_spec(td)
+        assert build_route(s3).builder in ("stl3d", "scene3d"), \
+            build_route(s3).builder
+        ok &= _check_route("3-D", s3, mz3)
 
     print(f"\nKE-AXIS CHANNEL GATES: {'ALL PASS' if ok else 'FAIL'}")
     return 0 if ok else 1

@@ -1,0 +1,22 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "axis": "x",
+    "kind": "impact_plane",
+    "name": "slit",
+    "on_hit": "pass",
+    "pos_mm": 15.0
+   },
+   "name": "station.set"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "station.set",
+  "kind": "refused",
+  "message": "station.set: station 'slit': on_hit='pass' on an impact_plane \u2014 its behavior is fixed (it stops every ion crossing inside its window); on_hit is detect-only",
+  "ok": false
+ }
+}

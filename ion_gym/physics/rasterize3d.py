@@ -18,7 +18,9 @@ convention difference. Fractional-surface sub-cell corrections are a FIELD
 property of an accelerated solve, not an occupancy property; node labels here are
 the complete occupancy contract.
 
-Shapes are within-minus-notin per shape; shapes and electrodes union.
+Shapes are within-minus-notin per shape; shapes and electrodes union. A
+notin primitive removes only the nodes strictly inside it, so a node on a
+hole's face stays metal (solver3d.inside_scene_pts, the same rule).
 Overlapping claims by two different electrode indices raise (a real geometry
 error — a permissive rasterizer would silently let the later electrode win).
 """
@@ -30,15 +32,20 @@ from ion_gym.physics.scene3d import GeomScene, Cylinder, Box3D
 EPS = 1e-9
 
 
-def _prim_mask(p, X, Y, Z):
+def _prim_mask(p, X, Y, Z, strict=False):
+    """Nodes in primitive p: on or inside its surface, or with strict
+    (a notin primitive) strictly inside it, so a node exactly on a hole's
+    face stays metal -- solver3d.inside_scene_pts's rule, which the
+    fractional thetas are measured with."""
+    e = -EPS if strict else EPS
     if isinstance(p, Cylinder):
         zlo, zhi = p.z - p.length, p.z
-        return (((X - p.cx) ** 2 + (Y - p.cy) ** 2 <= p.r ** 2 + EPS)
-                & (Z >= zlo - EPS) & (Z <= zhi + EPS))
+        return (((X - p.cx) ** 2 + (Y - p.cy) ** 2 <= p.r ** 2 + e)
+                & (Z >= zlo - e) & (Z <= zhi + e))
     if isinstance(p, Box3D):
-        return ((X >= p.x1 - EPS) & (X <= p.x2 + EPS)
-                & (Y >= p.y1 - EPS) & (Y <= p.y2 + EPS)
-                & (Z >= p.z1 - EPS) & (Z <= p.z2 + EPS))
+        return ((X >= p.x1 - e) & (X <= p.x2 + e)
+                & (Y >= p.y1 - e) & (Y <= p.y2 + e)
+                & (Z >= p.z1 - e) & (Z <= p.z2 + e))
     raise TypeError(f"unknown primitive {type(p)}")
 
 
@@ -61,7 +68,7 @@ def rasterize(scene: GeomScene) -> np.ndarray:
             for p in sh.within:
                 w |= _prim_mask(p, X, Y, Z)
             for p in sh.notin:
-                w &= ~_prim_mask(p, X, Y, Z)
+                w &= ~_prim_mask(p, X, Y, Z, strict=True)
             m |= w
         clash = m & (lab != 0) & (lab != e.index)
         if clash.any():

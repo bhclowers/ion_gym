@@ -21,6 +21,9 @@ venv/
 /outputs/
 /trajectories/
 /notebooks/out/
+# Meshes the web client stages for an uploaded deck, one folder per mesh
+# set: per-machine state, rebuilt by uploading the files again.
+/uploads/decks/
 
 # Editor and operating system files
 .vscode/

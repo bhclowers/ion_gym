@@ -13,22 +13,20 @@ classic PE view instead:
   * electrode plateaus outlined (they are the flat tops — equipotentials
     at the electrode voltage).
 
-Figure-builder only (no Panel): sim_app wires it as a display mode; tests
-call it headless. Works for any model exposing pe_surface(mz) — the same
+Figure-builder and data only (no front end): the engine's
+physics.pe_surface computes from it; tests call it headless. Works for any model exposing pe_surface(mz) — the same
 DC + RF-Dehmelt reduction validated in validate_pe_surface.py — so the
 adiabatic caveat annotation is carried onto the 3-D view too.
 """
 from __future__ import annotations
 from ion_gym.viz.viz_core import world_off as _world_off
-from ion_gym.physics.ion_envelope import ion_label_both
 import numpy as np
 import plotly.graph_objects as go
 from ion_gym.viz import viz_core as V
 from ion_gym.viz import viz_core as _VIZ
 
-# Fate colours from THE single authority (physics.ion_envelope); the
-# local copy stopped at 3, so station fates drew in the fallback blue.
-from ion_gym.physics.ion_envelope import FATE_COLOR  # noqa: F401
+# Fate colours come from THE single authority, ion_gym.viz.theme.fate_color
+# (a local copy once stopped at 3, so station fates drew in a fallback).
 
 # classic palette: pale green sheet, darker green mesh, red contours,
 # blue default trajectories.
@@ -39,7 +37,9 @@ from ion_gym.physics.ion_envelope import FATE_COLOR  # noqa: F401
 # guaranteed BASE_CHANNELS prefix (column_names() always puts
 # [t,x,y,z,vx,vy,vz] first, so the prefix schema holds for every run).
 # "rz": the r-z record frame is x = axial, y = radial (RZModel.PLANES);
-# it was reached only through a silent ('x', 'y') fallback
+# it was reached only through a silent ('x', 'y') fallback. pe_figure_3d
+# draws an r-z path's across-axis coordinate at the signed radius
+# (view_scene.rz_signed_radius), not the raw y
 _PLANE_TRAJ_AXES = {"xy": ("x", "y"), "xz": ("x", "z"), "yz": ("y", "z"),
                     "rz": ("x", "y")}
 _PLANE_NORMAL_AXIS = {"xy": "z", "xz": "y", "yz": "x"}
@@ -103,6 +103,205 @@ def resolve_drape_scope(choice, plane, direction):
                      f"along {flight}, within the {plane} plane)")
 
 
+def drape_slab_mm(a, b, h_mm):
+    """Half-width in mm of the slab a "slice" drape keeps around a sliced
+    plane: 10 % of the larger in-plane extent of the sheet (a, b: its
+    in-plane coordinates in mm), and at least 3 cells, so a thin confined
+    cloud still shows. THE slab rule: pe_figure_3d and the engine's PE
+    query both read it here."""
+    span = float(max(np.ptp(np.asarray(a, float)),
+                     np.ptp(np.asarray(b, float))))
+    return max(0.10 * span, 3.0 * float(h_mm))
+
+
+def pe_masks(ele, trust_cells):
+    """(metal, masked) on a PE sheet: metal is every node with an
+    electrode label; masked is the metal dilated by `trust_cells` nodes,
+    so masked & ~metal is the trust ring, the vacuum where the Dehmelt
+    pseudopotential diverges toward the metal and is not trusted."""
+    # scipy is a core dependency: imported, never guarded. Without the
+    # dilation the trust region changes, which changes the colour/height
+    # scale of the whole surface -- a different picture, unannounced (first
+    # an `except Exception`, then an `except ImportError`, did exactly that).
+    from scipy.ndimage import binary_dilation
+    metal = np.asarray(ele) > 0.5
+    return metal, binary_dilation(metal, iterations=int(trust_cells))
+
+
+def electrode_plateaus(PE, ele, masked, metal_mode, trust_cells,
+                       electrode_dc=None, charge=1):
+    """({electrode label: plateau in eV}, note): where each electrode sits
+    on the PE scale under `metal_mode`.
+
+    PE is the sheet (eV); ele its electrode labels; masked the metal and
+    trust ring (pe_masks). note is None, or why the 'barrier' plateaus fell
+    back to raw DC (the figure and the PE tab state it).
+
+    THE PE SURFACE IS NOT A POTENTIAL: it is an effective energy for the
+    SECULAR motion, PSI = q*phi_DC + q*V_pseudo, V_pseudo = q E0^2/(4 m W^2).
+    So an RF rod's instantaneous +/-300 V is NOT commensurable with this
+    axis, and V_pseudo ~ 1/m makes an RF electrode's effective height
+    MASS-DEPENDENT while a DC electrode's is not. The two kinds of
+    conductor genuinely do not live on the same footing, and a single
+    "drape at the assigned voltage" rule silently pretends they do.
+
+      'mask'    : punch a hole. Promises nothing (no plateau).
+      'dc'      : plateau at q*V_DC -- the conductor's TIME-AVERAGED
+                  potential (<V sin Wt> = 0). Right for a DC ladder. For an
+                  RF rod it reads 0 V, i.e. a VALLEY -- but |E_RF| is
+                  LARGEST at the rods, so they are the WALLS of the trap.
+                  On an RF device this convention draws the physics upside
+                  down.
+      'barrier' : plateau at PSI evaluated on the nearest TRUSTWORTHY
+                  vacuum cells around that conductor (the median of the
+                  trusted nodes within trust_cells + 1 of it) -- the
+                  height of the wall the secular ion must actually climb.
+                  One rule, no special casing: at a DC surface PSI ->
+                  q*phi, so a DC electrode reduces to its own ladder
+                  voltage automatically, while an RF rod becomes a wall of
+                  the correct (mass-dependent) height.
+
+    THE CATCH, STATED PLAINLY: V_pseudo DIVERGES at the metal surface, and
+    that is exactly where the adiabatic approximation has already failed
+    (Mathieu q >> 0.4). There is therefore NO well-defined finite wall
+    height: the barrier value depends on how far out you stop trusting it
+    (trust_cells). That is an arbitrary parameter, not a physical one, so
+    it is reported, never hidden. The plateau remains a LANDMARK, not a PE
+    value -- but 'barrier' at least puts the landmark on the right side of
+    the ion.
+
+    electrode_dc: {label: volts} (the DC each electrode applies); 'dc'
+    reads it, and 'barrier' falls back to it, as q*V and SAID so in the
+    note, when no trusted ring yields a value."""
+    plateau, note = {}, None
+    if metal_mode == "barrier":
+        trusted = np.isfinite(PE) & ~masked       # vacuum we still believe
+        try:
+            from scipy.ndimage import binary_dilation as _dil
+            for idx in np.unique(np.asarray(ele)):
+                idx = int(idx)
+                if idx <= 0:
+                    continue
+                sel = np.asarray(ele) == idx
+                ring = _dil(sel, iterations=trust_cells + 1) & trusted
+                vals = PE[ring]
+                if vals.size:
+                    # MEDIAN of the trusted ring: robust to the one cell
+                    # nearest a corner, where E0 is largest and the
+                    # adiabatic assumption is weakest.
+                    plateau[idx] = float(np.median(vals))
+        except (ValueError, IndexError, KeyError) as e:
+            # Not a silent {}.  Falling back here means the plateau heights
+            # shown are the RAW DC, not the measured trusted-ring medians --
+            # a different quantity on the same axis, and the reader cannot
+            # tell.  Announce the substitution.
+            print(f"[pe_view] WARNING: electrode plateau measurement failed "
+                  f"({e}); falling back to raw DC for the plateau heights")
+            plateau = {}
+            note = f"plateau measurement failed ({type(e).__name__}: {e})"
+        if not plateau and electrode_dc:          # no ring survived
+            if note is None:
+                note = "no trusted vacuum ring around any electrode"
+            plateau = {int(k): float(v) * float(charge)
+                       for k, v in electrode_dc.items()}
+    elif metal_mode == "dc" and electrode_dc:
+        plateau = {int(k): float(v) * float(charge)
+                   for k, v in electrode_dc.items()}
+    return plateau, note
+
+
+def pe_contour_levels(lo, hi, n=13):
+    """(step, levels) for contour lines over [lo, hi] eV: the step is the
+    smallest of 1, 2, 2.5, 5 times a power of ten that is at least
+    (hi - lo) / n, and the levels are its multiples strictly inside
+    (lo, hi). A flat range (hi <= lo) has no step and no levels."""
+    import math
+    lo, hi = float(lo), float(hi)
+    if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
+        return None, []
+    x = (hi - lo) / max(int(n), 1)
+    p = 10.0 ** math.floor(math.log10(x))
+    step = next((m * p for m in (1.0, 2.0, 2.5, 5.0, 10.0)
+                 if m * p >= x * 0.999), 10.0 * p)
+    k0 = math.ceil(lo / step + 1e-9)
+    levels = []
+    k = k0
+    while k * step < hi - 1e-9 * max(abs(hi), 1.0):
+        levels.append(k * step)
+        k += 1
+    return step, levels
+
+
+# the PE sheet's components, as compute_component names them, and the words
+# a readout uses for each
+PE_COMPONENT_LABELS = {"effective": "Effective PE",
+                       "dc": "DC part of the PE",
+                       "rf": "Pseudopotential"}
+
+
+def pe_conventions(*, component, metal_mode, trust_cells, h_mm, species,
+                   drives, has_pseudo, instant=(), t_us=0.0):
+    """The conventions a PE sheet is drawn under, as sentences, in the
+    order a front end lists them under the sheet.
+
+    component : 'effective', 'dc' or 'rf' (compute_component's names)
+    metal_mode: 'barrier', 'dc' or 'mask'
+    species   : the ion's label (ion_envelope.ion_label_both)
+    drives    : one phrase per drive group of the deck, as the caller
+                shows a drive ("RFA 30 V sin at 2 MHz, phase 0° (pseudo)")
+    has_pseudo: True when any drive group composes as a pseudopotential
+    instant   : the drive groups evaluated at the lab time t_us"""
+    out = []
+    if component == "dc":
+        out.append("PE = q·φ_DC: the mass-independent part (static, channel "
+                   "offsets and 'instant' drives); no pseudopotential.")
+    else:
+        out.append("PE = q·φ_DC + U, U = q²|E0|²/(4mΩ²) (Dehmelt), per "
+                   "drive group by its pe_mode; groups at one frequency "
+                   "compose with their phases (sin in quadrature; square in "
+                   "or anti-phase, factor π²/6); a table drive is refused."
+                   if component == "effective" else
+                   "U = q²|E0|²/(4mΩ²) (Dehmelt) alone, per drive group by "
+                   "its pe_mode; groups at one frequency compose with their "
+                   "phases (sin in quadrature; square in or anti-phase, "
+                   "factor π²/6); a table drive is refused.")
+    if drives:
+        out.append("Drive amplitudes are 0-to-peak (a drive is amplitude "
+                   "times its waveform of Ωt + phase): "
+                   + "; ".join(drives)
+                   + ". E0 is the 0-to-peak field amplitude.")
+    if has_pseudo and component != "dc":
+        out.append("Valid in the adiabatic regime (Mathieu q ≲ 0.4). The "
+                   "tracers always integrate the real time-varying field.")
+    elif not has_pseudo:
+        out.append("No drive group composes as a pseudopotential, so U is "
+                   "zero on this deck.")
+    if instant:
+        out.append(f"'instant' drive(s) {', '.join(instant)} are drawn as "
+                   f"their real potential at lab time t = {float(t_us):g} "
+                   f"µs.")
+    if metal_mode == "barrier":
+        out.append(f"Electrodes: barrier convention (PE on the trusted "
+                   f"vacuum, {int(trust_cells)} cells out): a landmark, not "
+                   f"a PE value; RF walls scale as 1/m.")
+    elif metal_mode == "dc":
+        out.append("Electrodes: DC bias (q·V_DC): an RF rod reads 0 V here, "
+                   "but |E_RF| is largest at the rods, so on an RF device "
+                   "this draws the wall as a valley.")
+    else:
+        out.append("Electrodes: holes; no plateau is drawn.")
+    out.append(f"Trust radius {int(trust_cells)} cells "
+               f"({int(trust_cells) * float(h_mm):g} mm at {float(h_mm):g} "
+               f"mm): nodes within it are not drawn, because the "
+               f"pseudopotential diverges at metal. An arbitrary display "
+               f"parameter, not a physical one.")
+    out.append(f"Species {species}; one charge per deck.")
+    out.append("Values are the solved node values, never resampled; the "
+               "color scale and the contours span the trusted vacuum "
+               "nodes.")
+    return out
+
+
 # THE default 3-D view every PE figure has always used; camera=None
 # resolves to exactly this (the UI's view checkbox off, the API default).
 _PE_CAMERA_DEFAULT = dict(eye=dict(x=1.5, y=-1.7, z=0.9))
@@ -126,15 +325,7 @@ def camera_eye(azim_deg=-48.6, elev_deg=21.7, dist=2.44, ortho=False):
     return cam
 
 
-def plane_axis_names(plane):
-    """(a_name, b_name) for a plane's in-plane axes, matching the order
-    the surface accessors return (a, b). NOT simply plane[0]/plane[1]:
-    the r-z accessors return (z, r_full) — axial first, per Convention A
-    (axial horizontal) — so 'rz' maps to ('z', 'r')."""
-    if plane == "rz":
-        return ("z", "r")
-    return (plane[0], plane[1])
-_SHEET = [[0.0, "#d8f3dc"], [0.5, "#b7e4c7"], [1.0, "#74c69d"]]
+_SHEET =[[0.0, "#d8f3dc"], [0.5, "#b7e4c7"], [1.0, "#74c69d"]]
 _MESH = "#2d6a4f"
 _CONTOUR = "#c1121f"
 
@@ -221,31 +412,6 @@ def model_instant_drives(model):
     return [g.name for g in groups if g.resolved_pe_mode() == "instant"]
 
 
-def model_has_rf(model):
-    """True if the model carries any time-dependent drive. The ONE
-    authority for that question: the PE tab and sim_app's PE caption both
-    ask here.
-
-    The model DECLARES the answer (has_drive(), computed from its own
-    data) and this reads it, refusing a model that does not declare --
-    the same pattern as viz_core.model_planes and peak_potential_image.
-    Before that, this function and a second copy in
-    sim_app each SNIFFED attributes (drives / chan_groups / Bk / rf_V +
-    frequency) and the two copies had already drifted apart. Sniffing is
-    how the rf_V-only version read a square-only r-z deck as drive-free,
-    and how the peak-snapshot dispatch broke the RF planar field
-    view."""
-    fn = getattr(model, "has_drive", None)
-    if fn is None:
-        raise V.VizError(
-            f"{type(model).__name__} does not declare has_drive(). Every "
-            f"model the PE view reads must say from its own data whether it "
-            f"carries a drive -- sniffing attributes from outside is what "
-            f"misclassified square-only r-z decks and broke the RF planar "
-            f"field view. Add the method.")
-    return bool(fn())
-
-
 def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
                  traj_color=None, traj_width=3,
                  n_contours=14, max_traj=60, decimate=1,
@@ -269,7 +435,7 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
         tames deep wells so they don't obscure shallow detail.
     traj_color / traj_width: appearance of the overlaid ion paths.
         traj_color=None (default) colours each path by its FATE, using the
-        same FATE_COLOR map as every other figure in the toolkit; pass a
+        same fate colours (viz.theme.fate_color) as every other figure in the toolkit; pass a
         single colour string to draw them all alike, or a {fate: colour}
         dict to override selected fates. Display preference only — it
         changes no value, position or fate.
@@ -372,47 +538,11 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
     # where the adiabatic approximation is invalid anyway (Mathieu q >> 0.4).
     # Mask the metal AND a thin adjacent ring (the divergence extends a couple
     # of nodes into vacuum) so the CONFINING WELL sets the colour/height scale.
-    metal = np.asarray(ele) > 0.5
-    # scipy is a core dependency: imported, never guarded. Without the
-    # dilation the trust region changes, which changes the colour/height
-    # scale of the whole surface -- a different picture, unannounced (first
-    # an `except Exception`, then an `except ImportError`, did exactly that).
+    metal, _mask = pe_masks(ele, trust_cells)
     from scipy.ndimage import binary_dilation
-    _mask = binary_dilation(metal, iterations=int(trust_cells))
 
     # ---- WHERE DOES AN ELECTRODE SIT ON THE PE SCALE? --------------------
-    #
-    # The PE surface is not a potential: it is an effective energy for the
-    # SECULAR motion,  PSI = q*phi_DC + q*V_pseudo,  V_pseudo = q E0^2/(4 m W^2).
-    # So an RF rod's instantaneous +/-300 V is NOT commensurable with this
-    # axis, and V_pseudo ~ 1/m makes an RF electrode's effective height
-    # MASS-DEPENDENT while a DC electrode's is not. The two kinds of conductor
-    # genuinely do not live on the same footing, and a single "drape at the
-    # assigned voltage" rule silently pretends they do.
-    #
-    #   'mask'    : punch a hole. Promises nothing.
-    #   'dc'      : plateau at q*V_DC -- the conductor's TIME-AVERAGED
-    #               potential (<V sin Wt> = 0). Right for a DC ladder. For an
-    #               RF rod it reads 0 V, i.e. a VALLEY -- but |E_RF| is
-    #               LARGEST at the rods, so they are the WALLS of the trap.
-    #               On an RF device this convention draws the physics upside
-    #               down.
-    #   'barrier' : plateau at PSI evaluated on the nearest TRUSTWORTHY vacuum
-    #               cells around that conductor -- the height of the wall the
-    #               secular ion must actually climb. One rule, no special
-    #               casing: at a DC surface PSI -> q*phi, so a DC electrode
-    #               reduces to its own ladder voltage automatically, while an
-    #               RF rod becomes a wall of the correct (mass-dependent)
-    #               height.
-    #
-    # THE CATCH, STATED PLAINLY: V_pseudo DIVERGES at the metal surface, and
-    # that is exactly where the adiabatic approximation has already failed
-    # (Mathieu q >> 0.4). There is therefore NO well-defined finite wall
-    # height: the barrier value depends on how far out you stop trusting it
-    # (trust_cells). That is an arbitrary parameter, not a physical one, so it
-    # is reported, never hidden. The plateau remains a LANDMARK, not a PE
-    # value -- but 'barrier' at least puts the landmark on the right side of
-    # the ion.
+    # electrode_plateaus states the three conventions and their catch.
     # why the 'barrier' plateaus fell back to raw DC, if they did: the
     # FIGURE carries it (footer + meta["pe_fallback"]) and the PE tab's
     # status repeats it; a console print alone was missed
@@ -421,46 +551,12 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
         if metal_mode == "drape":
             metal_mode = "dc"                     # legacy alias
         PE[_mask & ~metal] = np.nan               # drop the divergent ring
-        trusted = np.isfinite(PE) & ~_mask        # vacuum we still believe
-
-        plateau = {}
-        if metal_mode == "barrier":
-            try:
-                from scipy.ndimage import binary_dilation as _dil
-                for idx in np.unique(np.asarray(ele)):
-                    idx = int(idx)
-                    if idx <= 0:
-                        continue
-                    sel = np.asarray(ele) == idx
-                    ring = _dil(sel, iterations=trust_cells + 1) & trusted
-                    vals = PE[ring]
-                    if vals.size:
-                        # MEDIAN of the trusted ring: robust to the one cell
-                        # nearest a corner, where E0 is largest and the
-                        # adiabatic assumption is weakest.
-                        plateau[idx] = float(np.median(vals))
-            except (ValueError, IndexError, KeyError) as e:
-                # Not a silent {}.  Falling back here means the plateau heights
-                # shown are the RAW DC, not the measured trusted-ring medians --
-                # a different quantity on the same axis, and the reader cannot
-                # tell.  Announce the substitution.
-                print(f"[pe_view] WARNING: electrode plateau measurement failed "
-                      f"({e}); falling back to raw DC for the plateau heights")
-                plateau = {}
-                plateau_note = (f"plateau measurement failed "
-                                f"({type(e).__name__}: {e})")
-            if not plateau and electrode_dc:      # no ring survived
-                if plateau_note is None:
-                    plateau_note = ("no trusted vacuum ring around any "
-                                    "electrode")
-                plateau = {int(k): float(v) * float(charge)
-                           for k, v in electrode_dc.items()}
-            if plateau_note is not None:
-                footer.append(f"⚠ electrode heights are RAW DC (q·V), not "
-                              f"the measured barrier: {plateau_note}")
-        elif electrode_dc:
-            plateau = {int(k): float(v) * float(charge)
-                       for k, v in electrode_dc.items()}
+        plateau, plateau_note = electrode_plateaus(
+            PE, ele, _mask, metal_mode, trust_cells,
+            electrode_dc=electrode_dc, charge=charge)
+        if plateau_note is not None:
+            footer.append(f"⚠ electrode heights are RAW DC (q·V), not "
+                          f"the measured barrier: {plateau_note}")
 
         if plateau:
             # the SKIRT (the dropped divergent ring, _mask & ~metal) is
@@ -615,8 +711,7 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
         _norm_pos = None
         if _norm_ax is not None and normal_mm is not None:
             _norm_pos = float(normal_mm)
-            _span = float(max(np.ptp(x), np.ptp(y)))
-            _slab = max(0.10 * _span, 3.0 * float(h_mm))
+            _slab = drape_slab_mm(x, y, h_mm)
         _use_slab = (drape_scope == "slice" and _norm_pos is not None)
         shown = 0
         skipped_far = 0
@@ -646,6 +741,15 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
                     f"(known: {sorted(_PLANE_TRAJ_AXES)})")
             ca, cb = _PLANE_TRAJ_AXES[plane]
             xs, ys = rec[ca], rec[cb]
+            cut_at = None
+            if plane == "rz":
+                # the mirrored r-z sheet: each record at its signed radius
+                # sign(y) sqrt(y^2 + z^2), broken where the path goes round
+                # the axis (view_scene.rz_signed_radius, the engine's rule)
+                from ion_gym.viz.view_scene import rz_signed_radius
+                pitch = (float(model.mm_per_gu) if model is not None
+                         else float(h_mm))
+                ys, cut_at = rz_signed_radius(rec["y"], rec["z"], pitch)
             if _use_slab:
                 near = np.abs(rec[_norm_ax] - _norm_pos) <= _slab
                 if not near.any():
@@ -654,10 +758,16 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
                 xs, ys = xs[near], ys[near]
             pts_drawn += int(xs.size)
             zs = samp(np.column_stack([xs, ys])) + lift
+            if cut_at is not None and cut_at.any():
+                # a gap (NaN) before each record where the path changes
+                # sides away from the axis, so no chord crosses the sheet
+                at = np.flatnonzero(cut_at)
+                xs, ys, zs = (np.insert(np.asarray(v, float), at, np.nan)
+                              for v in (xs, ys, zs))
             # a summary without a fate is UNKNOWN (grey), never a timeout
             # (this used to default to 2)
-            from ion_gym.physics.ion_envelope import (summary_fate,
-                                                      fate_color)
+            from ion_gym.physics.ion_envelope import summary_fate
+            from ion_gym.viz.theme import fate_color
             kind = summary_fate(r.summary)
             # TRAJECTORY COLOUR: fate-coloured by
             # DEFAULT -- the fate is a declared property of the flight and
@@ -668,7 +778,7 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
             #   traj_color=None   -> by fate (unchanged)
             #   traj_color="#0ff" -> one colour for every path
             #   traj_color={0: "#d62728", 2: "#00e5ff"} -> per-fate
-            #                        override, falling back to FATE_COLOR
+            #                        override, falling back to fate_color
             if traj_color is None:
                 colour = fate_color(kind)       # the one table; unknown grey
             elif isinstance(traj_color, dict):
@@ -753,35 +863,6 @@ def pe_figure_3d(model=None, mz=None, results=None, *, charge=1,
     return fig
 
 
-def pe_overlay_2d(fig, model, mz=None, *, charge=1, n_contours=12,
-                  t_us=0.0):
-    """Improved 2-D PE overlay: heatmap of PE plus brick-red PE
-    equipotentials (the v51 overlay contoured the raw potential in faint
-    blue over a 60%-opacity heatmap — low contrast). Adds traces to an
-    existing 2-D figure."""
-    x, y, PE, _ele = model.pe_surface(mz=mz, charge=charge, t_us=t_us)
-    PE = np.asarray(PE, float).copy()
-    # scipy is a core dependency: imported, never guarded (an undilated
-    # ring was a different picture, unannounced)
-    from scipy.ndimage import binary_dilation
-    _m = binary_dilation(np.asarray(_ele) > 0.5, iterations=2)
-    PE[_m] = np.nan                              # mask metal + near-surface ring
-    _finite = PE[np.isfinite(PE)]
-    if _finite.size:
-        PE = np.minimum(PE, float(np.percentile(_finite, 90.0)))
-    fig.add_heatmap(x=x, y=y, z=PE.T, colorscale="Viridis",
-                    opacity=0.75, showscale=False)
-    lo, hi = float(np.nanmin(PE)), float(np.nanmax(PE))
-    fig.add_contour(
-        x=x, y=y, z=PE.T, showscale=False,
-        # coloring "none" so line.color applies; under "lines" plotly
-        # paints its default colorscale and the stated colour is lost.
-        contours=dict(coloring="none", start=lo, end=hi,
-                      size=max((hi - lo) / n_contours, 1e-9)),
-        line=dict(width=1.3, color=_CONTOUR))
-    return fig
-
-
 # ------------------------------------------- exported field-window viewer
 def field_window_figure(data, meta, t_us, *, component="mag", plane="xy",
                         index=None, slice_mm=None, height=520, title=None):
@@ -811,7 +892,7 @@ def field_window_figure(data, meta, t_us, *, component="mag", plane="xy",
     t = float(t_us)
     if not np.isfinite(t) or t < t0 or t > t1:
         raise ValueError(
-            f"t = {t_us!r} µs is outside the stored window "
+            f"t = {t:g} µs is outside the stored window "
             f"[{t0:g}, {t1:g}] µs ({len(times)} samples); this export "
             f"cannot answer for times it does not hold — re-export with "
             f"save_field_window(t_start_us=..., total_time_us=...) "
@@ -967,7 +1048,7 @@ def save_pe_frames(model, times_us, out_dir, *, mz=None, charge=1,
                 f"export needs kaleido AND a Chrome/Chromium binary. "
                 f"Install Chrome (or `plotly_get_chrome`), or point "
                 f"BROWSER_PATH at an existing chromium binary (that is "
-                f"the variable kaleido honours).") from e
+                f"the variable kaleido honors).") from e
         paths.append(path)
     if gif_path is not None:
         try:
@@ -984,140 +1065,13 @@ def save_pe_frames(model, times_us, out_dir, *, mz=None, charge=1,
     return paths, gif_path
 
 
-# --------------------------------------------------------------- PE tab
-def _surface_signature(spec, mz, exag, stride, drape, run_id, component,
-                       plane="xy", metal="mask", slice_pos=None, t_us=0.0,
-                       *, drape_scope):
-    """Hash of everything that changes the rendered surface — geometry,
-    per-electrode DC + RF group, resolution, mass, scaling (mode+factor),
-    view options, THE PLANE, the metal mode, and the draped run. Irrelevant
-    spec fields (dt, gas) are deliberately excluded so the cache is not thrown
-    away needlessly.
-
-    The plane and metal mode MUST be in here: without them, switching to xz
-    and pressing Compute returns the cached xy surface under an xz title.
-    t_us likewise: an instant-drive surface at t=25 µs is a different
-    surface from t=0 (checkbox off resolves to exactly 0.0, so the
-    default cache keys are unchanged)."""
-    import hashlib
-    g = spec.geometry
-    parts = [f"{g.mm_per_gu:.6g}", g.symmetry.coords, f"t{float(t_us):.9g}"]
-    for e in g.electrodes:
-        grps = ",".join(e.group_names())
-        parts.append(f"{e.name}|{e.dc:.6g}|{grps}|{e.stl}|"
-                     f"{bool(e.shapes)}")
-    parts += [f"mz={mz:.6g}", f"scale={exag}", f"st={stride}",
-              f"dr={int(drape)}", f"drs={drape_scope}", f"run={run_id}",
-              f"comp={component}",
-              f"plane={plane}", f"metal={metal}", f"slice={slice_pos}"]
-    return hashlib.sha256("::".join(parts).encode()).hexdigest()
-
-
-def _run_off_doc(build, apply_fn, on_error, join_timeout_s=120.0):
-    """Run `build` on a worker thread; deliver its result to `apply_fn`
-    on the DOCUMENT thread. Bokeh models may only be
-    mutated from the doc thread, so heavy tab computes split into a
-    widget-free build and a doc-thread apply, exactly like the Fly
-    button's worker+poll pattern in sim_app (whose hard-won curdoc
-    lessons this copies: probe pn.state.curdoc, TRY the periodic
-    callback, and only fall back to a BOUNDED join when there is no
-    schedulable server session — never an unbounded spin).
-    `on_error(exc, tb_str)` also runs on the doc thread."""
-    import threading as _th
-    import traceback as _tb
-    import panel as pn
-    st = {"done": False, "res": None, "err": None, "tb": "",
-          "apply": apply_fn, "on_error": on_error}
-
-    def _work():
-        try:
-            st["res"] = build()
-        except Exception as e:            # captured, re-raised on the doc
-            st["err"] = e                 # thread via on_error — a worker
-            st["tb"] = _tb.format_exc()   # thread cannot surface it itself
-        st["done"] = True
-
-    w = _th.Thread(target=_work, daemon=True, name="pe-view-compute")
-    w.start()
-    own = {"pcb": None}
-
-    def _finish():
-        # RELEASE EVERYTHING THE MOMENT IT IS CONSUMED. The stopped
-        # periodic callback outlives this call (the same retention that
-        # pinned solve results through st["res"] in sim_app), and it
-        # keeps _poll -> _finish -> st alive for the session. Anything
-        # st still references is therefore pinned too — including the
-        # CALLER'S apply/on_error closures and whatever THEY captured.
-        # Measured live on the split-float tetramer: each PE
-        # compute's prep pack (`p`, a SimpleNamespace) rode the apply
-        # closure and pinned a whole Stl3DModel (~1.6 GB) plus, on the
-        # 3-D tab, the draped IonResults — the referrer walk named
-        # SimpleNamespace.model directly. Popping the refs out of st
-        # before delivering frees the caller's closures the moment the
-        # work is done; a late tick after stop finds them gone and is a
-        # benign no-op (delivery already happened — documented skip,
-        # not a swallow).
-        apply_cb = st.pop("apply", None)
-        err_cb = st.pop("on_error", None)
-        if apply_cb is None and err_cb is None:
-            return                        # already delivered
-        res = st.pop("res", None)
-        err = st.pop("err", None)
-        tb = st.pop("tb", "")
-        if err is not None:
-            err_cb(err, tb)
-        else:
-            apply_cb(res)
-
-    def _poll():
-        if not st["done"]:
-            return
-        if own["pcb"] is not None:
-            try:
-                own["pcb"].stop()
-            except (ValueError, RuntimeError):
-                pass                      # already stopped: benign
-            own["pcb"] = None
-        _finish()
-
-    in_server = False
-    try:
-        in_server = pn.state.curdoc is not None
-    except (RuntimeError, AttributeError):
-        in_server = False
-    if in_server:
-        # the try covers ONLY the scheduling call: it once also covered the
-        # first _poll(), whose _finish pops the callbacks before calling
-        # them, so a failure inside apply_cb was swallowed and the surface
-        # silently never appeared
-        scheduled = False
-        try:
-            own["pcb"] = pn.state.add_periodic_callback(_poll, 60)
-            scheduled = True
-        except (RuntimeError, ValueError) as e:
-            print(f"[pe_view] cannot schedule the compute poll "
-                  f"({type(e).__name__}: {e}); waiting on the worker "
-                  f"instead")
-        if scheduled:
-            _poll()
-            return
-    # headless/notebook: bounded join, then finish synchronously
-    w.join(timeout=join_timeout_s)
-    if w.is_alive():
-        on_error(TimeoutError(
-            f"compute did not finish within {join_timeout_s:.0f} s; it may "
-            f"still be running — check the console (headless path only)"),
-            "")
-        return
-    _finish()
-
-
 def compute_component(model, mz, charge, component, plane=None,
                       index=None, t_us=0.0):
     """Return (x, y, PE, ele) for the chosen component:
       'effective' : DC + RF Dehmelt pseudopotential (pe_surface) — the
                     surface the secular motion actually rides.
-      'dc'        : DC potential energy only (q*phi_DC).
+      'dc'        : the mass-independent potential energy, the model's
+                    dc_surface (q*phi_DC with offsets, plus instant drives).
       'rf'        : RF pseudopotential only (effective - dc).
     For a DC-only device (einzel: no RF basis) all three coincide.
     t_us: lab time for 'instant' drives (slow TW) — both terms of the
@@ -1155,16 +1109,13 @@ def compute_component(model, mz, charge, component, plane=None,
                                          t_us=t_us, **_ikw)
     if component == "effective":
         return x, y, PE_eff, ele
-    # pure DC: potential_image without an RF phase is q*A for the r-z model;
-    # for the planar model it adds peak RF, so subtract that back out via
-    # pe_surface's own DC term. Simplest correct route: DC = q*phi_DC from
-    # the model's A (mirrored consistently with pe_surface).
-    # THE SPLIT NEEDS NO potential_image(). pe_surface() builds the effective
-    # surface as (DC term) + (RF term) and only adds the RF term when an m/z is
-    # given -- so pe_surface(mz=None) IS the DC term, on whatever plane was
-    # asked for. The old route went through potential_image(), which is xy-only,
-    # so component='dc' on an xz plane RAISED at the user. The refusal was
-    # honest but unnecessary: the quantity was available the whole time.
+    # THE SPLIT: every model's pe_surface is dc_surface (the mass-independent
+    # part: static, offsets, instant drives at t_us) plus the pseudopotential
+    # of the given mass, so the dc term is the model's own dc_surface on the
+    # same plane and the rf term is the difference. The planar and r-z
+    # models once answered pe_surface(mz=None) with the FIRST deck mass's
+    # effective surface, so at that mass 'dc' equalled 'effective' and 'rf'
+    # read zero on every RF 2-D deck; dc_surface is the one explicit rule.
     # THIRD copy of the sniff, and the most dangerous: it was
     #     try: ... except TypeError: pass   -> fall through to a legacy path.
     # It caught TypeErrors raised by the COMPONENT ARITHMETIC below it, not
@@ -1172,7 +1123,12 @@ def compute_component(model, mz, charge, component, plane=None,
     # path -- so a bug in the subtraction would have returned a plausible
     # surface computed some other way, with no diagnostic at all.  Every model
     # now takes `plane`, so there is nothing to fall back FROM.  It is gone.
-    _x, _y, PE_dc, _e = model.pe_surface(mz=None, charge=charge, plane=plane,
+    if not hasattr(model, "dc_surface"):
+        raise ValueError(
+            f"{type(model).__name__} exposes no dc_surface(); the 'dc' and "
+            f"'rf' components need the model's mass-independent surface. "
+            f"Its 'effective' component is still available.")
+    _x, _y, PE_dc, _e = model.dc_surface(charge=charge, plane=plane,
                                          t_us=t_us, **_ikw)
     if PE_dc.shape != PE_eff.shape:
         raise ValueError(
@@ -1189,1238 +1145,3 @@ def compute_component(model, mz, charge, component, plane=None,
         raise ValueError(f"unknown component {component!r}; use 'effective', "
                          f"'dc' or 'rf'")
     return x, y, PE_eff, ele
-
-
-class FieldSliceTab:
-    """A 'Field Slice' tab: slice the model on any principal plane and show
-    the field as a 2-D heatmap + contour overlay, with full display
-    controls. Unlike the PE Surface tab (a 3-D landscape) this is
-    a flat cut — the right tool for reading field VALUES on a plane.
-
-    Controls: quantity (|E| / potential / PE), plane (xy/xz/yz) + slice
-    position (like the PE tab), heatmap on/off + colormap + range + log
-    scaling, and contours on/off + count + colour. Same accessor wire-up
-    as PeSurfaceTab: construct with get_model/get_spec, add panel() to the
-    Tabs, call refresh() on model/spec change.
-    """
-
-    def __init__(self, get_model, get_spec):
-        import panel as pn
-        self._pn = pn
-        self.get_model = get_model
-        self.get_spec = get_spec
-        self._fig = None
-
-        self.w_quantity = pn.widgets.Select(
-            name="quantity", width=180,
-            options={"|E| field [V/mm]": "efield",
-                     "potential φ [V]": "phi",
-                     "PE [eV]": "pe"},
-            value="efield")
-        self.w_mz = pn.widgets.FloatInput(name="ion mass (Da)", value=100.0,
-                                          width=120)
-        self.w_plane = pn.widgets.Select(name="plane", width=90,
-                                         options=["xy", "xz", "yz"],
-                                         value="xy")
-        self.w_slicepos = pn.widgets.FloatSlider(
-            name="slice position (mm; auto if at min)", start=-1.0, end=0.0,
-            value=-1.0, step=0.05, width=360)
-        # numeric twin: typed exact slice position,
-        # kept in sync with the slider both ways.
-        self.w_slicenum = pn.widgets.FloatInput(
-            name="slice (mm, exact)", value=-1.0, step=0.05, width=140)
-        self.w_slicepos.link(self.w_slicenum, value="value")
-        self.w_slicenum.link(self.w_slicepos, value="value")
-        # heatmap controls
-        self.w_heat_on = pn.widgets.Checkbox(name="heatmap", value=True)
-        self.w_heat_cmap = pn.widgets.Select(
-            name="heatmap colors", width=150,
-            options=["Viridis", "Plasma", "Inferno", "Magma", "Cividis",
-                     "Turbo", "Hot", "Jet", "Greys", "RdBu"],
-            value="Viridis")
-        self.w_heat_log = pn.widgets.Checkbox(name="log scale", value=False)
-        self.w_heat_lo = pn.widgets.FloatInput(name="range min (blank=auto)",
-                                               value=None, width=140)
-        self.w_heat_hi = pn.widgets.FloatInput(name="range max (blank=auto)",
-                                               value=None, width=140)
-        # contour controls
-        self.w_cont_on = pn.widgets.Checkbox(name="contours", value=True)
-        self.w_cont_n = pn.widgets.IntSlider(name="# contours", start=2,
-                                             end=40, value=12, width=200)
-        self.w_cont_color = pn.widgets.Select(
-            name="contour colors", width=150,
-            options=["white", "black", "red", "cyan", "yellow",
-                     "match heatmap"],
-            value="white")
-        self.w_res = pn.widgets.IntSlider(
-            name="resolution (pts/axis, ↓ = faster)", start=40, end=400,
-            value=200, step=20, width=280)
-        # aspect lock: scaleanchor forces equal mm/mm,
-        # which pins the plot to a fixed landscape box and makes zoom
-        # constrain one axis to the other. OFF by default so the figure
-        # fills its pane and zoom/pan are free; ON when the user wants true
-        # geometric proportions (undistorted mm).
-        self.w_equal_aspect = pn.widgets.Checkbox(
-            name="lock aspect (true mm)", value=False)
-        self.w_go = pn.widgets.Button(name="Compute slice",
-                                      button_type="primary", width=180)
-        # button -> async path; compute() stays synchronous
-        self.w_go.on_click(self._on_go)
-        # changing the PLANE changes which axis is sliced, so the slice-
-        # position slider's range must follow it (the
-        # slider didn't update to the new axis on a plane switch).
-        self.w_plane.param.watch(lambda e: self._sync_slice_bounds(),
-                                 "value")
-        # CSV export of the computed slice: a filename
-        # field + a download button that serialises the last computed slice
-        # (grid + metadata header) so it round-trips to analysis offline.
-        self.w_export_name = pn.widgets.TextInput(
-            name="CSV filename", value="field_slice.csv", width=240)
-        self.w_export = pn.widgets.FileDownload(
-            label="⤓ export slice CSV", button_type="success", width=200,
-            filename="field_slice.csv", callback=self._export_csv)
-        self.w_export_name.param.watch(self._on_export_name, "value")
-        # view-range windowing (the field slice on
-        # the UI can be too big, so each field slice plot takes a
-        # min/max, defaulted, user-settable, with a reset). Blank =
-        # full domain; Reset clears all four.
-        self.w_xlo = pn.widgets.FloatInput(name="x min (blank=full)",
-                                           value=None, width=130)
-        self.w_xhi = pn.widgets.FloatInput(name="x max", value=None,
-                                           width=110)
-        self.w_ylo = pn.widgets.FloatInput(name="y min (blank=full)",
-                                           value=None, width=130)
-        self.w_yhi = pn.widgets.FloatInput(name="y max", value=None,
-                                           width=110)
-        self.w_view_reset = pn.widgets.Button(name="reset view",
-                                              width=110)
-        def _reset_view(_=None):
-            for w in (self.w_xlo, self.w_xhi, self.w_ylo, self.w_yhi):
-                w.value = None
-            if self._fig is not None:
-                self.compute()
-        self.w_view_reset.on_click(_reset_view)
-        self._last_slice = None
-        # sizing: stretch_both + min_height 520 rendered a
-        # squat 2-D slice as an ENORMOUS pane. Width stretches; HEIGHT is
-        # set per-compute from the slice's mm aspect, capped [300, 560].
-        self.pane = pn.pane.Plotly(
-            sizing_mode="stretch_width", height=430,
-            config={"responsive": True})
-        self.status = pn.pane.Markdown("_pick a plane and press Compute "
-                                       "slice_")
-
-    def panel(self):
-        pn = self._pn
-        return pn.Column(
-            pn.Row(self.w_quantity, self.w_mz, self.w_plane),
-            pn.Row(self.w_slicepos, self.w_slicenum),
-            pn.pane.Markdown("**heatmap**"),
-            pn.Row(self.w_heat_on, self.w_heat_cmap, self.w_heat_log),
-            pn.Row(self.w_heat_lo, self.w_heat_hi),
-            pn.pane.Markdown("**contours**"),
-            pn.Row(self.w_cont_on, self.w_cont_n, self.w_cont_color),
-            pn.Row(self.w_res, self.w_equal_aspect),
-            pn.pane.Markdown("**view window** (mm; blank = full domain)"),
-            pn.Row(self.w_xlo, self.w_xhi, self.w_ylo, self.w_yhi,
-                   self.w_view_reset),
-            self.w_go,
-            pn.Row(self.w_export_name, self.w_export),
-            self.status,
-            self.pane,
-            sizing_mode="stretch_width")
-
-    def _sync_planes(self, model):
-        # model_planes returns a TUPLE; Panel's Select.options rejects a
-        # tuple (dict|list only), and comparing list != tuple is ALWAYS
-        # unequal — which re-assigned options every periodic tick and threw
-        # on the tuple, cycling forever. Coerce to a list
-        # and compare like-with-like, matching PeSurfaceTab._sync_planes.
-        planes = list(V.model_planes(model))
-        if list(self.w_plane.options) != planes:
-            self.w_plane.options = planes
-            if self.w_plane.value not in planes:
-                self.w_plane.value = planes[0]
-        self.w_plane.disabled = (len(planes) == 1)
-
-    def _slice_index(self, model, plane):
-        """Slice node from the mm control, via the module's ONE rule
-        (slice_index). The control at its minimum means AUTO (None) --
-        the only UI-specific decision here. Any other value is mapped or
-        REFUSED (off-grid position, a plane with no normal); the caller
-        reports the refusal in the status line. The two tabs' private
-        copies of this mapping disagreed on unknown planes (one silently
-        sliced z) and let off-grid positions through to fail later on
-        the worker thread; both are superseded by this."""
-        if self.w_slicepos.value <= self.w_slicepos.start:
-            return None
-        return slice_index(model, plane, float(self.w_slicepos.value))
-
-    def _surface(self, model, plane, idx, q=None, mz=None, charge=None):
-        """(a, b, values, ele) for the chosen quantity, or a diagnostic
-        RuntimeError naming what the model cannot answer (never a silent
-        empty plot). q/mz default from the widgets for direct (doc-thread)
-        callers; the async path passes the _prep snapshot so the WORKER
-        never touches a widget."""
-        if q is None:
-            q = self.w_quantity.value
-        if mz is None:
-            mz = float(self.w_mz.value)
-        if charge is None:
-            # the deck's charge state: PE = z*phi_DC + pseudopotential
-            # (~z^2/m); this tab used to pass charge=1 for every deck
-            charge = int(self.get_spec().source.charge)
-        if plane == "rz":
-            # r-z models (ion funnel, cylindrical builds) carry their own
-            # accessor family: pe_surface(mz, charge, plane='rz') and
-            # potential_image() both return (z, r_full, values, em) on the
-            # ±r-mirrored grid, and efield_magnitude() gives the RF
-            # cycle-peak |E| = rf_V·|∇B| in V/m on that same grid (the
-            # confining field an ion-funnel user is asking about). Axes:
-            # a = z (axial, horizontal per Convention A), b = r_full.
-            if q == "pe":
-                if not hasattr(model, "pe_surface"):
-                    raise RuntimeError("this r-z model exposes no PE "
-                                       "surface")
-                return model.pe_surface(mz=mz,
-                                        charge=charge, plane="rz")
-            if not hasattr(model, "potential_image"):
-                raise RuntimeError("this r-z model exposes no potential "
-                                   "image")
-            z, r_full, img, em = model.potential_image()
-            if q == "phi":
-                return z, r_full, img, em
-            # q == "efield"
-            if not hasattr(model, "efield_magnitude"):
-                raise RuntimeError(
-                    "this r-z model exposes no |E| accessor "
-                    "(efield_magnitude)")
-            e_vmm = model.efield_magnitude() / 1.0e3     # V/m -> V/mm
-            return z, r_full, e_vmm, em
-        if q == "efield":
-            if not hasattr(model, "field_surface"):
-                raise RuntimeError(
-                    "this model exposes no |E| surface (2-D planar/r-z "
-                    "models carry PE and φ; pick those)")
-            return model.field_surface(plane=plane, index=idx)
-        # 2-D models (planar) take no slice index — the plane IS the
-        # whole domain (the slice tab shows the plain 2-D
-        # cross-section). Pass index only to models that
-        # actually slice.
-        _kw = ({"index": idx} if hasattr(model, "_plane_slice") else {})
-        if q == "pe":
-            if not hasattr(model, "pe_surface"):
-                raise RuntimeError("this model exposes no PE surface")
-            return model.pe_surface(mz=mz, charge=charge,
-                                    plane=plane, **_kw)
-        # potential: a 2-D planar model answers phi DIRECTLY via
-        # potential_image (the _has_phi_component probe
-        # predates compute_component's vocabulary and asked for a
-        # component it rejects); slicing 3-D models keep the component
-        # path.
-        if not hasattr(model, "_plane_slice") and hasattr(
-                model, "potential_image"):
-            return model.potential_image()
-        return compute_component(model, mz, 1, "phi"
-                                 if _has_phi_component(model) else "dc",
-                                 plane=plane, **_kw)
-
-    def _prep_slice(self):
-        """Doc-thread part: capability probing, option switching,
-        and the widget snapshot the worker-safe _surface call needs.
-        Returns None (status set) when there is nothing to compute."""
-        import types
-        model = self.get_model()
-        if model is None:
-            self.status.object = ("_no solved field yet — press Fly or "
-                                  "Recompute, then Compute slice_")
-            return None
-        self._sync_planes(model)
-        # QUANTITY follows model capability (a 2-D
-        # slice tab used to refuse outright): planar/r-z 2-D models carry
-        # phi and PE but no |E| accessor — offer what the model can
-        # honestly answer instead of refusing the whole tab, and REPORT
-        # the switch (never silent).
-        # probe EXACTLY what _surface will call for the active plane
-        # (planar carries efield_magnitude for the r-z convention but no
-        # per-plane field_surface — the OR probe wrongly passed it)
-        _pl_now = self.w_plane.value
-        _has_E = (hasattr(model, "efield_magnitude") if _pl_now == "rz"
-                  else hasattr(model, "field_surface"))
-        _opts = dict(self.w_quantity.options) if isinstance(
-            self.w_quantity.options, dict) else None
-        full = {"|E| field [V/mm]": "efield", "potential φ [V]": "phi",
-                "PE [eV]": "pe"}
-        want = full if _has_E else {k: v for k, v in full.items()
-                                    if v != "efield"}
-        if _opts != want:
-            self.w_quantity.options = want
-        if not _has_E and self.w_quantity.value == "efield":
-            self.w_quantity.value = "phi"
-            self.status.object = ("_this 2-D model has no |E| accessor — "
-                                  "showing φ (PE also available)_")
-        p = types.SimpleNamespace(model=model)
-        p.plane = self.w_plane.value
-        try:
-            p.idx = self._slice_index(model, p.plane)
-        except ValueError as e:
-            self.status.object = f"**refused** — {e}. Nothing was recomputed."
-            return None
-        p.q = self.w_quantity.value
-        p.mz = float(self.w_mz.value)
-        p.charge = int(self.get_spec().source.charge)
-        return p
-
-    def compute(self):
-        """Synchronous composition — harness/scripts keep the old
-        contract (figure ready on return). The button goes through
-        _on_go() instead (worker _surface, doc-thread finish)."""
-        p = self._prep_slice()
-        if p is None:
-            return
-        try:
-            surf = self._surface(p.model, p.plane, p.idx, q=p.q, mz=p.mz,
-                                 charge=p.charge)
-        except RuntimeError as e:
-            self.status.object = f"**cannot slice** — {e}"
-            return
-        self._finish_slice(p, surf)
-
-    def _on_go(self, _event=None):
-        """Button path: the grid extraction/PE evaluation runs
-        off the doc thread; everything that touches a widget or pane
-        stays on it."""
-        if getattr(self, "_busy", False):
-            self.status.object = "_already computing — one at a time_"
-            return
-        p = self._prep_slice()
-        if p is None:
-            return
-        self._busy = True
-        self.pane.loading = True
-        self.status.object = "_computing slice (off the UI thread)…_"
-
-        def _fail(e, tb):
-            self.pane.loading = False
-            self._busy = False
-            if isinstance(e, RuntimeError):
-                self.status.object = f"**cannot slice** — {e}"
-            else:
-                self.status.object = (f"**field slice error** — "
-                                      f"{type(e).__name__}: {e}")
-
-        def _ok(surf):
-            try:
-                self._finish_slice(p, surf)
-            finally:
-                self._busy = False
-
-        _run_off_doc(
-            lambda: self._surface(p.model, p.plane, p.idx, q=p.q, mz=p.mz,
-                                 charge=p.charge),
-            _ok, _fail)
-
-    def _finish_slice(self, p, surf):
-        """Doc-thread part: decimation, figure assembly (cheap on the
-        decimated arrays), pane/status writes. Body unchanged from the
-        pre-split compute()."""
-        import numpy as np
-        import plotly.graph_objects as go
-        self.pane.loading = True
-        try:
-            plane = p.plane
-            idx = p.idx
-            a, b, vals, ele = surf
-            a = np.asarray(a, float)
-            b = np.asarray(b, float)
-            vals = np.asarray(vals, float)
-            # decimate to the resolution cap (responsive render)
-            stride = max(1, int(round(max(vals.shape) / self.w_res.value)))
-            if stride > 1:
-                a = a[::stride]
-                b = b[::stride]
-                vals = vals[::stride, ::stride]
-            z = vals.T                          # plotly: z[row=b, col=a]
-            # log scaling: guard non-positive (|E| and PE are >=0; φ may be
-            # signed, so log is offered but clamped with a reported floor)
-            zlog = False
-            if self.w_heat_log.value:
-                pos = z[z > 0]
-                if pos.size:
-                    floor = float(pos.min())
-                    z = np.log10(np.clip(z, floor, None))
-                    zlog = True
-                else:
-                    self.status.object = ("_log scale skipped — no positive "
-                                          "values on this slice_")
-            lo = self.w_heat_lo.value
-            hi = self.w_heat_hi.value
-            zmin = (np.log10(lo) if (zlog and lo and lo > 0)
-                    else (lo if lo is not None else None))
-            zmax = (np.log10(hi) if (zlog and hi and hi > 0)
-                    else (hi if hi is not None else None))
-            fig = go.Figure()
-            qlabel = {"efield": "|E| [V/mm]", "phi": "φ [V]",
-                      "pe": "PE [eV]"}[self.w_quantity.value]
-            bar_t = ("log10 " + qlabel) if zlog else qlabel
-            if self.w_heat_on.value:
-                fig.add_heatmap(x=a, y=b, z=z, colorscale=self.w_heat_cmap.value,
-                                zmin=zmin, zmax=zmax,
-                                colorbar=dict(title=bar_t))
-            if self.w_cont_on.value:
-                cc = self.w_cont_color.value
-                line_col = None if cc == "match heatmap" else cc
-                fig.add_contour(
-                    x=a, y=b, z=z, showscale=(not self.w_heat_on.value),
-                    ncontours=int(self.w_cont_n.value),
-                    colorscale=(self.w_heat_cmap.value if cc == "match heatmap"
-                                else None),
-                    line=dict(color=line_col, width=1),
-                    contours=dict(coloring=("lines" if line_col
-                                            else "heatmap")),
-                    colorbar=(dict(title=bar_t)
-                              if not self.w_heat_on.value else None))
-            spec = self.get_spec()
-            device = getattr(spec, "name", "device") if spec else "device"
-            pos_txt = ("auto mid-plane" if idx is None
-                       else f"slice idx {idx}")
-            an, bn = plane_axis_names(plane)
-            _rz_note = (" · RF cycle-peak"
-                        if (plane == "rz"
-                            and self.w_quantity.value == "efield") else "")
-            fig.update_layout(autosize=True,
-                              xaxis_title=f"{an} [mm]",
-                              yaxis_title=f"{bn} [mm]")
-            V.layout_plotly_text(
-                fig, title=(f"{qlabel}{_rz_note} — {device} · {plane} "
-                            f"plane ({pos_txt})"
-                            f"{' · log10' if zlog else ''}"))
-            # equal geometric aspect ONLY when locked — delivered via the
-            # SANCTIONED mechanism (M-VIZ-Z / viz_core.pane_size_for):
-            # size the PANE 1:1 in mm and leave the figure free. A
-            # scaleanchor is the known anti-pattern (rigid box,
-            # stunted zoom; test_viz_core V3 scans for it) and the
-            # a gate run caught this block using it.
-            if self.w_equal_aspect.value:
-                from ion_gym.viz.viz_core import pane_size_for
-                _ext = (float(a[0]), float(a[-1]),
-                        float(b[0]), float(b[-1]))
-                self.pane.sizing_mode = "fixed"
-                for _k, _v in pane_size_for(_ext).items():
-                    setattr(self.pane, _k, _v)
-            else:
-                self.pane.sizing_mode = "stretch_width"
-                self.pane.width = None
-            # user view window (blank = full); partial bounds allowed
-            _xr = [self.w_xlo.value, self.w_xhi.value]
-            _yr = [self.w_ylo.value, self.w_yhi.value]
-            if any(v is not None for v in _xr):
-                fig.update_xaxes(range=[
-                    _xr[0] if _xr[0] is not None else float(a[0]),
-                    _xr[1] if _xr[1] is not None else float(a[-1])])
-            if any(v is not None for v in _yr):
-                fig.update_yaxes(range=[
-                    _yr[0] if _yr[0] is not None else float(b[0]),
-                    _yr[1] if _yr[1] is not None else float(b[-1])])
-            # height follows the DISPLAYED aspect (capped): a 12x3 mm
-            # SLIM slice no longer fills the screen
-            _aw = ((_xr[1] if _xr[1] is not None else float(a[-1]))
-                   - (_xr[0] if _xr[0] is not None else float(a[0])))
-            _ah = ((_yr[1] if _yr[1] is not None else float(b[-1]))
-                   - (_yr[0] if _yr[0] is not None else float(b[0])))
-            if not self.w_equal_aspect.value:
-                _h = 160 + 900 * (abs(_ah) / max(abs(_aw), 1e-9))
-                self.pane.height = int(min(560, max(300, _h)))
-            self._fig = fig
-            self.pane.object = fig
-            # stash the RAW (un-logged, un-strided) slice for CSV export:
-            # a, b are the in-plane coords (mm), vals is the physical
-            # quantity on the a×b grid at its native units. Metadata carries
-            # everything needed to reconstruct/label the slice offline.
-            self._last_slice = dict(
-                a=np.asarray(a, float), b=np.asarray(b, float),
-                vals=np.asarray(vals, float),
-                plane=plane, quantity=self.w_quantity.value,
-                qlabel=qlabel, mz=float(self.w_mz.value),
-                charge=int(self.get_spec().source.charge),
-                slice_idx=(None if idx is None else int(idx)),
-                stride=int(stride))
-            self.status.object = (
-                f"**computed** — {qlabel}, {plane} plane, {pos_txt}, "
-                f"{vals.size:,} pts (stride {stride})"
-                f"{', log10' if zlog else ''}.")
-        except RuntimeError as e:
-            self.status.object = f"**cannot slice** — {e}"
-        except Exception as e:
-            self.status.object = f"**field slice error** — {type(e).__name__}: {e}"
-        finally:
-            self.pane.loading = False
-
-    def _sync_slice_bounds(self):
-        """Set the slice-position slider's range to the current plane's
-        normal axis on the current model. Called both on model change
-        (via refresh) and on a plane switch (watcher), so the slider always
-        matches the axis being sliced. Resets the slider to its minimum
-        (auto mid-plane) on a change, since a position from the OLD axis is
-        meaningless on the new one."""
-        model = self.get_model()
-        if model is None:
-            return
-        try:
-            h = float(getattr(model, "h_mm", 0.0)) or 0.0
-            A = getattr(model, "A", None)
-            ax = {"xy": 2, "xz": 1, "yz": 0}.get(self.w_plane.value)
-            if (h > 0 and A is not None and getattr(A, "ndim", 0) == 3
-                    and ax is not None):
-                _mo = _world_off(model)   # world frame, not stored
-                n = A.shape[ax]
-                start = round(_mo[ax], 3)
-                self.w_slicepos.start = start
-                self.w_slicepos.end = round(_mo[ax] + (n - 1) * h, 3)
-                self.w_slicepos.value = start        # reset to auto
-        except Exception as e:
-            # UI boundary (widget callback; nothing above catches).
-            # AUDITED: was a SILENT pass — a failed range
-            # update left stale slider bounds with no trace. Reports.
-            self.status.object = (f"**slice-range update failed** — "
-                                  f"{type(e).__name__}: {e}")
-
-    def _on_export_name(self, event):
-        """Keep the download widget's filename in sync with the text field,
-        defaulting the extension to .csv."""
-        name = (event.new or "field_slice").strip()
-        if not name.lower().endswith(".csv"):
-            name = name + ".csv"
-        self.w_export.filename = name
-
-    def _export_csv(self):
-        """Build the CSV of the last computed slice as an in-memory buffer
-        (Panel FileDownload callback contract). A commented metadata header
-        (device, plane, slice position, quantity, units, extent, grid,
-        provenance) precedes a long-format table: in-plane coords a_mm,
-        b_mm and the value. Long format round-trips cleanly to pandas /
-        Excel and needs no reshape knowledge. Returns None with a status
-        message if nothing has been computed yet (no silent empty file)."""
-        import io as _io
-        import datetime as _dt
-        s = self._last_slice
-        if s is None:
-            self.status.object = ("_nothing to export — press **Compute "
-                                  "slice** first_")
-            return None
-        spec = self.get_spec()
-        model = self.get_model()
-        device = getattr(spec, "name", "device") if spec else "device"
-        plane = s["plane"]
-        a = s["a"]
-        b = s["b"]
-        vals = s["vals"]                        # shape (len(a), len(b))
-        units = {"efield": "V/mm", "phi": "V", "pe": "eV"}[s["quantity"]]
-        h = float(getattr(model, "h_mm", 0.0)) if model is not None else 0.0
-        normal = {"xy": "z", "xz": "y", "yz": "x"}.get(plane,
-                                                       "none (2-D)")
-        buf = _io.StringIO()
-        w = buf.write
-        w("# ion_gym field-slice export\n")
-        w("# generated: {0}\n".format(
-            _dt.datetime.now().isoformat(timespec="seconds")))
-        w("# device: {0}\n".format(device))
-        w("# quantity: {0} (units: {1})\n".format(s["qlabel"], units))
-        an, bn = plane_axis_names(plane)
-        w("# plane: {0}  (in-plane axes: a={1}, b={2})\n".format(
-            plane, an, bn))
-        w("# slice: {0}  (normal axis: {1})\n".format(
-            "auto mid-plane" if s["slice_idx"] is None
-            else "index " + str(s["slice_idx"]), normal))
-        w("# grid: {0} x {1} (a x b), display stride {2}\n".format(
-            len(a), len(b), s["stride"]))
-        w("# extent: {0} [{1:.4f}, {2:.4f}] mm x {3} [{4:.4f}, {5:.4f}] "
-          "mm\n".format(an, float(a.min()), float(a.max()),
-                        bn, float(b.min()), float(b.max())))
-        w("# node pitch h: {0:g} mm\n".format(h))
-        if s["quantity"] == "pe":
-            w("# ion mass: {0:g} Da, charge {1:+d}\n".format(
-                s["mz"], s["charge"]))
-        w("# import_path: {0}\n".format(
-            getattr(spec, "import_path", "") if spec else ""))
-        w("#\n")
-        # GRID format (the long format was abnormally
-        # large): a rectilinear slice has SEPARABLE coordinates, so the
-        # long form's one-row-per-cell repeated both a_mm and b_mm for
-        # every value — ~2/3 of every line was redundant coordinate
-        # text, and it grew with resolution. Grid form writes the `a`
-        # axis once (header), each `b` value once (row label), then the
-        # value matrix: identical information, no coordinate repetition
-        # (~3x smaller and directly loadable as a labelled matrix).
-        w("# format: grid — first row is {0}_mm axis; first column is "
-          "{1}_mm; cells are {2} [{3}]\n".format(
-              an, bn, s["quantity"], units))
-        w("# to load: pandas.read_csv(f, comment='#', index_col=0) "
-          "-> index={0}_mm, columns={1}_mm\n".format(bn, an))
-        w("{0}_mm\\{1}_mm,".format(bn, an)
-          + ",".join("{0:.6g}".format(ai) for ai in a) + "\n")
-        for j in range(len(b)):
-            w("{0:.6g},".format(b[j])
-              + ",".join("{0:.6g}".format(vals[i, j])
-                         for i in range(len(a))) + "\n")
-        data = buf.getvalue().encode("utf-8")
-        self.status.object = (
-            "**exported** {0}x{1} grid ({2:,} cells) to `{3}` "
-            "({4}, {5} plane).".format(
-                len(a), len(b), len(a) * len(b), self.w_export.filename,
-                s["qlabel"], plane))
-        return _io.BytesIO(data)
-
-    def refresh(self):
-        """Sync the plane options + slider bounds to the current model.
-        Does not auto-recompute (the slice is compute-on-press, like PE)."""
-        model = self.get_model()
-        if model is None:
-            return
-        self._sync_planes(model)
-        self._sync_slice_bounds()
-
-
-def _has_phi_component(model):
-    """True when compute_component understands a bare 'phi' request for
-    this model; falls back to the DC component otherwise."""
-    return hasattr(model, "A")
-
-
-class PeSurfaceTab:
-    """A 'PE Surface (3-D)' tab: compute the node-centred landscape ONCE
-    for the current view, cache it, and DESTROY the cache the moment any
-    surface-affecting parameter changes (geometry, a voltage, the mass,
-    resolution, the draped run). The user then re-presses Compute.
-
-    Wire-up (sim_app): construct once with accessors, add panel() to the
-    Tabs, and call `.refresh()` wherever the model/spec/active-run change
-    (end of _redraw, _draw_background.done, _sync_spec)."""
-
-    def __init__(self, get_model, get_spec, get_results, get_run_id):
-        import panel as pn
-        self._pn = pn
-        self.get_model = get_model
-        self.get_spec = get_spec
-        self.get_results = get_results
-        self.get_run_id = get_run_id
-        self._sig = None
-        self._fig = None
-
-        self.w_mz = pn.widgets.FloatInput(name="ion mass (Da)", value=100.0,
-                                          width=130)
-        self.w_comp = pn.widgets.Select(
-            name="component", width=200,
-            options={"effective (DC + RF pseudo)": "effective",
-                     "DC only": "dc", "RF pseudopotential only": "rf",
-                     "|E| field [V/mm]": "efield"})
-        self.w_zaspect = pn.widgets.FloatSlider(
-            name="height (z aspect)", start=0.1, end=2.5, step=0.05,
-            value=0.55, width=230)
-        self.w_exag = pn.widgets.FloatInput(
-            name="PE transform factor / asinh knee (eV)", value=1.0,
-            step=0.5, width=240)
-        self.w_scalemode = pn.widgets.Select(
-            name="PE transform (optional)", width=200,
-            options={"none (linear ×1... factor)": "linear",
-                     "asinh — tame deep wells": "asinh"})
-        self.w_res = pn.widgets.IntSlider(
-            name="resolution (pts/axis, ↓ = faster)", start=60, end=400,
-            step=20, value=200, width=240)
-        self.w_drape = pn.widgets.Checkbox(
-            name="drape current trajectories", value=True)
-        # FIGURE TEXT. Pure display: toggling
-        # rebuilds the figure from the cached surface (no recompute), and
-        # the main view's PE 3D mode follows the same two switches.
-        self.w_show_title = pn.widgets.Checkbox(
-            name="show title", value=True)
-        self.w_show_legend = pn.widgets.Checkbox(
-            name="show legend", value=True)
-        # which part of each path is draped (DRAPE_SCOPES). "auto" resolves
-        # per compute from the plane and the source direction
-        # (resolve_drape_scope), and the figure states what it used.
-        self.w_drape_scope = pn.widgets.Select(
-            name="drape scope", value="auto", width=240,
-            options={"auto (whole path on a plane the flight crosses)":
-                     "auto",
-                     "near the slice only": "slice",
-                     "whole path, projected": "path"},
-            description="Which part of each trajectory is draped on the "
-            "sliced sheet. 'auto' reads the source's declared LAUNCH "
-            "direction (source.direction): when that direction is normal "
-            "to the plane it drapes whole paths, otherwise only points "
-            "near the slice. A launch direction need not be the flight "
-            "axis (a thermal or trapped cloud), so choose a scope by hand "
-            "when it is not. The figure states the scope it used.")
-        self.w_plane = pn.widgets.Select(
-            name="plane", value="xy", options=["xy", "xz", "yz"], width=90)
-        # slice position along the axis NOT in the plane (viewing xz,
-        # let me see the PE at a chosen y). value in mm; -1 (default) means
-        # the auto electrode-dense slice. Re-populated per plane/model in
-        # refresh() so its range matches the perpendicular axis extent.
-        self.w_slicepos = pn.widgets.FloatSlider(
-            name="slice position (mm; auto if at min)", start=-1.0, end=0.0,
-            step=0.05, value=-1.0, width=240)
-        # numeric twin of the slice slider (a typed value
-        # is precise where the slider is coarse). Bidirectional link keeps
-        # the two in sync; either edits the same slice position.
-        self.w_slicenum = pn.widgets.FloatInput(
-            name="slice (mm, exact)", value=-1.0, step=0.05, width=140)
-        self.w_slicepos.link(self.w_slicenum, value="value")
-        self.w_slicenum.link(self.w_slicepos, value="value")
-        # LAB-TIME for instant drives (slow TW): a CHECKBOX + a typed
-        # value, deliberately not a slider — the surface only recomputes
-        # on Compute, and a typed time commits once instead of streaming
-        # invalidations. Checkbox off resolves to exactly t = 0.0, i.e.
-        # the surface every deck showed before this control existed.
-        self.w_time_on = pn.widgets.Checkbox(
-            name="evaluate instant drives at a lab time", value=False)
-        self.w_t_us = pn.widgets.FloatInput(
-            name="lab time t (µs)", value=0.0, step=1.0, width=140,
-            disabled=True)
-        # VIEW ANGLE: checkbox + angle inputs. Off (the default) = the
-        # historical camera exactly; on = camera_eye(azim, elev, dist,
-        # ortho). Camera is pure LAYOUT: these widgets are excluded from
-        # the surface signature and re-apply LIVE to the displayed
-        # figure -- no recompute, and stale-cache invalidation never
-        # fires for a view change.
-        self.w_view_on = pn.widgets.Checkbox(
-            name="set view angle / perspective", value=False)
-        self.w_azim = pn.widgets.FloatInput(
-            name="azimuth (°)", value=-48.6, step=5.0, width=110,
-            disabled=True)
-        self.w_elev = pn.widgets.FloatInput(
-            name="elevation (°)", value=21.7, step=5.0, width=110,
-            disabled=True)
-        self.w_dist = pn.widgets.FloatInput(
-            name="distance", value=2.44, step=0.2, width=100,
-            disabled=True)
-        self.w_ortho = pn.widgets.Checkbox(
-            name="orthographic", value=False, disabled=True)
-        self.reset_btn = pn.widgets.Button(name="Reset PE view",
-                                           button_type="default", width=120)
-        self.w_metal = pn.widgets.Select(
-            name="electrodes on the PE scale", value="barrier", width=170,
-            options={"mask (hole)": "mask",
-                     "DC bias (q·V_DC)": "dc",
-                     "barrier (wall height)": "barrier"})
-        self.w_trust = pn.widgets.IntSlider(
-            name="trust radius (cells from metal)", start=1, end=6, value=2,
-            width=200)
-        self.compute_btn = pn.widgets.Button(name="Compute surface",
-                                             button_type="primary")
-        self.status = pn.pane.Markdown("_press **Compute surface** "
-                                       "(solve the field first via Fly / "
-                                       "Recompute)_")
-        self.pane = pn.pane.Plotly(height=560, sizing_mode="stretch_width",
-                                   config={"scrollZoom": True})
-
-        # the button runs the split async path; direct
-        # compute() calls (harness, scripts) stay synchronous.
-        self.compute_btn.on_click(self._on_go)
-        for w in (self.w_mz, self.w_comp, self.w_exag, self.w_scalemode,
-                  self.w_res, self.w_drape, self.w_drape_scope, self.w_plane,
-                  self.w_metal, self.w_trust, self.w_slicepos, self.w_t_us):
-            w.param.watch(lambda e: self.refresh(), "value")
-        self.w_time_on.param.watch(self._on_time_toggle, "value")
-        for w in (self.w_azim, self.w_elev, self.w_dist, self.w_ortho):
-            w.param.watch(lambda e: self._apply_camera(), "value")
-        self.w_view_on.param.watch(self._on_view_toggle, "value")
-        self.reset_btn.on_click(self._on_reset)
-        # widget defaults captured ONCE, right here at construction, so
-        # Reset restores exactly what a fresh tab would show -- no
-        # second hand-maintained default table to drift
-        self._defaults = {w: w.value for w in (
-            self.w_mz, self.w_comp, self.w_exag, self.w_scalemode,
-            self.w_res, self.w_drape, self.w_drape_scope, self.w_plane,
-            self.w_metal, self.w_trust, self.w_slicepos, self.w_slicenum,
-            self.w_time_on, self.w_t_us, self.w_view_on, self.w_azim,
-            self.w_elev, self.w_dist, self.w_ortho, self.w_zaspect,
-            self.w_show_title, self.w_show_legend)}
-        # z-aspect is a pure VIEW property: restyle the cached figure in
-        # place — no invalidation, no recompute.
-        self.w_zaspect.param.watch(self._on_aspect, "value")
-        for w in (self.w_show_title, self.w_show_legend):
-            w.param.watch(self._on_text_toggle, "value")
-
-    def text_options(self):
-        """The figure-text switches as pe_figure_3d keyword arguments,
-        for this tab and for the main view's PE 3D mode. show_legend
-        True maps to None, the automatic rule (a legend only when a
-        trace has an entry)."""
-        return dict(show_title=bool(self.w_show_title.value),
-                    show_legend=(None if self.w_show_legend.value
-                                 else False))
-
-    def _on_text_toggle(self, _event=None):
-        """Rebuild the displayed figure with the new text switches, from
-        the cached surface: nothing is recomputed. With no current figure
-        (none computed yet, or the last one invalidated) there is nothing
-        to rebuild, and the next Compute uses the switches."""
-        last = getattr(self, "_last_p", None)
-        if self._fig is None or last is None:
-            return
-        if getattr(self, "_busy", False):
-            self.status.object = ("_a compute is running: the text switches "
-                                  "apply when it finishes_")
-            self._text_pending = True
-            return
-        import copy
-        p = copy.copy(last)
-        p.__dict__.update(self.text_options())
-        self._busy = True
-        self.pane.loading = True
-
-        def _fail(e, tb):
-            self.pane.loading = False
-            self._busy = False
-            self.status.object = (f"**figure rebuild failed** — "
-                                  f"{type(e).__name__}: {e}")
-
-        _run_off_doc(lambda: self._build(p),
-                     lambda out: self._apply(p, out), _fail)
-
-    def _on_aspect(self, event):
-        if self._fig is not None:
-            self._fig.layout.scene.aspectratio.z = max(float(event.new), 0.05)
-            self.pane.object = self._fig
-
-    # ---- cache logic
-    def _stride_for(self, model):
-        try:
-            nx, ny = model.pe_surface(mz=self.w_mz.value)[2].shape
-        except (AttributeError, TypeError):
-            # model not ready yet -> full resolution. AUDITED
-            # narrowed from Exception; a pe_surface bug on
-            # a READY model now raises (and the compute boundary
-            # reports it) instead of silently forcing stride 1.
-            return 1
-        return max(1, int(np.ceil(max(nx, ny) / max(self.w_res.value, 20))))
-
-    def _camera_dict(self):
-        """None with the checkbox off (= the historical default view);
-        else the camera_eye kwargs the widgets spell."""
-        if not self.w_view_on.value:
-            return None
-        return dict(azim_deg=float(self.w_azim.value),
-                    elev_deg=float(self.w_elev.value),
-                    dist=float(self.w_dist.value),
-                    ortho=bool(self.w_ortho.value))
-
-    def _apply_camera(self):
-        """Re-apply the camera to the DISPLAYED figure, live. Layout
-        only: the surface is untouched, nothing recomputes."""
-        fig = getattr(self.pane, "object", None)
-        if fig is None or not hasattr(fig, "update_scenes"):
-            return
-        cam = self._camera_dict()
-        fig.update_scenes(camera=(camera_eye(**cam) if cam
-                                  else _PE_CAMERA_DEFAULT))
-        self.pane.param.trigger("object")
-
-    def _on_view_toggle(self, _e=None):
-        on = self.w_view_on.value
-        for w in (self.w_azim, self.w_elev, self.w_dist, self.w_ortho):
-            w.disabled = not on
-        self._apply_camera()          # off -> back to the default view
-
-    def _on_reset(self, _e=None):
-        """Every PE control back to its constructed default (time off,
-        slice auto, view off, default camera), then one refresh. The
-        stale-cache contract applies as for any edit: press Compute."""
-        for w, v in self._defaults.items():
-            w.value = v
-        self.status.object = ("_PE controls reset to defaults -- press "
-                              "**Compute surface**_")
-
-    def _on_time_toggle(self, _e=None):
-        self.w_t_us.disabled = not self.w_time_on.value
-        self.refresh()
-
-    def _time_value(self):
-        """Lab time the surface is computed at: exactly 0.0 with the
-        checkbox off (the pre-existing default surface), else the typed
-        value."""
-        return float(self.w_t_us.value) if self.w_time_on.value else 0.0
-
-    def _current_sig(self, model):
-        spec = self.get_spec()
-        return _surface_signature(
-            spec, self.w_mz.value,
-            (self.w_scalemode.value, self.w_exag.value),
-            self._stride_for(model), self.w_drape.value,
-            self.get_run_id(), self.w_comp.value,
-            plane=self.w_plane.value,
-            metal=(self.w_metal.value, int(self.w_trust.value)),
-            slice_pos=round(float(self.w_slicepos.value), 4),
-            t_us=self._time_value(),
-            # the RESOLVED scope, so an "auto" that changes meaning (plane
-            # or source direction edited) invalidates the cached figure
-            drape_scope=self._drape_scope()[0])
-
-    def _drape_scope(self):
-        """(scope, reason) the drape will use: the selector's choice, with
-        "auto" resolved from the plane and the source direction."""
-        return resolve_drape_scope(
-            self.w_drape_scope.value, self.w_plane.value,
-            self.get_spec().source.direction)
-
-    def _sync_planes(self, model):
-        """The selector offers exactly the planes the model DECLARES.
-
-        This is the origin of a real crash: the widget was built with
-        a hard-coded ["xy","xz","yz"] regardless of the model, so pressing
-        'yz' on an r-z model reached the solver and blew up in the bokeh event
-        loop.  A control that can request an impossible state is the bug; the
-        exception was only the symptom.  Offer what exists.
-        """
-        planes = list(V.model_planes(model))
-        if list(self.w_plane.options) != planes:
-            self.w_plane.options = planes
-            if self.w_plane.value not in planes:
-                self.w_plane.value = planes[0]
-        self.w_plane.disabled = (len(planes) == 1)
-        return self.w_plane.value
-
-    def _slice_index(self, model, plane):
-        """Slice node from the mm control, via the module's ONE rule
-        (slice_index). The control at its minimum means AUTO (None) --
-        the only UI-specific decision here. Any other value is mapped or
-        REFUSED (off-grid position, a plane with no normal); the caller
-        reports the refusal in the status line. The two tabs' private
-        copies of this mapping disagreed on unknown planes (one silently
-        sliced z) and let off-grid positions through to fail later on
-        the worker thread; both are superseded by this."""
-        if self.w_slicepos.value <= self.w_slicepos.start:
-            return None
-        return slice_index(model, plane, float(self.w_slicepos.value))
-
-    # compute is split so the HEAVY part (grid PE +
-    # plotly figure) can run off the document thread. compute() stays the
-    # synchronous composition (the headless harness calls it directly);
-    # the button goes through _on_go(), which runs _build on a worker and
-    # _apply on the doc thread via _run_off_doc. _prep touches widgets
-    # and spec (doc thread only); _build touches NEITHER.
-    def _prep(self):
-        """Doc-thread part: read widgets, resolve DC, assemble every
-        argument _build needs. Returns None (with status set) when there
-        is nothing to compute."""
-        import types
-        model = self.get_model()
-        if model is None or not hasattr(model, "pe_surface"):
-            self.status.object = ("_no solved field yet — press Fly or "
-                                  "Recompute, then Compute surface_")
-            return None
-        self._sync_planes(model)
-        p = types.SimpleNamespace(model=model)
-        p.t_us = self._time_value()
-        p.camera = self._camera_dict()
-        if self.w_time_on.value:
-            t_max = float(self.get_spec().integration.t_max_us)
-            if not np.isfinite(p.t_us) or p.t_us < 0.0 or p.t_us > t_max:
-                # refuse-with-diagnostic, figure untouched: the valid
-                # window is named and its source stated.
-                self.status.object = (
-                    f"**refused** — lab time t = {p.t_us!r} µs is outside "
-                    f"the valid window [0, {t_max:g}] µs "
-                    f"(integration.t_max_us; the flight this surface "
-                    f"belongs to lives there). Nothing was recomputed.")
-                return None
-            if not model_instant_drives(model):
-                self.status.object = (
-                    "_note: this model has no instant drives — t has no "
-                    "effect on the surface (sin drives are the averaged "
-                    "pseudopotential)_")
-        p.mz = float(self.w_mz.value)
-        # spec charge rides the pack: the surface must show the ion the
-        # spec flies (displayed == solver input), not a hard-coded z=1
-        p.charge = int(getattr(self.get_spec().source, "charge", 1))
-        p.stride = self._stride_for(model)
-        p.comp = self.w_comp.value
-        p.plane = self.w_plane.value
-        # slice index along the perpendicular axis from the mm slider
-        # (auto electrode-dense slice when the slider is at its minimum);
-        # an off-grid or unsliceable request refuses HERE, on the doc
-        # thread, with the valid range named
-        try:
-            p.idx = self._slice_index(model, p.plane)
-        except ValueError as e:
-            self.status.object = f"**refused** — {e}. Nothing was recomputed."
-            return None
-        p.results = self.get_results() if self.w_drape.value else None
-        p.has_rf = model_has_rf(model)
-        p.comp_label = {"effective": "effective (DC + RF pseudo)",
-                        "dc": "DC only",
-                        "rf": "RF pseudopotential"}.get(p.comp, str(p.comp))
-        p.device = getattr(self.get_spec(), "name", "device")
-        p.mmode = self.w_metal.value
-        p.edc = None
-        if p.mmode != "mask":
-            sp = self.get_spec()
-            # NOT a silent pass.  This resolves the DC ladder; if it
-            # fails, `edc` below is built from UNRESOLVED voltages and the
-            # picture shows numbers the SOLVER NEVER USED.  "Display must
-            # equal solver input" is not a preference that degrades
-            # gracefully -- a wrong voltage on a figure is a wrong figure.
-            sp.resolve_dc_groups()      # ladder members: derived, live
-            p.edc = {(e.basis if e.basis else i + 1): float(e.dc)
-                     for i, e in enumerate(sp.geometry.electrodes)}
-
-        _is_E = (p.comp == "efield")
-        p.quant = ("|E|", "V/mm") if _is_E else ("PE", "eV")
-        if _is_E:
-            # a field surface has no PE plateau convention: q*V_DC is not
-            # a field value, so the metal is MASKED regardless of the
-            # metal selector, and that is stated rather than silently
-            # applied.
-            p.mmode = "mask"
-        p.title = ((f"|E| surface — {p.device} · {p.plane} plane"
-                    if _is_E else
-                    f"PE surface — {p.device} · {p.comp_label} · "
-                    f"{ion_label_both(p.mz, p.charge)} · {p.plane} plane"))
-        if self.w_time_on.value:
-            p.title += f" · t = {p.t_us:g} µs"
-        if _is_E:
-            p.title += ("<br><sup>|E| at the RF PEAK for an RF device "
-                        "(full 3-D magnitude on the chosen slice); metal "
-                        "masked</sup>")
-        if p.mmode == "barrier":
-            # the convention and its arbitrary parameter belong ON the
-            # figure, not in a docstring nobody opens
-            p.title += (f"<br><sup>electrodes: BARRIER convention "
-                        f"(Ψ on trusted vacuum, {int(self.w_trust.value)} "
-                        f"cells out) — a landmark, not a PE value; "
-                        f"RF walls scale as 1/m</sup>")
-        elif p.mmode == "dc":
-            p.title += ("<br><sup>electrodes: DC BIAS (q·V_DC) — an RF rod "
-                        "reads 0 V here, but |E_RF| is largest AT the rods: "
-                        "on an RF device this draws the wall as a valley"
-                        "</sup>")
-        # RF caveat only when the device has RF AND the component shows it
-        p.caveat = p.has_rf and p.comp in ("effective", "rf")
-        # DRAPE SCOPE, resolved here and stated on the figure. The slice
-        # position itself is NOT computed here any more: pe_figure_3d
-        # derives it from the slice it cut (one authority, through
-        # _world_off). This tab used to pass normal_mm=None to mean "no
-        # slab", which pe_figure_3d read as "derive the position" and
-        # then applied the slab anyway, so an axial flight on xy was
-        # draped as a dot. Whether a slab applies is now drape_scope's
-        # job alone.
-        p.drape_scope, p.drape_reason = self._drape_scope()
-        p.__dict__.update(self.text_options())
-        p.trust_cells = int(self.w_trust.value)
-        p.z_exaggerate = self.w_exag.value
-        p.pe_scale_mode = self.w_scalemode.value
-        p.z_aspect = self.w_zaspect.value
-        p.h_mm = (float(getattr(model, "h_mm", 0.1)) or 0.1)
-        return p
-
-    @staticmethod
-    def _build(p):
-        """WORKER-SAFE heavy part: grid component + plotly figure. Touches
-        no widgets, no Panel objects, no shared spec (everything arrives
-        in `p`, assembled on the doc thread by _prep)."""
-        import numpy as np
-        # a text-only rebuild hands in the surface it already has
-        surface = getattr(p, "surface", None)
-        if surface is None:
-            surface = compute_component(p.model, p.mz,
-                                        getattr(p, "charge", 1), p.comp,
-                                        plane=p.plane, index=p.idx,
-                                        t_us=getattr(p, "t_us", 0.0))
-        fig = pe_figure_3d(
-            p.model, surface=surface, results=p.results,
-            t_us=getattr(p, "t_us", 0.0),
-            camera=getattr(p, "camera", None),
-            z_exaggerate=p.z_exaggerate,
-            pe_scale_mode=p.pe_scale_mode, stride=p.stride,
-            title=p.title, show_adiabatic_caveat=p.caveat,
-            z_aspect=p.z_aspect,
-            metal_mode=p.mmode, electrode_dc=p.edc,
-            trust_cells=p.trust_cells,
-            quantity=p.quant, plane=p.plane, index=p.idx,
-            h_mm=p.h_mm, drape_scope=p.drape_scope,
-            subtitles=((p.drape_reason,) if p.results is not None
-                       else ()),
-            show_title=getattr(p, "show_title", True),
-            show_legend=getattr(p, "show_legend", None))
-        npts = surface[2][::p.stride, ::p.stride].size
-        # report the surface's actual EXTENT + grid shape, so a slice
-        # that looks like it covers only part of the model can be read
-        # against the true model bounds (PE/bounds
-        # seem to cover half the model). a,b are the in-plane coords.
-        _sa = np.asarray(surface[0], float)
-        _sb = np.asarray(surface[1], float)
-        fullshape = getattr(getattr(p.model, "A", None), "shape", None)
-        extent = ("{0} [{1:.2f}, {2:.2f}] mm × {3} [{4:.2f}, {5:.2f}] mm"
-                  .format(p.plane[0], float(_sa.min()), float(_sa.max()),
-                          p.plane[1], float(_sb.min()), float(_sb.max()))
-                  if _sa.size and _sb.size else "empty")
-        return fig, npts, extent, fullshape, surface
-
-    def _apply(self, p, out):
-        """Doc-thread part: pane/status/cache writes."""
-        fig, npts, extent, fullshape, surface = out
-        # the pack and its surface, so a text toggle can rebuild the
-        # figure without recomputing the grid
-        p.surface = surface
-        self._last_p = p
-        self._fig = fig
-        self._sig = self._current_sig(p.model)
-        self.pane.object = fig
-        note = ""
-        if p.has_rf and p.comp == "dc":
-            note = " ⚠️ DC-only on an RF device hides the pseudopotential "\
-                   "confinement — use 'effective' or 'RF pseudopotential'"
-        _meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
-        if _meta.get("pe_fallback"):
-            # the figure's footer says it too
-            note += (f" ⚠️ **electrode heights are RAW DC (q·V), not the "
-                     f"measured barrier:** {_meta['pe_fallback']}")
-        self.status.object = (
-            f"**computed** — {p.comp_label}, "
-            f"{ion_label_both(p.mz, p.charge)}, "
-            f"{npts:,} pts (stride {p.stride}); extent {extent}"
-            f"{'; model grid ' + '×'.join(map(str, fullshape)) if fullshape else ''}"
-            f". Cached until a parameter changes.{note}")
-        self.pane.loading = False
-        self._busy = False
-        if getattr(self, "_text_pending", False):
-            self._text_pending = False
-            self._on_text_toggle()
-
-    def compute(self):
-        """Synchronous composition — the headless harness and any script
-        caller get exactly the old contract (figure ready on return)."""
-        p = self._prep()
-        if p is None:
-            return
-        self.pane.loading = True
-        try:
-            self._apply(p, self._build(p))
-        finally:
-            self.pane.loading = False
-
-    def _on_go(self, _event=None):
-        """Button path: heavy _build off the doc thread."""
-        if getattr(self, "_busy", False):
-            self.status.object = "_already computing — one at a time_"
-            return
-        p = self._prep()
-        if p is None:
-            return
-        self._busy = True
-        self.pane.loading = True
-        self.status.object = "_computing surface (off the UI thread)…_"
-
-        def _fail(e, tb):
-            self.pane.loading = False
-            self._busy = False
-            last = tb.strip().splitlines()[-6:] if tb else []
-            self.status.object = (
-                f"**compute failed** — {type(e).__name__}: {e}"
-                + ("\n```\n" + "\n".join(last) + "\n```" if last else ""))
-
-        _run_off_doc(lambda: self._build(p),
-                     lambda out: self._apply(p, out), _fail)
-
-    def refresh(self):
-        """Cheap staleness check. Called on any model/spec/run change and
-        on this tab's own control edits. If the cache no longer matches the
-        current view, DESTROY it and prompt for recompute."""
-        model = self.get_model()
-        if model is None or not hasattr(model, "pe_surface"):
-            if self._fig is not None:
-                self._fig = None
-                self._sig = None
-                self._last_p = None       # releases the old model too
-                self.pane.object = self._pn.pane.Plotly().object
-            self.status.object = ("_no solved field yet — press Fly or "
-                                  "Recompute, then Compute surface_")
-            return
-        # |E| is offered ONLY when the model exposes field_surface() — the
-        # same principle as the plane selector (never offer what the model
-        # cannot answer). 2-D r-z/planar models keep their PE components.
-        _base = {"effective (DC + RF pseudo)": "effective",
-                 "DC only": "dc", "RF pseudopotential only": "rf"}
-        if hasattr(model, "field_surface"):
-            _base["|E| field [V/mm]"] = "efield"
-        _have = self.w_comp.options
-        _have = (set(_have.values()) if isinstance(_have, dict)
-                 else set(_have))
-        if _have != set(_base.values()):
-            _cur = self.w_comp.value
-            self.w_comp.options = _base
-            if _cur in _base.values():
-                self.w_comp.value = _cur
-
-        # set the slice slider's range to the PERPENDICULAR axis extent for
-        # the current plane (z for xy, y for xz, x for yz), in mm. Keeping
-        # the minimum as the 'auto' sentinel: start one step below 0 so the
-        # left end still means the electrode-dense auto slice.
-        try:
-            nx, ny, nz = model.A.shape
-            h = float(getattr(model, "h_mm", 0.0)) or 0.0
-            _axp = {"xy": 2, "xz": 1, "yz": 0}.get(self.w_plane.value, 2)
-            perp = (nx, ny, nz)[_axp]
-            _mo = _world_off(model)   # world frame, not stored
-            if h > 0 and perp > 1:
-                lo = _mo[_axp]                  # canonical low edge
-                hi = _mo[_axp] + (perp - 1) * h
-                step = max(h, (hi - lo) / 200.0)
-                if abs(self.w_slicepos.end - hi) > 1e-9:
-                    # AUTO must survive the retarget: a value sitting at
-                    # the OLD sentinel moves to the NEW one. Without this
-                    # the default -1.0 read as a user request on any axis
-                    # extending below -1 mm (mirrored decks), and the
-                    # "auto" view silently cut z = -1 (exposed by
-                    # the slice stamp). A genuine request is kept as-is;
-                    # if it is now off-grid, Compute REFUSES with the
-                    # range (slice_index) -- never a quiet reset to auto.
-                    _was_auto = (self.w_slicepos.value
-                                 <= self.w_slicepos.start)
-                    self.w_slicepos.start = lo - step   # sentinel = auto
-                    self.w_slicepos.end = hi
-                    self.w_slicepos.step = step
-                    if _was_auto:
-                        self.w_slicepos.value = lo - step
-        except Exception as e:
-            # UI boundary; AUDITED: silent pass -> reports. The note is
-            # carried into the status writes below, which used to replace
-            # it at once (so in effect it was silent again).
-            _sync_note = (f"\n\n**slice-range sync failed** — "
-                          f"{type(e).__name__}: {e}")
-            self.status.object = _sync_note.strip()
-        else:
-            _sync_note = ""
-        if self._sig is None:
-            self.status.object = ("_press **Compute surface** for this view_"
-                                  + _sync_note)
-            return
-        if self._current_sig(model) != self._sig:
-            self._fig = None                       # destroy cached surface
-            self._sig = None
-            self._last_p = None       # and the pack, which holds the model
-            self.pane.object = self._pn.pane.Plotly().object
-            self.status.object = ("**parameters changed** — cached surface "
-                                  "discarded. Press **Compute surface** "
-                                  "to rebuild." + _sync_note)
-
-    def panel(self):
-        pn = self._pn
-        return pn.Column(
-            pn.Row(self.w_mz, self.w_comp, self.w_plane),
-            pn.Row(self.w_slicepos, self.w_slicenum),
-            pn.Row(self.w_metal, self.w_trust),
-            pn.Row(self.w_time_on, self.w_t_us),
-            pn.Row(self.w_view_on, self.w_azim, self.w_elev, self.w_dist,
-                   self.w_ortho),
-            pn.Row(self.w_drape, self.w_drape_scope),
-            pn.Row(self.w_show_title, self.w_show_legend),
-            pn.Row(self.w_zaspect),
-            pn.Row(self.w_scalemode, self.w_exag),
-            pn.Row(self.w_res),
-            pn.Row(self.compute_btn, self.reset_btn),
-            self.status,
-            self.pane,
-            sizing_mode="stretch_width")

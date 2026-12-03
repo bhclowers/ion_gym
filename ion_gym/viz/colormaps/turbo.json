@@ -1,0 +1,205 @@
+{
+ "id": "turbo",
+ "label": "turbo",
+ "kind": "sequential",
+ "menus": {
+  "magnitude": {
+   "order": 102
+  }
+ },
+ "source": {
+  "name": "turbo",
+  "author": "Matplotlib Development Team",
+  "license": "Matplotlib License",
+  "library": "matplotlib"
+ },
+ "imported": {
+  "file": "matplotlib/turbo",
+  "project": "matplotlib"
+ },
+ "versions": {
+  "light": {
+   "stops": [
+    "#30123b",
+    "#455acd",
+    "#3e9bfe",
+    "#19d6cc",
+    "#46f884",
+    "#a3fd3c",
+    "#e1dd37",
+    "#fea531",
+    "#f05b12",
+    "#c42503",
+    "#7a0403"
+   ]
+  },
+  "dark": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "bugaloo": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "slate": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "blueprint": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "paper": {
+   "stops": [
+    "#30123b",
+    "#455acd",
+    "#3e9bfe",
+    "#19d6cc",
+    "#46f884",
+    "#a3fd3c",
+    "#e1dd37",
+    "#fea531",
+    "#f05b12",
+    "#c42503",
+    "#7a0403"
+   ]
+  }
+ },
+ "density": {
+  "light": {
+   "stops": [
+    "#7a0403",
+    "#c42503",
+    "#f05b12",
+    "#fea531",
+    "#e1dd37",
+    "#a3fd3c",
+    "#46f884",
+    "#19d6cc",
+    "#3e9bfe",
+    "#455acd",
+    "#30123b"
+   ]
+  },
+  "dark": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "bugaloo": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "slate": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "blueprint": {
+   "stops": [
+    "#46f884",
+    "#82ff53",
+    "#b0f937",
+    "#d6e635",
+    "#f3c93a",
+    "#fea531",
+    "#fa781e",
+    "#e94e0d",
+    "#cf2e04",
+    "#aa1601",
+    "#7a0403"
+   ]
+  },
+  "paper": {
+   "stops": [
+    "#7a0403",
+    "#c42503",
+    "#f05b12",
+    "#fea531",
+    "#e1dd37",
+    "#a3fd3c",
+    "#46f884",
+    "#19d6cc",
+    "#3e9bfe",
+    "#455acd",
+    "#30123b"
+   ]
+  }
+ },
+ "blurb": "trimmed per theme so its low end shows"
+}

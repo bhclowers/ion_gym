@@ -5,7 +5,10 @@ value, before and after the step.
 
 The r-z gate channel once dropped the table's first value and the group
 offset, so before the gate a table [10, 30] with offset 5 held its
-electrode at dc on r-z and at dc + 15 on planar.
+electrode at dc on r-z and at dc + 15 on planar. That channel is retired:
+a table is an ordinary drive channel on r-z as on planar and 3-D, so the
+potential is compared at a lab time on both routes (phi_at), before and
+after the step.
 """
 import numpy as np
 import pytest
@@ -52,13 +55,15 @@ def _gated_nodes(model):
     return np.asarray(model.ele) == 1
 
 
-def test_pre_gate_potential_agrees_between_planar_and_rz():
+@pytest.mark.parametrize("t_us,v", [(0.5 * TAU_US, V0), (1.5 * TAU_US, V1)],
+                         ids=["before", "after"])
+def test_gate_potential_agrees_between_planar_and_rz(t_us, v):
     from ion_gym.physics.sim_build import build_run
     planar = build_run(_deck("xyz"))[0]
     rz = build_run(_deck("rz"))[0]
-    want = DC + AMP * V0 + OFFSET
-    v_planar = planar.phi_at(0.5 * TAU_US)[_gated_nodes(planar)]
-    v_rz = np.asarray(rz.A)[_gated_nodes(rz)]
+    want = DC + AMP * v + OFFSET
+    v_planar = planar.phi_at(t_us)[_gated_nodes(planar)]
+    v_rz = np.asarray(rz.phi_at(t_us))[_gated_nodes(rz)]
     assert np.allclose(v_planar, want), v_planar.max()
     assert np.allclose(v_rz, want), v_rz.max()
 

@@ -35,10 +35,7 @@ IMPORT_TO_DIST = {"PIL": "pillow"}
 # Installed by a core dependency; not imported at top level by ion_gym on
 # its own account.
 VIA_CORE = {
-    "pandas": "panel",
-    "param": "panel",
-    "pillow": "bokeh",
-    "tornado": "bokeh",          # the dashboard server's HTTP export route
+    "pillow": "matplotlib",
     "cycler": "matplotlib",
     "mpl-toolkits": "matplotlib",
 }
@@ -47,9 +44,16 @@ VIA_CORE = {
 OPTIONAL = {
     "cma": ("notebooks", "CMA-ES optimiser used by study notebooks"),
     "IPython": ("notebooks", "notebook display helpers; arrives with the "
-                             "notebook extra's jupyter_bokeh"),
+                             "notebook extra's jupyterlab"),
     "cadquery": ("cad", "STEP export of generated CAD"),
     "jupytercad_core": ("cad", "schema check of emitted .jcad documents"),
+    "kiutils": ("cad", "KiCad board and footprint library files "
+                       "(io.kicad_export)"),
+    "mcp": ("mcp", "the MCP server (ion-gym mcp)"),
+    "mcp_types": ("mcp", "the MCP SDK's protocol types; arrives with mcp"),
+    "anyio": ("mcp", "the MCP SDK's async runtime; arrives with mcp"),
+    "starlette": ("web", "the web client's server (ion-gym ui)"),
+    "uvicorn": ("web", "serves the web client's server (ion-gym ui)"),
 }
 
 

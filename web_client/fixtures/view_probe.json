@@ -1,0 +1,145 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "h_mm": 6.0,
+    "v_mm": 1.0,
+    "view": "zr"
+   },
+   "name": "view.probe"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.probe",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "deck_point": {
+    "x": 6.0,
+    "y": 1.0,
+    "z": 0.0
+   },
+   "drive": {
+    "id": "rf_peak",
+    "label": "RF peak",
+    "phrase": "at RF peak"
+   },
+   "electrode": null,
+   "field_key": "3c1b0902a225673a",
+   "in_metal": false,
+   "lines": [
+    "\u03c6 = 0.6637 V at RF peak",
+    "at z 6, x 1 mm",
+    "linear between the 4 nodes around it, as the kernel samples the field"
+   ],
+   "node": {
+    "index": [
+     12,
+     2
+    ],
+    "label": 0,
+    "text": "node [12, 2] at z 6, r 1 mm",
+    "value": 0.66366663960237
+   },
+   "point": {
+    "h_mm": 6.0,
+    "v_mm": 1.0
+   },
+   "quantity": {
+    "id": "potential",
+    "label": "Potential",
+    "symbol": "\u03c6",
+    "unit": "V"
+   },
+   "stale": false,
+   "stamp": "SOLVER-DERIVED",
+   "status": "view.probe: \u03c6 = 0.6637 V at RF peak at z 6, x 1 mm (z\u2013x section)",
+   "text": "z 6, x 1 mm",
+   "units": {
+    "h_mm": "mm",
+    "v_mm": "mm",
+    "value": "V"
+   },
+   "value": 0.66366663960237,
+   "value_text": "\u03c6 = 0.6637 V",
+   "view": "zr"
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

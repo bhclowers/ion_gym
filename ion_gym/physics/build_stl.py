@@ -73,28 +73,29 @@ def _grid_counts_2d(g):
 
 
 # --------------------------------------------------- STL -> 2-D masks
-def stl_masks_2d(spec: SimSpec, verbose=False):
-    """Voxelize the spec's STL electrodes and slice to 2-D masks on the
-    solver grid. Returns {electrode_index: 2-D bool mask (nx, ny)}.
+# the thin voxel slab the planar STL route voxelizes in the cut direction:
+# enough nodes to capture the cross-section robustly, sliced at the middle
+STL_SLAB_NODES = 5
+
+
+def stl_slab_meshes(spec: SimSpec, verbose=False):
+    """THE placement of the planar STL route: each electrode's mesh with
+    its declared frame (load_mesh), scaled to grid units (node i at grid
+    unit i) and moved along z so its centroid sits at the middle of a
+    STL_SLAB_NODES-node slab, on its middle node row kmid. Returns
+    ({electrode index: mesh in grid units}, nz, kmid): the route
+    voxelizes these meshes on the slab and keeps node row kmid; the
+    viewport's authored overlay cuts the same meshes at kmid, so a face
+    draws where the solver put its metal. Centering on nz/2 instead put a
+    mesh thinner than half a cell entirely off row kmid.
     Requires every electrode to have an `stl` (this is the STL path)."""
     _require_trimesh()      # availability probe; module unused here
-    from ion_gym.physics.voxelize import voxelize_meshes
-
     g = spec.geometry
     h = g.mm_per_gu
-    nx, ny = _grid_counts_2d(g)
-    # a thin slab in the cut direction: enough voxels to capture the
-    # cross-section robustly, sliced at the middle.
-    nz = 5
+    nz = STL_SLAB_NODES
+    kmid = nz // 2
     from ion_gym.io.stl_resolve import require_stls, load_mesh
     stl_dir = require_stls(spec)      # preflight: refuse-with-diagnostic
-
-    # GridSpec IS the named owner of (nx, ny, nz, mm_per_gu); the ad-hoc
-    # _Grid attribute bag this replaced was copy-pasted between the two
-    # STL builders.
-    from ion_gym.physics.scene3d import GridSpec
-    grid = GridSpec(nx=nx, ny=ny, nz=nz, mm_per_gu=h)
-
     meshes = {}
     for idx, el in enumerate(g.electrodes, start=1):
         if not el.stl:
@@ -104,14 +105,32 @@ def stl_masks_2d(spec: SimSpec, verbose=False):
         # declared frame_offset_mm; this builder only scales mm -> gu.
         m = load_mesh(spec, el, stl_dir=stl_dir)
         m.apply_scale(1.0 / h)
-        # centre the mesh in the thin z-slab so the mid-slice cuts it
-        m.apply_translation([0, 0, nz / 2 - m.centroid[2]])
+        # centre the mesh on the slab's middle row so the mid-slice cuts it
+        m.apply_translation([0, 0, kmid - m.centroid[2]])
         meshes[idx] = m
         if verbose:
             print(f"  loaded {el.stl} -> {len(m.faces)} faces")
+    return meshes, nz, kmid
+
+
+def stl_masks_2d(spec: SimSpec, verbose=False):
+    """Voxelize the spec's STL electrodes and slice to 2-D masks on the
+    solver grid. Returns {electrode_index: 2-D bool mask (nx, ny)}.
+    Requires every electrode to have an `stl` (this is the STL path)."""
+    from ion_gym.physics.voxelize import voxelize_meshes
+
+    g = spec.geometry
+    h = g.mm_per_gu
+    nx, ny = _grid_counts_2d(g)
+    meshes, nz, kmid = stl_slab_meshes(spec, verbose=verbose)
+
+    # GridSpec IS the named owner of (nx, ny, nz, mm_per_gu); the ad-hoc
+    # _Grid attribute bag this replaced was copy-pasted between the two
+    # STL builders.
+    from ion_gym.physics.scene3d import GridSpec
+    grid = GridSpec(nx=nx, ny=ny, nz=nz, mm_per_gu=h)
 
     lab = voxelize_meshes(meshes, grid)
-    kmid = nz // 2
     from ion_gym.physics.raster2d import refuse_empty_mask
     masks = {}
     for idx in range(1, len(g.electrodes) + 1):
@@ -174,7 +193,9 @@ def _stl_geom_signature(spec, ground_border):
                     f"stl2d cache key: cannot stat electrode {el.name!r} "
                     f"STL {str(f)!r} ({e}) -- the key must name the file "
                     f"the build loads") from e
-            sig.append((el.name, el.stl, round(mt, 3)))
+            # is_grid decides whether the electrode is painted into ele
+            # (the hit mask cached with the bases), so it is key material
+            sig.append((el.name, el.stl, round(mt, 3), bool(el.is_grid)))
     return tuple(sig)
 
 
@@ -227,9 +248,12 @@ def _stl_bases(spec, ground_border, verbose):
     # to import it is a broken install, and solving by another solver
     # instead would make the field depend on that accident.
     from ion_gym.physics.multigrid3d import solve_bases_mg
+    # the grounded frame is a boundary (it stays in masks, so it is in the
+    # metal union) but its own basis is never used: solve only the
+    # electrodes'
     bases3 = solve_bases_mg(masks, mirror=(False, False, False),
                             tol=STL3D_SOLVE_TOL, stencil="ghost_linear",
-                            verbose=verbose)
+                            verbose=verbose, only=set(masks2d))
     bases = {i: b[:, :, 0] for i, b in bases3.items()}
     t_solve = time.time() - t0
 
@@ -240,8 +264,12 @@ def _stl_bases(spec, ground_border, verbose):
     # in any per-electrode consumer). Boolean consumers are unaffected:
     # they all test `ele > 0.5` / `.any()`. Found by the Phase B A-2
     # sweep via scene_from_simspec's refuse-with-diagnostic.
+    # is_grid electrodes stay OUT (label 0), as in the planar builder: they
+    # are Dirichlet in the solve and transparent to the flight
     ele = np.zeros((nx, ny), np.int16)
     for i in sorted(masks2d):
+        if g.electrodes[i - 1].is_grid:
+            continue
         ele[masks2d[i]] = i
     bands = []
     for idx in range(1, len(g.electrodes) + 1):
@@ -319,9 +347,18 @@ def build_stl_run(spec: SimSpec, verbose=False, ground_border=False):
     # back-compat Bk: the sin drives as (B, freq_hz, phase_deg) tuples
     Bk = [(B, gg.frequency_hz, gg.phase_deg) for B, gg in drives
           if gg.waveform == "sin"]
-    Ex, Ey = _grad2d(np.ascontiguousarray(A), h)
+    # the solve's fixed nodes: every electrode mask (grids included) and,
+    # with a grounded border, the whole edge frame. At a fixed edge node
+    # the normal field is the one-sided difference; at a free one the
+    # open edge makes it 0.
+    fixed = np.zeros((nx, ny), bool)
+    for m in masks2d.values():
+        fixed |= m
+    if ground_border:
+        fixed[0, :] = fixed[-1, :] = fixed[:, 0] = fixed[:, -1] = True
+    Ex, Ey = _grad2d(np.ascontiguousarray(A), h, fixed=fixed)
     model = PlanarModel(A, Bk, ele0, Ex, Ey, h, spec, el_bands=bands,
-                        drives=drives)
+                        drives=drives, fixed=fixed)
     # Axial extent comes from the SPEC DECLARATION only (an earlier
     # version measured the mesh z-bounds, and the app
     # quad's rods are 1 mm cross-section TOKENS — it drew 1 mm rods.

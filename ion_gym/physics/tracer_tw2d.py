@@ -117,7 +117,7 @@ def _fly_tw2d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
 
     while t < t_max_s:
         xo = x; yo = y; zo = z
-        vxo = vx; vyo = vy; to = t
+        vxo = vx; vyo = vy; vzo = vz; to = t
         t_us = tob_us + t * 1e6
         h_us = dt_s * 1e6
 
@@ -177,17 +177,9 @@ def _fly_tw2d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
         t += dt_s
         step += 1
 
-        if collide_on:
-            # the shared gas-frame HS step against the declared flow
-            # (gfx, gfy, gfz) mm/us; m/s <-> mm/us as before
-            spx = vx * 1e-3; spy = vy * 1e-3; spz = vz * 1e-3
-            nvx, nvy, nvz, _hit = hs_collision_step(
-                spx, spy, spz, gfx, gfy, gfz, dt_s, 1e6, T_k, P_pa,
-                sigma_m2, c_star, c_bar, m_ion_amu, m_gas, sig1d)
-            if _hit:
-                vx = nvx * 1e3; vy = nvy * 1e3; vz = nvz * 1e3
-                ncol += 1
-
+        # TERMINATION first (metal, then the grid box: this kernel has no
+        # station or bound planes); the HS collision runs only on a step
+        # that continues, so a terminated step carries none
         if _in_metal_2d(ele, x * inv_h, y * inv_h, nx, ny):
             f0 = 0.0; f1 = 1.0
             for _ in range(40):
@@ -201,6 +193,7 @@ def _fly_tw2d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
             x = xo + f * (x - xo); y = yo + f * (y - yo)
             z = zo + f * (z - zo)
             vx = vxo + f * (vx - vxo); vy = vyo + f * (vy - vyo)
+            vz = vzo + f * (vz - vzo)
             t = to + f * dt_s
             kind = 0
             if nrec < xs.shape[0]:
@@ -219,6 +212,17 @@ def _fly_tw2d(qm, m_ion_amu, x0, y0, z0, vx0, vy0, vz0, tob_us, dt_s, t_max_s,
                 vzs[nrec] = vz * 1e-3
                 ts[nrec] = tob_us + t * 1e6; nrec += 1
             break
+
+        if collide_on:
+            # the shared gas-frame HS step against the declared flow
+            # (gfx, gfy, gfz) mm/us; m/s <-> mm/us as before
+            spx = vx * 1e-3; spy = vy * 1e-3; spz = vz * 1e-3
+            nvx, nvy, nvz, _hit = hs_collision_step(
+                spx, spy, spz, gfx, gfy, gfz, dt_s, 1e6, T_k, P_pa,
+                sigma_m2, c_star, c_bar, m_ion_amu, m_gas, sig1d)
+            if _hit:
+                vx = nvx * 1e3; vy = nvy * 1e3; vz = nvz * 1e3
+                ncol += 1
 
         if step % record_every == 0 and nrec < xs.shape[0]:
             xs[nrec] = x; ys[nrec] = y; zs[nrec] = z

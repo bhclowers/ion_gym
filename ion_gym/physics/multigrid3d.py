@@ -351,16 +351,47 @@ def _residual(phi, fixed, th, ghost_linear_stencil, out):
                            + vzp / (tzp * (tzm + tzp)))
                     den = (1.0 / (txm * txp) + 1.0 / (tym * typ)
                            + 1.0 / (tzm * tzp))
+                    # the Shortley-Weller second difference carries a
+                    # factor 2 that cancels in _sweep's num/den but not
+                    # here: at theta = 1 this is then (sum - 6 phi), the
+                    # operator the coarse error equation solves
+                    num = 2.0 * num
+                    den = 2.0 * den
                 out[i, j, k] = num - den * phi[i, j, k]
+
+
+@njit(cache=True, nogil=True, inline="always")
+def _err_neighbours(e, i, j, k):
+    """The six neighbours of node (i, j, k) for the coarse error equation:
+    even-reflection ghosts at the edges, and 0.0 for both neighbours along
+    a size-1 axis, which has none (the caller leaves that axis out of the
+    centre weight too)."""
+    nx, ny, nz = e.shape
+    vxm = vxp = vym = vyp = vzm = vzp = 0.0
+    if nx > 1:
+        vxm = e[i - 1, j, k] if i > 0 else e[1, j, k]
+        vxp = e[i + 1, j, k] if i < nx - 1 else e[nx - 2, j, k]
+    if ny > 1:
+        vym = e[i, j - 1, k] if j > 0 else e[i, 1, k]
+        vyp = e[i, j + 1, k] if j < ny - 1 else e[i, ny - 2, k]
+    if nz > 1:
+        vzm = e[i, j, k - 1] if k > 0 else e[i, j, 1]
+        vzp = e[i, j, k + 1] if k < nz - 1 else e[i, j, nz - 2]
+    return vxm, vxp, vym, vyp, vzm, vzp
 
 
 @njit(cache=True, parallel=True, nogil=True)
 def _sweep_rhs(e, fixed, f, omega, colour):
     """RB-GS sweep for the coarse ERROR equation  sum(nbr) - 6 e = f
     (plain 7-point; e=0 at fixed nodes; even-reflection ghosts). Returns
-    max update."""
+    max update. A size-1 axis has no neighbours: its two terms drop out of
+    the sum and the centre weight (6 on a full 3-D grid, 4 at nz = 1), so
+    the update is not damped by the terms that cancel."""
     nx, ny, nz = e.shape
+    den = 2.0 * ((nx > 1) + (ny > 1) + (nz > 1))
     rowmax = np.zeros(nx)
+    if den == 0.0:
+        return 0.0               # a single node: nothing couples to it
     for i in prange(nx):
         dmax = 0.0
         for j in range(ny):
@@ -368,20 +399,9 @@ def _sweep_rhs(e, fixed, f, omega, colour):
             for k in range(k0, nz, 2):
                 if fixed[i, j, k]:
                     continue
-                vxm = e[i - 1, j, k] if i > 0 else (
-                    e[1, j, k] if nx > 1 else e[i, j, k])
-                vxp = e[i + 1, j, k] if i < nx - 1 else (
-                    e[nx - 2, j, k] if nx > 1 else e[i, j, k])
-                vym = e[i, j - 1, k] if j > 0 else (
-                    e[i, 1, k] if ny > 1 else e[i, j, k])
-                vyp = e[i, j + 1, k] if j < ny - 1 else (
-                    e[i, ny - 2, k] if ny > 1 else e[i, j, k])
-                vzm = e[i, j, k - 1] if k > 0 else (
-                    e[i, j, 1] if nz > 1 else e[i, j, k])
-                vzp = e[i, j, k + 1] if k < nz - 1 else (
-                    e[i, j, nz - 2] if nz > 1 else e[i, j, k])
+                vxm, vxp, vym, vyp, vzm, vzp = _err_neighbours(e, i, j, k)
                 new_val = (vxm + vxp + vym + vyp + vzm + vzp
-                           - f[i, j, k]) / 6.0
+                           - f[i, j, k]) / den
                 new = e[i, j, k] + omega * (new_val - e[i, j, k])
                 d = abs(new - e[i, j, k])
                 if d > dmax:
@@ -393,28 +413,19 @@ def _sweep_rhs(e, fixed, f, omega, colour):
 
 @njit(cache=True, parallel=True, nogil=True)
 def _residual_rhs(e, fixed, f, out):
-    """Residual of the coarse error equation: r = (sum nbr - 6 e) - f."""
+    """Residual of the coarse error equation: r = (sum nbr - 6 e) - f,
+    with a size-1 axis left out of both terms as in _sweep_rhs."""
     nx, ny, nz = e.shape
+    den = 2.0 * ((nx > 1) + (ny > 1) + (nz > 1))
     for i in prange(nx):
         for j in range(ny):
             for k in range(nz):
                 if fixed[i, j, k]:
                     out[i, j, k] = 0.0
                     continue
-                vxm = e[i - 1, j, k] if i > 0 else (
-                    e[1, j, k] if nx > 1 else e[i, j, k])
-                vxp = e[i + 1, j, k] if i < nx - 1 else (
-                    e[nx - 2, j, k] if nx > 1 else e[i, j, k])
-                vym = e[i, j - 1, k] if j > 0 else (
-                    e[i, 1, k] if ny > 1 else e[i, j, k])
-                vyp = e[i, j + 1, k] if j < ny - 1 else (
-                    e[i, ny - 2, k] if ny > 1 else e[i, j, k])
-                vzm = e[i, j, k - 1] if k > 0 else (
-                    e[i, j, 1] if nz > 1 else e[i, j, k])
-                vzp = e[i, j, k + 1] if k < nz - 1 else (
-                    e[i, j, nz - 2] if nz > 1 else e[i, j, k])
+                vxm, vxp, vym, vyp, vzm, vzp = _err_neighbours(e, i, j, k)
                 out[i, j, k] = (vxm + vxp + vym + vyp + vzm + vzp
-                                - 6.0 * e[i, j, k]) - f[i, j, k]
+                                - den * e[i, j, k]) - f[i, j, k]
 
 
 @njit(cache=True, parallel=True, nogil=True)

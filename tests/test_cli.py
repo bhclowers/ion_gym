@@ -2,15 +2,10 @@
 The command line reports a user's mistake in one line with exit status 2,
 and has --version.
 
-A missing, malformed or refused deck and a busy port each ended in a
-traceback with status 1, the same as a crash; `--mem-holders deck.json`
-read the deck path as the flag's number; and there was no --version.
+A missing, malformed or refused deck ended in a traceback with status 1,
+the same as a crash, and there was no --version.
 """
-import errno
 import json
-import socket
-import subprocess
-import sys
 
 import pytest
 
@@ -34,16 +29,10 @@ def test_version(capsys):
     assert capsys.readouterr().out.strip() == f"ion-gym {ion_gym.__version__}"
 
 
-def test_a_missing_deck_is_a_usage_error(tmp_path, capsys):
-    assert cli.main(["dashboard", str(tmp_path / "no.json"),
-                     "--no-show"]) == cli.USAGE_ERROR
-    assert "cannot open deck" in _error(capsys)
-
-
 def test_malformed_json_is_a_usage_error(tmp_path, capsys):
     bad = tmp_path / "bad.json"
     bad.write_text("{ not json")
-    assert cli.main(["dashboard", str(bad), "--no-show"]) == cli.USAGE_ERROR
+    assert cli.main(["validate", str(bad)]) == cli.USAGE_ERROR
     assert "JSONDecodeError" in _error(capsys)
 
 
@@ -52,66 +41,8 @@ def test_a_deck_without_a_source_block_is_a_usage_error(tmp_path, capsys):
     del d["source"]
     p = tmp_path / "nosource.json"
     p.write_text(json.dumps(d))
-    assert cli.main(["dashboard", str(p), "--no-show"]) == cli.USAGE_ERROR
+    assert cli.main(["validate", str(p)]) == cli.USAGE_ERROR
     assert "'source'" in _error(capsys)
-
-
-def test_a_number_where_the_deck_goes_names_the_threshold_flag(capsys):
-    assert cli.main(["dashboard", "8000", "--no-show"]) == cli.USAGE_ERROR
-    assert "--mem-holders-above" in _error(capsys)
-
-
-def test_referrers_without_holders_is_a_usage_error(capsys):
-    assert cli.main(["dashboard", "--mem-referrers", "X",
-                     "--no-show"]) == cli.USAGE_ERROR
-    assert "requires --mem-holders" in _error(capsys)
-
-
-@pytest.fixture
-def no_server(monkeypatch):
-    """Build nothing and serve nothing: record what would be served."""
-    from ion_gym.ui import serve, sim_app, telemetry
-    seen = {}
-    monkeypatch.setattr(sim_app, "SimApp", lambda spec: spec)
-    monkeypatch.setattr(serve, "serve_dashboard",
-                        lambda app, **kw: seen.update(spec=app, **kw))
-    # fresh switch lists, restored afterwards (the CLI writes item 0)
-    monkeypatch.setattr(telemetry, "VERBOSE", [False])
-    monkeypatch.setattr(telemetry, "HOLDERS_ABOVE_MB", [None])
-    return seen
-
-
-def test_the_holder_flag_no_longer_swallows_the_deck(no_server):
-    from ion_gym.ui import telemetry
-    assert cli.main(["dashboard", "--mem-holders", str(DECK),
-                     "--no-show"]) == 0
-    assert no_server["spec"].name == json.loads(DECK.read_text())["name"]
-    assert telemetry.VERBOSE[0] is True
-
-
-def test_the_threshold_flag_takes_megabytes(no_server):
-    from ion_gym.ui import telemetry
-    assert cli.main(["dashboard", "--mem-holders-above", "8000",
-                     "--no-show"]) == 0
-    assert telemetry.HOLDERS_ABOVE_MB[0] == 8000.0
-
-
-def test_a_busy_port_is_a_usage_error_and_other_os_errors_are_not(
-        monkeypatch, capsys):
-    from ion_gym.ui import serve, sim_app
-    monkeypatch.setattr(sim_app, "SimApp", lambda spec: spec)
-
-    def _busy(app, **kw):
-        raise OSError(errno.EADDRINUSE, "Address already in use")
-    monkeypatch.setattr(serve, "serve_dashboard", _busy)
-    assert cli.main(["dashboard", "--no-show", "--port", "5999"]) == 2
-    assert "port 5999 is already in use" in _error(capsys)
-
-    def _other(app, **kw):
-        raise OSError(errno.EACCES, "Permission denied")
-    monkeypatch.setattr(serve, "serve_dashboard", _other)
-    with pytest.raises(OSError, match="Permission denied"):
-        cli.main(["dashboard", "--no-show", "--port", "5999"])
 
 
 def test_validate_passes_a_good_deck(capsys):
@@ -137,20 +68,3 @@ def test_validate_refuses_what_build_run_refuses(tmp_path, capsys):
 def test_validate_on_an_unreadable_deck_is_a_usage_error(tmp_path, capsys):
     assert cli.main(["validate", str(tmp_path / "no.json")]) == 2
     assert "cannot open deck" in _error(capsys)
-
-
-def test_the_dashboard_on_a_busy_port_exits_with_a_message():
-    # held the way a running server holds it: every IPv4 interface (a
-    # loopback-only holder does not stop a wildcard bind on macOS). The
-    # dashboard, not `edit`: the editor is switched off and refuses first.
-    with socket.socket() as s:
-        s.bind(("0.0.0.0", 0))
-        s.listen()
-        port = s.getsockname()[1]
-        run = subprocess.run(
-            [sys.executable, "-m", "ion_gym", "dashboard", "--no-show",
-             "--port", str(port)], cwd=repo_root(), capture_output=True,
-            text=True, timeout=180)
-    assert run.returncode == cli.USAGE_ERROR, run.stderr[-2000:]
-    assert f"port {port} is already in use" in run.stderr
-    assert "Traceback" not in run.stderr

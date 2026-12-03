@@ -1,0 +1,116 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "deck.changes"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "deck.changes",
+  "history_length": 1,
+  "ok": true,
+  "result": {
+   "base": {
+    "how": "loaded",
+    "name": "user_mesh_deck",
+    "path": null
+   },
+   "commands": [],
+   "n_changes": 0,
+   "other": [],
+   "refused": [],
+   "reproduces": true,
+   "save_default": {
+    "exists": false,
+    "folder": "<repo>/outputs",
+    "name": "user_mesh_deck.json",
+    "path": "<repo>/outputs/user_mesh_deck.json",
+    "plan": "Writes the deck and, beside it, the 4 meshes it reads (rod_mx.stl, rod_my.stl, rod_px.stl, rod_py.stl). A mesh already there with the same bytes is kept; a different file of the same name refuses the save.",
+    "why": "the deck has no file: the outputs folder"
+   },
+   "save_text_default": {
+    "exists": false,
+    "folder": "<repo>/outputs",
+    "name": "user_mesh_deck_edited.json",
+    "path": "<repo>/outputs/user_mesh_deck_edited.json",
+    "why": "the deck has no file: the outputs folder"
+   },
+   "why": null
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "xyz",
+    "drive_groups": 0,
+    "field_dims": 3,
+    "fly_why": "the ion source is not set (source.is_set is false): this deck states no ion source of its own, and nothing places one automatically. Set it in Ions \u203a Source, or with source.set, before flying.",
+    "gas": null,
+    "has_grids": false,
+    "has_volume": true,
+    "rf": false,
+    "route": "stl3d",
+    "source_apply": "sets the ion source as shown (source.set with the values shown): no value changes, and the source is set",
+    "source_note": "The ion source is not set (source.is_set is false): this deck states no ion source of its own, and nothing places one automatically. The fields hold the source's placeholder values, not the deck's choice; a flight is refused until the source is set here (Apply, with or without a change), or with source.set.",
+    "source_set": false,
+    "stations": 0
+   },
+   "deck": "user_mesh_deck",
+   "deck_serial": 1,
+   "history_length": 1,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "waits on raster",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "waits on raster",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "<hashes the temporary uploads folder>",
+    "raster": "2ab4e217bb2078f6",
+    "solve": "2ab4e217bb2078f6",
+    "weights": "<hashes the temporary uploads folder>"
+   }
+  }
+ }
+}

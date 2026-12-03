@@ -1,0 +1,107 @@
+{
+ "id": "seismic_dc",
+ "label": "seismic",
+ "kind": "diverging",
+ "menus": {
+  "dc": {
+   "order": 3,
+   "as": "seismic"
+  }
+ },
+ "source": {
+  "name": "seismic",
+  "author": "Matplotlib Development Team",
+  "license": "Matplotlib License",
+  "library": "matplotlib"
+ },
+ "about": "matplotlib seismic (a bold blue to red), sampled from 0.10 to 0.90 and re-centered on the neutral",
+ "direction": "blue to red",
+ "versions": {
+  "light": {
+   "cut": 0.1,
+   "stops": [
+    "#000092",
+    "#1300a3",
+    "#2600a8",
+    "#1f0082",
+    "#292263",
+    "#484844",
+    "#632122",
+    "#7f0000",
+    "#a60000",
+    "#b00000",
+    "#b20000"
+   ]
+  },
+  "dark": {
+   "cut": 0.1,
+   "stops": [
+    "#000092",
+    "#0300bf",
+    "#0f00e3",
+    "#4238d6",
+    "#8181ca",
+    "#c3c2bc",
+    "#cd807c",
+    "#d73638",
+    "#e40000",
+    "#cf0000",
+    "#b20000"
+   ]
+  },
+  "slate": {
+   "cut": 0.1,
+   "stops": [
+    "#000092",
+    "#0300bf",
+    "#0f00e3",
+    "#4238d6",
+    "#8181ca",
+    "#c3c2bc",
+    "#cd807c",
+    "#d73638",
+    "#e40000",
+    "#cf0000",
+    "#b20000"
+   ]
+  },
+  "paper": {
+   "cut": 0.1,
+   "stops": [
+    "#000092",
+    "#1300a3",
+    "#2600a8",
+    "#1f0082",
+    "#292263",
+    "#484844",
+    "#632122",
+    "#7f0000",
+    "#a60000",
+    "#b00000",
+    "#b20000"
+   ]
+  }
+ },
+ "stated_misses": {
+  "light": {
+   "slot1": "near the first path color (ΔE 8.0 from series slot 1), named in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "1 under 3:1 on the Light surface; every electrode keeps its axis-ink edge"
+  },
+  "dark": {
+   "slot1": "near the first path color (ΔE 8.3 from series slot 1), named in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "5 under 3:1 on the Dark surface; every electrode keeps its axis-ink edge"
+  },
+  "slate": {
+   "slot1": "near the first path color (ΔE 8.3 from series slot 1), named in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "6 under 3:1 on the Slate CAD surface; every electrode keeps its axis-ink edge"
+  },
+  "paper": {
+   "slot1": "near the first path color (ΔE 8.0 from series slot 1), named in its note",
+   "hue": "a blue pole, offered with ⚠ on its chip and the ΔE in its note",
+   "contrast": "2 under 3:1 on the Paper surface; every electrode keeps its axis-ink edge"
+  }
+ }
+}

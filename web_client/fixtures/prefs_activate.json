@@ -1,0 +1,104 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "profile": "default"
+   },
+   "name": "prefs.activate"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "prefs.activate",
+  "history_length": 0,
+  "ok": true,
+  "result": {
+   "active": "default",
+   "export_path": "<repo>/outputs/default.profile.json",
+   "file": "<config>/preferences.json",
+   "found": true,
+   "layout": {
+    "version": 1,
+    "workspaces": {}
+   },
+   "note": "Default is the active profile",
+   "prefs": {
+    "theme": "system",
+    "version": 4
+   },
+   "problem": null,
+   "profiles": [
+    {
+     "active": true,
+     "id": "default",
+     "name": "Default"
+    },
+    {
+     "active": false,
+     "id": "teaching",
+     "name": "Teaching"
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": null,
+   "deck": null,
+   "deck_serial": 0,
+   "history_length": 0,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "raster": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "solve": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    },
+    "weights": {
+     "reason": "no deck loaded",
+     "status": "pending"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": null,
+    "raster": null,
+    "solve": null,
+    "weights": null
+   }
+  }
+ }
+}

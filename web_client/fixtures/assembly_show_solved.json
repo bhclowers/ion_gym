@@ -1,0 +1,260 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "assembly.show"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "assembly.show",
+  "history_length": 2,
+  "ok": true,
+  "result": {
+   "beam": {
+    "kind": "from_stage",
+    "line": "Born from stack's source (beam.from_stage), 4 ions per mass (beam.n): disc, 2 ions per mass, 10 eV along +x, m/z 100 (100 Da, 1+)."
+   },
+   "birth": "stack",
+   "chip": {
+    "text": "saved",
+    "tone": "plain"
+   },
+   "edited": false,
+   "edited_stages": [],
+   "editing": "stack",
+   "file": "<toy_decks>/toy_gas_stack_2.json",
+   "file_name": "toy_gas_stack_2.json",
+   "fly": [
+    {
+     "before": "Nothing: the fields are current.",
+     "births": "4 ions per mass (beam.n) from stack's source, posed into the world through stack's pose.",
+     "command": "assembly.fly",
+     "fly_label": "Fly assembly",
+     "id": "all",
+     "label": "Whole assembly",
+     "seams": "1 seam (seam at x = 18 mm), measured before the flight on both solves; a live seam is stated, never refused.",
+     "sub": "stack \u2192 seam at x = 18 mm \u2192 lens2 (assembly.fly)"
+    },
+    {
+     "before": "Nothing: the field is current.",
+     "births": "stack's own source: disc, 2 ions per mass, 10 eV along +x, m/z 100 (100 Da, 1+); beam.n does not apply.",
+     "command": "fly.run",
+     "fly_label": "Fly stack alone",
+     "id": "one",
+     "label": "This stage alone: stack",
+     "seams": "None: one stage flies alone and ends at its own bounds.",
+     "sub": "stack as a deck, from its own source, to its own bounds (fly.run)"
+    }
+   ],
+   "handoff": null,
+   "header": "ion_gym.assembly/1 \u00b7 toy_gas_stack_2.json \u00b7 2 stages, 1 seam",
+   "name": "toy gas stack (2-stage variant)",
+   "schema": "ion_gym.assembly/1",
+   "seams": [
+    {
+     "from_stage": "stack",
+     "index": 1,
+     "label": "stack \u2192 lens2",
+     "plane": "x = 18 mm (world), stack's exit, +x",
+     "to_stage": "lens2"
+    }
+   ],
+   "solve": {
+    "cost": "every stage is solved",
+    "disabled": "every stage is solved for its geometry and drive as they stand",
+    "note": "Solve in the top bar solves the stage being edited.",
+    "stages": []
+   },
+   "stages": [
+    {
+     "born_here": true,
+     "coords_label": "r-z",
+     "cost": {
+      "cached": true,
+      "est_text": "< 1 s",
+      "text": "41 \u00d7 11 nodes, est. < 1 s"
+     },
+     "editing": true,
+     "exit": {
+      "axis": "x",
+      "sign": 1,
+      "value_mm": 18.0
+     },
+     "exit_text": "exit: x = 18 mm, +x",
+     "field": {
+      "label": "solved, 0.5 mm",
+      "state": "solved",
+      "tone": "ok"
+     },
+     "frame": "r-z \u00b7 vacuum",
+     "gas": "vacuum",
+     "index": 1,
+     "name": "stack",
+     "pose": {
+      "offset_mm": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "pose_text": "x +0.0 mm, no rotation",
+     "source_flies": true,
+     "source_note": null
+    },
+    {
+     "born_here": false,
+     "coords_label": "r-z",
+     "cost": {
+      "cached": true,
+      "est_text": "< 1 s",
+      "text": "41 \u00d7 11 nodes, est. < 1 s"
+     },
+     "editing": false,
+     "exit": null,
+     "exit_text": "final stage: no exit",
+     "field": {
+      "label": "solved, 0.5 mm",
+      "state": "solved",
+      "tone": "ok"
+     },
+     "frame": "r-z \u00b7 vacuum",
+     "gas": "vacuum",
+     "index": 2,
+     "name": "lens2",
+     "pose": {
+      "offset_mm": [
+       18.0,
+       0.0,
+       0.0
+      ]
+     },
+     "pose_text": "x +18.0 mm, no rotation",
+     "source_flies": false,
+     "source_note": "lens2's own source does not fly in the assembly: the beam is born from stack's source."
+    }
+   ]
+  },
+  "state": {
+   "active": null,
+   "active_why": "no run is stored",
+   "assembly": {
+    "birth": "stack",
+    "edited": false,
+    "editing": "stack",
+    "flight": null,
+    "fly_why": null,
+    "line": "assembly \u00b7 2 stages \u00b7 r-z",
+    "name": "toy gas stack (2-stage variant)",
+    "pipeline": {
+     "analyze": {
+      "reason": "waits on fly",
+      "status": "pending"
+     },
+     "fly": {
+      "reason": "the assembly has not flown yet",
+      "status": "pending"
+     }
+    },
+    "show": {
+     "choices": [
+      {
+       "id": "assembly",
+       "label": "Whole assembly"
+      },
+      {
+       "id": "stack",
+       "label": "1 stack"
+      },
+      {
+       "id": "lens2",
+       "label": "2 lens2"
+      }
+     ],
+     "default": "assembly",
+     "help": "What the View draws: the whole assembly in the world frame, or one stage in its own frame. The stage being edited does not change.",
+     "label": "Show"
+    },
+    "stages": [
+     {
+      "born_here": true,
+      "name": "stack"
+     },
+     {
+      "born_here": false,
+      "name": "lens2"
+     }
+    ]
+   },
+   "can_redo": false,
+   "can_undo": false,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": "hs",
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 0
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 1,
+   "history_length": 2,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [],
+   "signatures": {
+    "fly": "8917cb1aba7af371d7534d6b00314888bc1562f0d60c21773c6b714331e890e0",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

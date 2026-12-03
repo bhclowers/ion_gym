@@ -1,0 +1,6080 @@
+/* The shell's styles. Every color, size, radius and motion value comes from
+   the generated theme tokens (theme/tokens.css); sizes go through the text
+   scale's aliases (theme/scale.css); hairlines and focus rings are derived
+   from the spacing unit and do not scale. */
+
+:root {
+  /* Hairlines and focus rings keep their size at every text scale. */
+  --hair: calc(var(--ig-ui-space) / 4);
+  --ring: calc(var(--ig-ui-space) / 2);
+  /* The smallest pointer target, 24 px (WCAG 2.2 target size), at any scale. */
+  --target: max(var(--target-min), calc(var(--sc-space) * 6));
+  --s1: var(--sc-space);
+  --s2: calc(var(--sc-space) * 2);
+  --s3: calc(var(--sc-space) * 3);
+  --s4: calc(var(--sc-space) * 4);
+  --shadow: 0 var(--s1) var(--s4) color-mix(in srgb, var(--ig-ui-text) 18%, transparent);
+  /* each theme's own color-scheme is in the generated tokens.css */
+  color-scheme: light dark;
+}
+
+/* The glow: a blur of --ig-ui-glow around the accent, the
+   focus ring, the pipeline squares and the progress bar, each in its own
+   color, drawn only while the root says data-glow="on" (Electric Bugaloo
+   with the glow wanted; the token is 0px in light and dark). A shadow adds
+   light around a mark and changes no value, color or size. */
+:root[data-glow="on"] .btn-primary:not([aria-disabled="true"]),
+:root[data-glow="on"] progress {
+  box-shadow:
+    0 0 var(--ig-ui-glow) var(--ig-ui-accent),
+    0 0 calc(2 * var(--ig-ui-glow)) var(--ig-ui-accent);
+}
+:root[data-glow="on"] :focus-visible {
+  box-shadow:
+    0 0 var(--ig-ui-glow) var(--ig-ui-focus),
+    0 0 calc(2 * var(--ig-ui-glow)) var(--ig-ui-focus);
+}
+:root[data-glow="on"] .stage-fresh,
+:root[data-glow="on"] .stage-stale,
+:root[data-glow="on"] .stage-running,
+:root[data-glow="on"] .stage-failed {
+  box-shadow:
+    0 0 calc(var(--ig-ui-glow) / 2) currentColor,
+    0 0 var(--ig-ui-glow) currentColor;
+}
+:root[data-glow="on"] .ws-tab[aria-current="page"] {
+  text-shadow: 0 0 calc(var(--ig-ui-glow) * 4 / 3) var(--ig-ui-accent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--ig-ui-font);
+  font-size: var(--sc-size-md);
+  line-height: 1.4;
+  color: var(--ig-ui-text);
+  background: var(--ig-ui-bg);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+h1 {
+  font-size: var(--sc-size-lg);
+}
+h2 {
+  font-size: var(--sc-size-lg);
+}
+h3 {
+  font-size: var(--sc-size-md);
+}
+
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-sm);
+}
+/* An argument the engine gives no label: its own name, visibly code. */
+.arg-name {
+  padding: 0 var(--s1);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+}
+
+.num,
+.value,
+progress,
+.view-grid-note {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ig-ui-muted);
+}
+.small {
+  font-size: var(--sc-size-xs);
+}
+.pad {
+  padding: var(--sc-panel-padding);
+}
+.null {
+  color: var(--ig-ui-muted);
+  font-style: italic;
+}
+.unit {
+  color: var(--ig-ui-muted);
+  margin-inline-start: var(--s1);
+}
+.spacer {
+  flex: 1 1 auto;
+}
+.sep {
+  width: var(--hair);
+  align-self: stretch;
+  background: var(--ig-ui-border);
+  margin: 0 var(--s1);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.problem {
+  color: var(--ig-ui-error-fg);
+  background: var(--ig-ui-error-bg);
+  border-radius: var(--ig-ui-radius-sm);
+  padding: var(--s1) var(--s2);
+  margin: var(--s1) 0;
+}
+
+:focus-visible {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+
+/* Icons scale with the text they sit beside. */
+.tabler-icon {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+}
+.ws-tab .tabler-icon,
+.stage .tabler-icon,
+.level .tabler-icon,
+.statusbar .tabler-icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* Controls */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  height: var(--sc-control-md);
+  padding: 0 var(--s3);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--ig-ui-motion-fast),
+    border-color var(--ig-ui-motion-fast);
+}
+.btn:hover {
+  border-color: var(--ig-ui-accent);
+}
+.btn[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  border-color: var(--ig-ui-border);
+  cursor: not-allowed;
+}
+.btn[aria-pressed="true"] {
+  background: var(--ig-ui-accent-soft);
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+}
+.btn-primary {
+  background: var(--ig-ui-accent);
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-on-accent);
+  font-weight: 500;
+}
+.btn-primary:hover {
+  border-color: var(--ig-ui-text);
+}
+.btn-primary[aria-disabled="true"] {
+  background: var(--ig-ui-raised);
+}
+.btn-danger {
+  border-color: var(--ig-ui-error-fg);
+  color: var(--ig-ui-error-fg);
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sc-control-md);
+  height: var(--sc-control-md);
+  padding: 0;
+  border: var(--hair) solid transparent;
+  border-radius: var(--ig-ui-radius-md);
+  background: transparent;
+  color: var(--ig-ui-text);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--ig-ui-accent-soft);
+}
+.icon-btn[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  background: transparent;
+  cursor: not-allowed;
+}
+.btn-cmd {
+  height: var(--target);
+  padding: 0 var(--s2);
+  font-size: var(--sc-size-sm);
+}
+.btn-cmd-danger {
+  color: var(--ig-ui-error-fg);
+}
+
+/* A field's boundary is its only visual cue, so it takes border-control,
+   3:1 or more on every surface a field sits on; a disabled
+   field stays quiet in border-strong (WCAG exempts inactive controls). */
+input[type="text"],
+input:not([type]),
+select,
+textarea {
+  font: inherit;
+  color: var(--ig-ui-text);
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+  min-height: var(--sc-control-sm);
+  padding: 0 var(--s2);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  border-color: var(--ig-ui-border-strong);
+}
+textarea {
+  padding: var(--s1) var(--s2);
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-sm);
+}
+/* An invalid field shows its error border in every state: over the field
+   rule above (input[type="text"] outranks a bare attribute selector) and
+   over an edited cell's accent (.el-cell.changed > input and its kin), so
+   the error is never hidden by a state of lower importance. */
+[aria-invalid="true"] {
+  border-color: var(--ig-ui-error-fg) !important;
+}
+input.short {
+  width: calc(var(--sc-control-lg) * 2);
+}
+/* A whole-number field as wide as its largest allowed value (--digits, set
+   by the field from its maximum) plus one figure, in its own font's figure
+   width (ch, tabular figures), so it holds that value at every Text size;
+   never narrower than a short field. */
+input.fit-digits {
+  width: max(calc(var(--sc-control-lg) * 2), calc((var(--digits) + 1) * 1ch + 2 * var(--s2) + 2 * var(--hair)));
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-xl);
+  font-size: var(--sc-size-xs);
+}
+
+.kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.kind {
+  display: inline-block;
+  padding: 0 var(--s1);
+  border-radius: var(--ig-ui-radius-sm);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.kind-job {
+  color: var(--ig-ui-accent-text);
+  border-color: var(--ig-ui-accent);
+}
+.kind-destructive {
+  color: var(--ig-ui-error-fg);
+  border-color: var(--ig-ui-error-fg);
+}
+.kind-undoable {
+  color: var(--ig-ui-fresh-fg);
+  border-color: var(--ig-ui-fresh-fg);
+}
+
+/* Shell layout */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.topbar {
+  display: flex;
+  flex-direction: column;
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.topbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+  min-width: 0;
+}
+/* The row keeps a top and bottom padding of its own, so the badge and the
+   items beside it never touch the bar's edge, also when the row wraps; with
+   the row on one line its height is unchanged (control-lg + s3). */
+.topbar-main {
+  min-height: calc(var(--sc-control-lg) + var(--s3));
+  padding-block: calc(var(--s3) / 2);
+  flex-wrap: wrap;
+}
+.topbar-tabs {
+  align-items: flex-end;
+  padding: 0 var(--s3) 0 var(--s2);
+}
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--sc-control-md);
+  height: var(--sc-control-md);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-accent);
+  color: var(--ig-ui-on-accent);
+  font-weight: 600;
+}
+/* The badge is the ion_gym menu's button: the same square, a darker fill
+   while hovered or open, the focus ring from :focus-visible. */
+.app-menu {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.mark-btn {
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.mark-btn:hover,
+.mark-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ig-ui-accent) 80%, var(--ig-ui-text));
+}
+/* the ring stands clear of the badge's own fill, which is the focus color */
+.mark-btn:focus-visible {
+  outline-offset: var(--ring);
+}
+/* The deck's name and coordinates never shrink or wrap under the row's
+   other items: the block keeps its width (up to its cap) and both lines
+   their height; a longer name ends in an ellipsis, whole in the tooltip.
+   The cap is 200 px at 100 % text and scales with it. */
+.deck-block {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  max-width: calc(var(--sc-inspector-width) * 2 / 3);
+  line-height: 1.25;
+}
+.deck-title,
+.deck-coords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-title {
+  font-weight: 500;
+}
+.deck-coords {
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.undo-redo,
+.run-controls,
+.appearance-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.run-controls {
+  gap: var(--s2);
+}
+.appearance-controls {
+  padding-bottom: var(--s1);
+}
+.icon-btn-framed {
+  border-color: var(--ig-ui-border);
+  background: var(--ig-ui-raised);
+}
+.btn-outline {
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+  font-weight: 500;
+}
+.btn-outline[aria-disabled="true"] {
+  border-color: var(--ig-ui-border);
+}
+/* The run readout keeps one width whatever it says: every slot has a fixed
+   width in its own font's size or figure width (em, ch; tabular figures),
+   so it scales with the text size and never with the job, its counts or its
+   time; a longer value ends in an ellipsis (the readout's tooltip has it
+   whole). The count's 10ch holds "1000 / 1000". */
+.job-progress {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--sc-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.job-slot {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.job-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.job-icon .tabler-icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+.job-none {
+  background: transparent;
+}
+.job-bar {
+  display: inline-block;
+  width: calc(var(--sc-control-lg) * 1.5);
+}
+.job-count {
+  width: 10ch;
+  text-align: end;
+}
+.job-elapsed {
+  width: 7ch;
+  text-align: end;
+}
+.job-done {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+}
+.job-failed {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+progress {
+  width: calc(var(--sc-control-lg) * 2);
+  accent-color: var(--ig-ui-accent);
+}
+
+/* The pipeline strip: the label, six status
+   squares and the slot naming the first stage that is not fresh. Every part
+   has a fixed size that scales with the text and never with the statuses:
+   the squares are the small control size, the named slot 10em (every stage
+   name with "running", the longest status word, fits; a longer value ends
+   in an ellipsis), gone when every stage is fresh, as the board draws it:
+   the only width that depends on status. */
+
+.pipeline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--sc-size-sm);
+}
+.pipeline-label {
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.stages {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage,
+.stage-next {
+  flex: none;
+  height: calc(var(--ig-ui-control-sm) * var(--ig-ui-scale));
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border);
+}
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--ig-ui-control-sm) * var(--ig-ui-scale));
+}
+.stage-next {
+  display: inline-block;
+  width: 10em;
+  padding: 0 var(--s2);
+  line-height: calc(var(--ig-ui-control-sm) * var(--ig-ui-scale) - 2 * var(--hair));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-name {
+  text-transform: capitalize;
+}
+.stage-running {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  border-color: transparent;
+}
+.stage-fresh {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+  border-color: transparent;
+}
+/* pending: the stage has not run for this deck, the normal state of a new
+   deck; quiet, the plain square with muted ink, never the stale amber,
+   which is kept for a stage an edit has put out of date */
+.stage-pending {
+  color: var(--ig-ui-muted);
+}
+.stage-stale {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+  border-color: transparent;
+}
+.stage-failed {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+  border-color: transparent;
+}
+
+/* The workspace tabs */
+
+.ws-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hair);
+  min-width: 0;
+  overflow-x: auto;
+}
+.ws-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: calc(var(--sc-control-lg) + var(--s1));
+  padding: 0 var(--s3);
+  border: none;
+  border-bottom: var(--ring) solid transparent;
+  background: transparent;
+  color: var(--ig-ui-muted);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ws-tab:hover {
+  color: var(--ig-ui-text);
+}
+.ws-tab[aria-current="page"] {
+  color: var(--ig-ui-text);
+  font-weight: 600;
+  border-bottom-color: var(--ig-ui-accent);
+}
+.ws-tab:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+.ws-tab-key {
+  font-size: var(--sc-size-xs);
+  font-weight: 400;
+  color: var(--ig-ui-muted);
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s1) var(--s3);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.notice .icon-btn {
+  color: var(--ig-ui-stale-fg);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The parameter column: section tabs across its top, then the selected
+   section's parameters */
+
+.side-col {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 0;
+  min-width: 0;
+  background: var(--ig-ui-panel);
+}
+.side-left {
+  border-right: var(--hair) solid var(--ig-ui-border);
+}
+.side-right {
+  border-left: var(--hair) solid var(--ig-ui-border);
+}
+.ws-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: calc(var(--sc-inspector-width) * 1.6);
+  min-height: 0;
+  min-width: 0;
+}
+.ws-column-collapsed {
+  width: auto;
+  align-items: center;
+  padding-top: var(--s1);
+  background: var(--ig-ui-panel);
+}
+.section-bar {
+  flex: 0 0 auto;
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.section-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s1);
+  padding: 0 var(--s2) 0 var(--s3);
+}
+/* The tabs reuse the results pane's tab style; the row scrolls sideways
+   when the column is too narrow, and never wraps. */
+.section-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: var(--hair);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.section-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: var(--s1);
+  min-height: calc(var(--sc-control-lg) + var(--s1));
+  /* The top padding is the gap under the workspace tabs' border: the
+     baseline-aligned label and count start at the box's top, so without
+     it they touch that border. The tab keeps its height, and the selected
+     underline stays at its bottom. */
+  padding: var(--s2) var(--s3) 0;
+  border: none;
+  border-bottom: var(--ring) solid transparent;
+  background: transparent;
+  color: var(--ig-ui-muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.section-tab:hover {
+  color: var(--ig-ui-text);
+}
+.section-tab[aria-selected="true"] {
+  color: var(--ig-ui-text);
+  font-weight: 600;
+  border-bottom-color: var(--ig-ui-accent);
+}
+.section-tab:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+.tab-row-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  white-space: nowrap;
+}
+.section-bar > .nav-extra {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s1) var(--s3);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.section-bar > .nav-extra select {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.section-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: var(--sc-control-md);
+  padding: 0 var(--s3) 0 calc(var(--s3) + var(--ring));
+  border: none;
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.section-item:hover {
+  background: var(--ig-ui-accent-soft);
+}
+.section-item[aria-current="page"] {
+  padding-left: var(--s3);
+  border-left: var(--ring) solid var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  font-weight: 600;
+}
+.section-item:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+.section-count {
+  font-size: var(--sc-size-sm);
+  font-weight: 400;
+  color: var(--ig-ui-muted);
+}
+.section-collapse {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--ig-ui-muted);
+}
+.section-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--ig-ui-raised);
+}
+.section-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+}
+/* A pane that takes the column's height: its list (the one item that
+   grows) scrolls inside it, and what sits under the list stays in view. */
+.section-pane-fill {
+  flex: 1 1 0px;
+}
+.command-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.command-row-label {
+  margin-right: var(--s1);
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+
+.divider {
+  flex: 0 0 auto;
+  background: var(--ig-ui-border);
+  touch-action: none;
+}
+.divider-vertical {
+  width: var(--s1);
+  cursor: col-resize;
+}
+.divider-horizontal {
+  height: var(--s1);
+  cursor: row-resize;
+}
+.divider:hover,
+.divider:focus-visible {
+  background: var(--ig-ui-accent);
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.bottom-panel {
+  flex: 0 0 auto;
+  height: var(--sc-inspector-width);
+  min-height: 0;
+  display: flex;
+  background: var(--ig-ui-panel);
+}
+.bottom-panel .side-col {
+  flex: 1 1 auto;
+}
+.bottom-panel .ws-column {
+  width: auto;
+}
+
+/* The right: views and results as tabs */
+
+.results-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.pane-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hair);
+  padding: 0 var(--s3);
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.pane-tab {
+  min-height: calc(var(--sc-control-lg) + var(--s1));
+  padding: 0 var(--s3);
+  border: none;
+  border-bottom: var(--ring) solid transparent;
+  background: transparent;
+  color: var(--ig-ui-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.pane-tab:hover {
+  color: var(--ig-ui-text);
+}
+.pane-tab[aria-selected="true"] {
+  color: var(--ig-ui-text);
+  font-weight: 600;
+  border-bottom-color: var(--ig-ui-accent);
+}
+.pane-tab:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+.pane-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.pane-empty {
+  margin: var(--s3);
+  padding: var(--s4);
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  color: var(--ig-ui-muted);
+  text-align: center;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+.result-title {
+  font-size: var(--sc-size-lg);
+}
+.result {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.result-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  margin: 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.result-what {
+  font-weight: 600;
+  color: var(--ig-ui-text);
+}
+.result-refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: var(--hair) solid var(--ig-ui-error-fg);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.result-refusal p {
+  margin: 0;
+}
+.result-refusal .muted {
+  color: inherit;
+}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+/* Copy diagnostics' note over the client's own record, in the stale tone. */
+.diag-own-record {
+  margin: 0;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+/* A result's notes, under the figure: one folded line (Notes (N) and the
+   notes' labels) that opens the list in place; each note with its tag, a note
+   in a warning tone in the stale tone. */
+.result-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.result-notes-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--target-min);
+  margin: 0;
+  padding: 0 var(--s1);
+  border: none;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  color: var(--ig-ui-muted);
+  font: inherit;
+  font-size: var(--sc-size-sm);
+  text-align: start;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.result-notes-head:hover {
+  color: var(--ig-ui-text);
+}
+.result-notes-caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-block: 4px solid transparent;
+  border-inline-start: 6px solid currentColor;
+  transition: transform 0.1s;
+}
+.result-notes-head[aria-expanded="true"] .result-notes-caret {
+  transform: rotate(90deg);
+}
+.result-notes-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.result-notes-label[data-tone="warn"],
+.result-notes-label[data-tone="err"] {
+  color: var(--ig-ui-stale-fg);
+  font-weight: 600;
+}
+.result-notes[hidden],
+.result-notes-list[hidden] {
+  display: none;
+}
+.result-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.result-note {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-left: 3px solid var(--ig-ui-border);
+  font-size: var(--sc-size-sm);
+  line-height: 1.45;
+}
+.result-note[data-tone="warn"] {
+  border-left-color: var(--ig-ui-stale-fg);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.result-note-tag {
+  flex: none;
+  padding: 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-size: var(--sc-size-xs);
+}
+.result-note[data-tone="warn"] .result-note-tag {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+  font-weight: 600;
+}
+.plot-tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.plot-table-head {
+  margin: 0;
+}
+.result-running {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--ig-ui-accent-text);
+}
+.result[aria-busy="true"] .figure-view,
+.result[aria-busy="true"] .stats-view {
+  opacity: 0.5;
+}
+.spinner {
+  display: inline-block;
+  width: var(--s4);
+  height: var(--s4);
+  border: var(--ring) solid var(--ig-ui-accent-soft);
+  border-top-color: var(--ig-ui-accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+.tab-spinner {
+  width: var(--s3);
+  height: var(--s3);
+  margin-left: var(--s1);
+  vertical-align: middle;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-color: var(--ig-ui-accent);
+  }
+}
+
+/* The statistics (analysis.stats) */
+
+.stats-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--target) * 6.5), 1fr));
+  gap: var(--s3);
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hair);
+  padding: var(--s3);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+}
+.stat-label,
+.stat-sub {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.stat-value {
+  font-size: calc(var(--sc-size-lg) * 1.45);
+  font-weight: 600;
+}
+.stat-unit {
+  font-size: var(--sc-size-md);
+  font-weight: 500;
+}
+.stats-view caption,
+.stats-caption {
+  text-align: left;
+  padding-bottom: var(--s1);
+  font-weight: 600;
+  font-size: var(--sc-size-md);
+}
+/* Statistics for, the delivered spread and the station table */
+.stats-for {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.stats-for-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.stats-for-label {
+  font-weight: 600;
+  font-size: var(--sc-size-sm);
+}
+.stats-for-note {
+  font-style: italic;
+}
+.stats-spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--sc-size-sm);
+}
+.stats-spread-advisory {
+  padding: var(--hair) var(--s2);
+  border: var(--hair) solid var(--ig-ui-stale-fg);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.stats-stations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.stats-station-mass th {
+  padding-left: var(--s4);
+  font-weight: 400;
+  color: var(--ig-ui-muted);
+}
+.stats-station-reason {
+  font-style: italic;
+  color: var(--ig-ui-muted);
+}
+.stats-footnote {
+  margin: 0;
+  color: var(--ig-ui-muted);
+}
+.plot-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-height: 0;
+}
+.plot-table-scroll {
+  max-height: calc(var(--sc-inspector-width) * 1.6);
+  overflow: auto;
+}
+.plot-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--ig-ui-panel);
+}
+
+/* An engine figure in its result tab */
+
+.figure-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: calc(var(--sc-inspector-width) * 1.4);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+}
+.figure-plot {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+/* A true-scale figure is sized to its data box, not to the pane, and drawn
+   centered in the room it leaves (plot/trueScale.ts) */
+.figure-plot[data-true-scale] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.figure-note {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  margin: 0;
+}
+
+/* The analysis forms on the left */
+
+.analysis-form {
+  gap: var(--s3);
+}
+.analysis-row {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 4) minmax(0, 1fr) var(--target);
+  gap: var(--s2);
+  align-items: center;
+}
+.analysis-label {
+  color: var(--ig-ui-text);
+}
+.analysis-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.analysis-control > select,
+.analysis-control > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--sc-control-md);
+}
+.analysis-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.analysis-more > summary {
+  cursor: pointer;
+  color: var(--ig-ui-accent-text);
+  min-height: var(--target);
+}
+.analysis-more[open] > summary {
+  margin-bottom: var(--s2);
+}
+.nav-extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: var(--s3) var(--s3) 0;
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.nav-extra-label {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.nav-extra select {
+  width: 100%;
+  min-height: var(--sc-control-md);
+  font-size: var(--sc-size-sm);
+}
+
+/* The tag selector and the mass picker */
+
+.tag-selector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 100%;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--target);
+  padding: 0 0 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-size: var(--sc-size-sm);
+}
+.tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: none;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tag-remove:hover {
+  background: var(--ig-ui-raised);
+}
+.tag-remove .tabler-icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.tag-add {
+  min-height: var(--sc-control-md);
+  max-width: calc(var(--target) * 8);
+}
+.tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-index {
+  color: var(--ig-ui-muted);
+}
+.tag-plain {
+  padding: 0 var(--s2);
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-text);
+}
+.tag-remove[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  cursor: not-allowed;
+}
+
+/* Drives: the RF groups table, the change bar, the traveling-wave card */
+
+.section-note {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.rf-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The Electrodes table (Drives): one row per electrode */
+.el-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The board's columns (electrode, DC, RF groups, DC ladder, ladder number),
+   each capped at its width: the electrode, DC, ladder and number at
+   compact widths, the RF groups at the room for a few tags. A
+   column never takes a share of a wide panel, so the controls stay packed
+   at the left with one gap between them, and the room past the caps goes
+   to the last, empty track. The caps hold whatever the names, so every
+   row's columns line up with the head's. */
+.el-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, calc(var(--target) * 2.5)) minmax(0, calc(var(--target) * 3.5))
+    minmax(0, calc(var(--target) * 8)) minmax(0, calc(var(--target) * 3.5))
+    minmax(0, calc(var(--target) * 2.5)) minmax(0, 1fr);
+  gap: var(--s1) var(--s2);
+  align-items: center;
+  padding: calc(var(--s1) * 1.25) 0;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.el-head {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.el-row.selected {
+  background: var(--ig-ui-accent-soft);
+}
+.el-name {
+  min-height: var(--target);
+  padding: 0 var(--s1);
+  border: none;
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.el-name[aria-pressed="true"] {
+  font-weight: 600;
+}
+.el-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.el-cell > input,
+.el-cell > select {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: var(--sc-control-md);
+}
+.el-cell > input {
+  text-align: right;
+}
+.el-cell .unit {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+}
+/* In a row, the tags and the add box sit on one line, wrapping
+   only when the cell is too narrow for them. */
+.el-cell .tag-selector {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.el-cell .tag-selector > [role="alert"] {
+  flex-basis: 100%;
+}
+.el-cell .tag-add {
+  width: calc(var(--target) * 2);
+  min-width: 0;
+}
+.el-cell.changed > input,
+.el-cell.changed > select {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.el-cell > input:disabled {
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-faint);
+}
+
+/* The Source tab: Simple or Advanced */
+.source-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.source-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.source-mode .pref {
+  border: none;
+  padding: 0;
+}
+.simple-form {
+  gap: var(--s2);
+}
+.simple-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.simple-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(calc(var(--target) * 3), auto) var(--target);
+  gap: var(--s1) var(--s2);
+  align-items: center;
+  padding: var(--s1) 0;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.simple-grid.changed .el-cell > input {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.simple-head {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.btn-add {
+  align-self: flex-start;
+  margin-top: var(--s1);
+  border-style: dashed;
+}
+.setting-group .group-part {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.setting-group .group-part > input {
+  width: calc(var(--target) * 3);
+  min-width: 0;
+}
+.setting.dimmed .setting-label,
+.setting.dimmed .unit {
+  color: var(--ig-ui-faint);
+}
+.setting.dimmed input:disabled,
+.setting.dimmed select:disabled {
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-faint);
+}
+.in-effect {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+  font-size: var(--sc-size-sm);
+  line-height: 1.45;
+}
+.link-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ig-ui-accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Physics readouts: the Δt guidance and the cross section flown under
+   their forms, and Total ions under Num Ions. */
+.setting-derived .derived-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.readout-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-panel);
+  font-size: var(--sc-size-sm);
+}
+.readout-box-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.readout-box-title {
+  margin: 0;
+  font-size: var(--sc-size-md);
+  font-weight: 600;
+}
+.readout-verdict {
+  padding: var(--s1) var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  line-height: 1.4;
+}
+.readout-verdict.quiet {
+  color: var(--ig-ui-muted);
+}
+.readout-verdict.warn,
+.readout-row.warn {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.readout-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.readout-typed {
+  color: var(--ig-ui-accent-text);
+}
+.readout-table {
+  display: flex;
+  flex-direction: column;
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+}
+.readout-row {
+  display: grid;
+  gap: var(--s2);
+  align-items: start;
+  padding: var(--s1) var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  line-height: 1.35;
+}
+.readout-row:last-child {
+  border-bottom: none;
+}
+.readout-table.clocks .readout-row {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+}
+.readout-table.sigmas .readout-row {
+  grid-template-columns: minmax(0, 1fr) max-content max-content minmax(0, 1fr);
+}
+.readout-row-head {
+  color: var(--ig-ui-muted);
+}
+.readout-mark {
+  margin-inline-start: var(--s1);
+  padding: 0 var(--s1);
+  border: var(--hair) solid var(--ig-ui-accent);
+  border-radius: var(--ig-ui-radius-sm);
+  color: var(--ig-ui-accent-text);
+  white-space: nowrap;
+}
+/* Fractional columns with inputs that shrink, so a row never overflows
+   into the views. */
+.rf-grid {
+  display: grid;
+  grid-template-columns:
+    calc(var(--target) * 2) calc(var(--target) * 3.2) minmax(0, 1fr) minmax(0, 1.35fr)
+    minmax(0, 0.8fr) minmax(0, 0.8fr);
+  gap: var(--s1) calc(var(--s1) * 1.5);
+  align-items: center;
+}
+.rf-head {
+  padding: var(--s1) 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.rf-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) 0 calc(var(--s2) * 1.25);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.rf-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rf-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.rf-cell > input,
+.rf-cell > select {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: var(--sc-control-md);
+}
+/* A number shown in its declared display form: the input and its unit,
+   shrinking like any other control in a table cell or a grid. */
+.display-number {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.display-number > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: var(--sc-control-md);
+  text-align: right;
+}
+.display-number > .unit {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+}
+.rf-cell > input {
+  text-align: right;
+}
+.rf-cell .unit {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+}
+.rf-cell.changed > input,
+.rf-cell.changed > select {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.rf-members {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.rf-members-label {
+  flex: 0 0 calc(var(--target) * 2.6);
+  padding-top: var(--s1);
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.rf-more > summary {
+  min-height: var(--target);
+  cursor: pointer;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-accent-text);
+}
+.rf-more-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s2) var(--s3);
+  padding-top: var(--s2);
+}
+.rf-more-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.rf-more-label {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+/* Fly: the stations table: each station one tbody of two lines, name,
+   kind, on hit and remove, then the plane and the window under them; one
+   rule under each station and under the two header lines.
+   It fits the default column at every Text size; the sideways scroll is
+   reached only when the column is dragged narrower than the table. */
+
+.stations-scroll {
+  overflow-x: auto;
+}
+.stations-table td {
+  vertical-align: top;
+}
+.stations-table tr.station-line-1 > th,
+.stations-table tr.station-line-1 > td {
+  border-bottom: none;
+}
+.stations-table thead tr.station-line-1 > th {
+  padding-bottom: 0;
+}
+.stations-table tbody tr.station-line-1 > td {
+  vertical-align: middle;
+}
+.stations-table tbody tr.station-line-2 > td {
+  padding-top: 0;
+}
+.stations-table .station-remove {
+  width: 1%;
+  text-align: right;
+}
+.station-hit-note {
+  display: block;
+  min-width: calc(var(--target) * 4);
+}
+.stations-table tbody.changed {
+  background: var(--ig-ui-accent-soft);
+}
+.stations-table tbody.removed td {
+  opacity: 0.55;
+}
+.stations-table tbody.removed .station-name {
+  text-decoration: line-through;
+}
+.stations-table input,
+.stations-table select {
+  min-height: var(--target);
+}
+.station-name {
+  width: calc(var(--target) * 3.5);
+}
+.station-plane {
+  white-space: nowrap;
+}
+.station-plane input {
+  width: calc(var(--target) * 2.4);
+  text-align: right;
+}
+.station-window {
+  display: grid;
+  gap: var(--s1);
+}
+.station-window-row {
+  display: grid;
+  grid-template-columns: calc(var(--s1) * 3.5) calc(var(--target) * 2.4) auto calc(var(--target) * 2.4);
+  gap: var(--s1);
+  align-items: center;
+}
+.station-window-row input {
+  min-width: 0;
+  text-align: right;
+}
+.change-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-top: var(--hair) solid var(--ig-ui-border);
+  background: var(--ig-ui-accent-soft);
+}
+.change-summary {
+  min-width: 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-accent-text);
+  overflow-wrap: anywhere;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s4);
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.empty-title {
+  font-weight: 500;
+}
+.tw-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.tw-prefix {
+  font-weight: 600;
+}
+.tw-retune {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.tw-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--s1) * 2.5) calc(var(--s1) * 3.5);
+}
+.tw-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.tw-label {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.tw-control {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.tw-control > input,
+.tw-control > select {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: var(--sc-control-md);
+}
+.tw-control > input {
+  text-align: right;
+}
+.tw-field.changed .tw-control > input,
+.tw-field.changed .tw-control > select {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.tw-readonly {
+  min-height: var(--sc-control-md);
+}
+.tw-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.tw-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+
+/* Drives › DC ladders: the builder, Add by name, the engine's preview. The
+   member tags scroll past three rows, the preview past ten. */
+.dc-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.dc-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hair);
+  font-size: var(--sc-size-sm);
+}
+.dc-members .tags {
+  max-height: calc((var(--target) + var(--s1)) * 3);
+  overflow-y: auto;
+}
+/* Add by name (AddByName.tsx): every builder that takes a name pattern */
+.by-name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.by-name-label {
+  font-size: var(--sc-size-sm);
+}
+.by-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.by-name-pattern {
+  min-height: var(--sc-control-md);
+  max-width: calc(var(--target) * 8);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.by-name .field-hint {
+  grid-column: auto;
+}
+.said-line {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.said-line[data-tone="ok"] {
+  color: var(--ig-ui-fresh-fg);
+}
+.said-line[data-tone="warn"] {
+  color: var(--ig-ui-stale-fg);
+}
+.said-line[data-tone="err"] {
+  color: var(--ig-ui-error-fg);
+}
+.dc-order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.dc-order legend {
+  padding: 0;
+}
+.dc-order-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+}
+.dc-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--target);
+  font-size: var(--sc-size-sm);
+}
+/* A builder's engine preview (BuildPreview.tsx): the DC ladder's and the
+   traveling wave's */
+.build-preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.build-preview-empty {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-sm);
+}
+.build-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.build-dim {
+  opacity: 0.45;
+}
+.build-summary,
+.build-refusal {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+}
+.build-refusal {
+  font-weight: 600;
+}
+.build-preview-scroll {
+  max-height: calc(var(--target) * 11);
+  overflow-y: auto;
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+}
+.build-asking {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--s1) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-text);
+  color: var(--ig-ui-panel);
+  font-size: var(--sc-size-sm);
+  font-weight: 600;
+}
+.dc-number-row {
+  align-items: center;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sc-size-sm);
+}
+.data-table th,
+.data-table td {
+  padding: calc(var(--s1) * 1.25) var(--s1);
+  text-align: left;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.data-table thead th {
+  font-weight: 500;
+  color: var(--ig-ui-muted);
+}
+.data-table tbody th {
+  font-weight: 500;
+}
+.data-table .num {
+  text-align: right;
+}
+.data-table tbody tr.selected {
+  background: var(--ig-ui-accent-soft);
+}
+.sort-btn {
+  min-height: var(--target);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+th[aria-sort="ascending"] .sort-btn,
+th[aria-sort="descending"] .sort-btn {
+  color: var(--ig-ui-text);
+  font-weight: 600;
+}
+
+/* The field-cache dialog */
+
+.cache-dialog {
+  width: min(calc(var(--sc-inspector-width) * 3.3), 96vw);
+}
+.cache-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.cache-head input {
+  width: calc(var(--target) * 7.5);
+  min-height: var(--sc-control-md);
+}
+.cache-scroll {
+  max-height: calc(var(--sc-inspector-width) * 1.4);
+  overflow: auto;
+}
+.cache-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--ig-ui-panel);
+}
+.cache-check {
+  width: calc(var(--target) * 1.2);
+}
+.cache-check input {
+  width: var(--s4);
+  height: var(--s4);
+  accent-color: var(--ig-ui-accent);
+}
+.cache-deck {
+  max-width: calc(var(--sc-inspector-width) * 1.1);
+  overflow-wrap: anywhere;
+}
+.cache-problem {
+  display: block;
+}
+.cache-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+}
+.cache-step > input {
+  flex: 1 1 auto;
+  min-height: var(--sc-control-md);
+}
+.cache-confirm {
+  flex-direction: column;
+  align-items: stretch;
+  border-color: var(--ig-ui-error-fg);
+}
+.cache-export-step {
+  flex-direction: column;
+  align-items: stretch;
+}
+.cache-export-step > .btn {
+  align-self: flex-end;
+}
+
+/* The save dialogs' folder row and the folder picker */
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.folder-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.folder-check {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.folder-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.folder-picker p {
+  margin: 0;
+}
+.picker-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  min-height: var(--target);
+}
+.picker-up {
+  min-width: var(--target);
+}
+.picker-crumb {
+  overflow-wrap: anywhere;
+}
+.picker-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+.picker-head {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--s1);
+}
+.picker-place-list,
+.picker-rows {
+  display: flex;
+  flex-direction: column;
+  outline-offset: var(--ring);
+}
+.picker-place,
+.picker-row,
+.picker-file {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.picker-place,
+.picker-row {
+  cursor: pointer;
+}
+.picker-place:hover,
+.picker-row:hover {
+  background: var(--ig-ui-panel);
+}
+.picker-place.selected,
+.picker-row.selected {
+  background: var(--ig-ui-accent-soft);
+  box-shadow: inset var(--ring) 0 0 var(--ig-ui-accent);
+  font-weight: 600;
+}
+.picker-place.focus {
+  outline: var(--hair) dashed var(--ig-ui-accent);
+}
+.picker-place.read-only,
+.picker-row.dim {
+  color: var(--ig-ui-muted);
+}
+.picker-place-text,
+.picker-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.picker-list-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.picker-list {
+  max-height: calc(var(--sc-inspector-width) * 1.2);
+  overflow: auto;
+  padding: var(--s1);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+}
+.picker-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.picker-file {
+  color: var(--ig-ui-faint);
+  cursor: default;
+}
+.picker-files-note,
+.picker-empty {
+  padding: var(--s1) var(--s2);
+}
+.picker-files-note {
+  border-top: var(--hair) solid var(--ig-ui-border);
+  margin-top: var(--s1);
+}
+.picker-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+}
+.picker-name-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.picker-name-problem {
+  flex-basis: 100%;
+}
+.picker-under {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.picker-status {
+  overflow-wrap: anywhere;
+}
+.cache-confirm p {
+  margin: 0;
+}
+.cache-confirm-list {
+  margin: 0;
+  padding-left: var(--s4);
+  max-height: calc(var(--target) * 6);
+  overflow: auto;
+}
+.btn-danger-quiet {
+  color: var(--ig-ui-error-fg);
+}
+.mass-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 100%;
+}
+.field-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.field-inline > input {
+  width: calc(var(--target) * 5);
+  min-height: var(--sc-control-md);
+  text-align: right;
+}
+
+/* A disclosure heading inside a section (the I/O outline). */
+.panel-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Browser tree */
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: var(--s1) 0;
+}
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--sc-control-sm);
+  padding-inline-end: var(--s2);
+  cursor: default;
+  user-select: none;
+}
+.tree-item:hover {
+  background: var(--ig-ui-accent-soft);
+}
+.tree-item.selected {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 500;
+}
+.tree-item:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+.tree-twisty {
+  display: inline-flex;
+  width: var(--s4);
+  justify-content: center;
+  color: var(--ig-ui-muted);
+}
+.tree-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-detail {
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+}
+.tree-note {
+  color: var(--ig-ui-muted);
+  font-style: italic;
+  font-size: var(--sc-size-xs);
+}
+
+/* The workspace panel, readouts and forms */
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.subsection-title {
+  margin: var(--s2) 0 var(--s1);
+  font-size: var(--sc-size-sm);
+  font-weight: 600;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  align-items: center;
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.setting {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--sc-control-lg) * 3.5), max-content) 1fr;
+  gap: var(--hair) var(--s2);
+  align-items: center;
+  padding: var(--hair) var(--s1);
+  border-left: var(--ring) solid transparent;
+}
+.setting.changed {
+  border-left-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.setting > .field-hint,
+.setting > .field-error {
+  grid-column: 2;
+}
+.setting-label {
+  font-size: var(--sc-size-sm);
+}
+.setting-control {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.setting-control > input:not([type="checkbox"]),
+.setting-control > select,
+.setting-control > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.changed-mark {
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.settings-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hair);
+  padding: var(--s1) 0;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.settings-row-label {
+  font-weight: 600;
+  font-size: var(--sc-size-sm);
+}
+.switch {
+  accent-color: var(--ig-ui-accent);
+  width: var(--s4);
+  height: var(--s4);
+}
+.helptip {
+  position: relative;
+  display: inline-flex;
+}
+.helptip-btn {
+  width: var(--target);
+  height: var(--target);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: 50%;
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-muted);
+  font: inherit;
+  font-size: var(--sc-size-xs);
+  cursor: help;
+}
+.helptip-text {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + var(--s1));
+  width: calc(var(--sc-inspector-width) * 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  box-shadow: var(--shadow);
+  font-size: var(--sc-size-sm);
+}
+.helptip-text[hidden] {
+  display: none;
+}
+.helptip-cost {
+  color: var(--ig-ui-accent-text);
+  font-weight: 500;
+}
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hair);
+}
+.item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border: none;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item:hover,
+.item.selected {
+  background: var(--ig-ui-accent-soft);
+}
+.item.selected {
+  color: var(--ig-ui-accent-text);
+  font-weight: 500;
+}
+.item-detail {
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+}
+.item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+  padding: var(--s1) 0;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.item-row.active .item-name {
+  font-weight: 600;
+}
+.item-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.grid-scroll {
+  overflow: auto;
+  max-height: 50vh;
+}
+.drives-grid {
+  border-collapse: collapse;
+  font-size: var(--sc-size-sm);
+}
+.drives-grid th,
+.drives-grid td {
+  padding: var(--hair) var(--s1);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  text-align: center;
+  white-space: nowrap;
+}
+.drives-grid tbody th {
+  text-align: left;
+  font-weight: 500;
+}
+.drives-grid th.changed {
+  background: var(--ig-ui-accent-soft);
+}
+.ordered-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: calc(var(--sc-control-lg) * 8);
+  overflow: auto;
+}
+.ordered-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.ordered-index {
+  min-width: calc(var(--s4) * 1.5);
+  color: var(--ig-ui-muted);
+  text-align: right;
+}
+.ordered-list .item-name {
+  flex: 1 1 auto;
+}
+.picker-add {
+  display: flex;
+  gap: var(--s1);
+  align-items: center;
+  margin-top: var(--s1);
+}
+.field-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hair);
+  padding: 0 var(--s1);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-xs);
+}
+.level-advisory {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.level-warning {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.status-latest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.status-latest-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.status-log {
+  min-width: 0;
+  max-width: 50%;
+}
+.activity-filter {
+  padding: var(--s2) var(--s3);
+}
+.activity-list {
+  margin: 0;
+  padding: var(--s1) var(--s3) var(--s3);
+  list-style: none;
+  overflow: auto;
+  font-size: var(--sc-size-sm);
+}
+.activity-list li {
+  padding: var(--hair) 0;
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.activity-text {
+  overflow-wrap: anywhere;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.section-title {
+  margin: 0 0 var(--s2);
+}
+.readout {
+  margin: 0;
+  display: grid;
+  gap: var(--hair) var(--s3);
+}
+.readout-row {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--sc-control-lg) * 3), max-content) 1fr;
+  gap: var(--s3);
+  align-items: baseline;
+}
+.readout-row dt {
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+  word-break: break-word;
+}
+.readout-row dd {
+  margin: 0;
+  min-width: 0;
+  word-break: break-word;
+}
+.readout-row dd .readout {
+  border-left: var(--hair) solid var(--ig-ui-border);
+  padding-left: var(--s2);
+}
+.readout-list {
+  margin: 0;
+  padding-left: var(--s4);
+}
+.schema-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.form-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.form-name {
+  font-weight: 600;
+}
+.form-summary {
+  margin: 0;
+}
+.form-help summary {
+  cursor: pointer;
+  color: var(--ig-ui-accent-text);
+}
+.doc {
+  white-space: pre-line;
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--sc-control-lg) * 3), max-content) 1fr;
+  gap: var(--hair) var(--s2);
+  align-items: center;
+}
+.field label {
+  font-size: var(--sc-size-sm);
+}
+.field-control input,
+.field-control select,
+.field-control textarea {
+  width: 100%;
+}
+.field-check .field-control input {
+  width: auto;
+}
+.field-hint {
+  grid-column: 2;
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.field-hint:empty {
+  display: none;
+}
+.field-error {
+  color: var(--ig-ui-error-fg);
+}
+.req {
+  color: var(--ig-ui-error-fg);
+  margin-inline-start: var(--hair);
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin-top: var(--s2);
+}
+
+/* Viewport */
+
+.viewport {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.viewport-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  padding: var(--s1) var(--s2);
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.layout-switch,
+.view-tabs,
+.grid-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.view-tab {
+  height: var(--target);
+  padding: 0 var(--s3);
+  border: var(--hair) solid transparent;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-size: var(--sc-size-sm);
+  cursor: pointer;
+}
+.view-tab[aria-selected="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.view-tab[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.grid-fixed {
+  width: calc(var(--sc-control-lg) * 2);
+}
+.view-chip.view-stamp {
+  padding: var(--s1) var(--s2);
+  font-size: var(--sc-size-sm);
+  cursor: default;
+}
+.view-chip-btn {
+  height: var(--sc-control-sm);
+  padding: 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-sm);
+}
+/* View › Show on an assembly: the whole assembly or one
+   stage, one chosen, in a row of its own above the view toolbar. */
+.view-show-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  font-size: var(--sc-size-sm);
+}
+.view-show-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.btn[role="radio"][aria-checked="true"] {
+  background: var(--ig-ui-accent-soft);
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.view-line-sample {
+  flex: none;
+  display: block;
+}
+.view-legend-note {
+  color: var(--ig-ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* The stage: the tiles, and one canvas over them that draws each tile's
+   plot in its own viewport. Under the canvas: the tiles and their grids;
+   over it: captions, axes, labels and focus rings. */
+.view-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.view-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.view-tiles {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2);
+}
+.view-tiles.layout-single {
+  grid-template: 1fr / 1fr;
+}
+.view-tiles.layout-four {
+  grid-template: 1fr 1fr / 1fr 1fr;
+}
+.view-tiles.layout-large3 {
+  grid-template: 1fr 1fr 1fr / 3fr 1fr;
+}
+.view-tiles.layout-large3 .view-tile.large {
+  grid-row: 1 / span 3;
+}
+.view-tiles.layout-four {
+  grid-auto-rows: 1fr;
+}
+.view-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  overflow: hidden;
+}
+.view-tile.disabled {
+  border-style: dashed;
+  background: var(--ig-ui-panel);
+}
+.view-caption {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  /* its buttons keep the Text size, its words take Plot and view text: as
+     tall as the taller of the two */
+  height: max(calc(var(--sc-control-md) + 2px), calc(var(--sc-plot-sm) * 1.6 + 6px));
+  padding: 0 var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  font-size: var(--sc-size-sm);
+}
+/* What gives way in a view's header: the caption text
+   first, then the 3-D presets fold; the maximize button sits after it,
+   pinned at the right edge. Clipped across only, so a folded menu still
+   opens below the header. */
+.view-caption-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  overflow-x: clip;
+}
+/* A header whose items do not fit beside the name takes a second row for
+   the stepper and the badges; the name, the caption text and maximize keep
+   the first, so the plot gives up one row only in such a tile. */
+.view-caption[data-rows="2"] {
+  height: auto;
+  min-height: max(calc(var(--sc-control-md) + 2px), calc(var(--sc-plot-sm) * 1.6 + 6px));
+  align-items: flex-start;
+  padding-top: var(--s1);
+  padding-bottom: var(--s1);
+}
+.view-caption[data-rows="2"] .view-caption-main {
+  flex-wrap: wrap;
+  row-gap: var(--s1);
+  min-height: var(--sc-control-md);
+}
+.view-row-break {
+  flex-basis: 100%;
+  height: 0;
+}
+.view-label {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: var(--sc-plot-sm);
+}
+.view-sub {
+  font-size: var(--sc-plot-sm);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ig-ui-muted);
+}
+.view-chip,
+.view-scale {
+  flex: none;
+  padding: 1px var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-plot-xs);
+  white-space: nowrap;
+  color: var(--ig-ui-muted);
+}
+.view-chip[data-stamp="SOLVER-DERIVED"] {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+}
+.view-chip[data-stamp="PREVIEW"] {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.view-chip[data-stamp="SCHEMATIC"] {
+  border: var(--hair) dashed var(--ig-ui-border-strong);
+}
+/* The 3-D view's thin-paths note: a badge that opens Preferences › General
+   at its setting; it looks like the other badges until pointed at. */
+button.view-scale {
+  min-height: var(--target-min);
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.view-scale:hover {
+  color: var(--ig-ui-text);
+  text-decoration: underline;
+}
+.view-scale[data-stretched="true"] {
+  background: var(--ig-ui-accent);
+  color: var(--ig-ui-on-accent);
+  font-weight: 600;
+}
+.view-cam {
+  flex: none;
+  height: var(--sc-control-sm);
+  padding: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-muted);
+  font: inherit;
+  font-size: var(--sc-size-xs);
+  cursor: pointer;
+}
+.view-max {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--sc-control-sm);
+  height: var(--sc-control-sm);
+  padding: 0;
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-muted);
+  cursor: pointer;
+}
+.view-max[aria-pressed="true"] {
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+}
+.view-max-note {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sc-control-sm);
+  padding: 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-size: var(--sc-size-sm);
+  white-space: nowrap;
+}
+/* The 3-D presets folded into one menu: a short list under its button. */
+.field-pop.view-cam-pop {
+  left: 0;
+  right: auto;
+  width: auto;
+  padding: var(--s1);
+}
+.view-cam-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s1);
+}
+.view-cam-list .btn {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.view-cam[aria-pressed="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.view-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.view-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.grid-dot-path {
+  fill: none;
+  stroke: var(--ig-ui-grid-dot);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.grid-line {
+  fill: none;
+  stroke: var(--ig-ui-grid-dot);
+  stroke-width: var(--hair);
+}
+.view-plot {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+  border-radius: var(--ig-ui-radius-sm);
+}
+.view-plot:active {
+  cursor: grabbing;
+}
+/* The View's own plots (2-D and 3-D): a crosshair to aim a pick or a
+   probe; grabbing while the button is held for a pan or an orbit. Result
+   maps that share .view-plot keep the hand. */
+.viewport .view-plot {
+  cursor: crosshair;
+}
+.viewport .view-plot:active {
+  cursor: grabbing;
+}
+/* Z held: a drag on a view draws a zoom box */
+.view-stage[data-zoom-box] .view-plot {
+  cursor: crosshair;
+}
+.view-plot:focus-visible {
+  outline: 2px solid var(--ig-ui-focus);
+  outline-offset: 1px;
+}
+.view-plot-3d {
+  inset: 0;
+}
+.view-axes,
+.view-triad {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+.view-triad {
+  top: auto;
+  bottom: 0;
+}
+.view-axis-line {
+  fill: none;
+  stroke: var(--ig-ui-muted);
+  stroke-width: 1;
+}
+.view-tick {
+  fill: var(--ig-ui-muted);
+  font-size: var(--sc-plot-xs);
+  font-variant-numeric: tabular-nums;
+}
+.view-axis-name {
+  fill: var(--ig-ui-text);
+  font-size: var(--sc-plot-sm);
+}
+/* a halo in the tile's own surface, drawn under the glyphs, so a label
+   that crosses metal or paths (a narrow view) stays readable */
+.view-mark-label {
+  fill: var(--ig-ui-muted);
+  font-size: var(--sc-plot-xs);
+  paint-order: stroke;
+  stroke: var(--ig-ui-raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.view-box {
+  fill: var(--ig-ui-accent-soft);
+  fill-opacity: 0.4;
+  stroke: var(--ig-ui-accent);
+  stroke-dasharray: 4 3;
+}
+.view-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--s4);
+  text-align: center;
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+  line-height: 1.5;
+}
+.view-grid-note {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  padding: var(--s1) var(--s2);
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.view-message {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+  text-align: center;
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-sm);
+  line-height: 1.5;
+}
+.view-message[data-tone="refused"] {
+  color: var(--ig-ui-error-fg);
+}
+.view-banner {
+  margin: var(--s2) var(--s3) 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  border: var(--hair) solid var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-size: var(--sc-size-sm);
+  line-height: 1.4;
+}
+.view-banner[data-tone="warn"] {
+  border-color: var(--ig-warning);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+  font-weight: 600;
+}
+/* An informational note with its hide button (a 24 px target) at its right end. */
+.view-banner[data-dismissible] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.view-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.view-banner-hide {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: var(--hair) solid currentColor;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.view-banner-hide:focus-visible {
+  outline: 2px solid var(--ig-ui-focus);
+  outline-offset: 1px;
+}
+.view-gl-problem {
+  margin: 0 var(--s3);
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+/* Hover, picking and the 3-D cut: the views and the Selection card side by side; the readout, the
+   marks and the cut handle over a tile's plot. */
+.view-row {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--s2);
+}
+.view-pick-layer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.view-marks {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.view-cut-handle {
+  fill: var(--ig-ui-raised);
+  pointer-events: auto;
+  cursor: grab;
+}
+.view-cut-readout {
+  fill: var(--ig-ui-text);
+  font-size: var(--sc-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.view-tip {
+  position: absolute;
+  /* as wide as its longest line, up to the max-width HoverTip sets from
+     the room beside the point; a longer line wraps */
+  width: max-content;
+  padding: var(--s1) var(--s2);
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+.view-tip[data-pinned] {
+  border-color: var(--ig-ui-border-control);
+}
+.view-tip-head {
+  color: var(--ig-ui-text);
+  font-weight: 600;
+}
+.pick-card {
+  flex: none;
+  width: 270px;
+  margin: var(--s2) var(--s2) var(--s2) 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-sm);
+  min-height: 0;
+  overflow: auto;
+}
+.pick-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.pick-swatch-line {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 3px solid var(--ig-ui-muted);
+}
+.pick-swatch-box {
+  display: inline-block;
+  width: 14px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--ig-ui-muted);
+}
+.pick-rows {
+  margin: 0;
+  padding: var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.pick-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: var(--s2);
+}
+.pick-row dt {
+  color: var(--ig-ui-muted);
+}
+.pick-row dd {
+  margin: 0;
+  line-height: 1.35;
+}
+.pick-note {
+  margin: 0 var(--s2);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  line-height: 1.35;
+}
+.pick-note[data-tone="caution"] {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.pick-note[data-tone="error"] {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.pick-actions {
+  margin-top: auto;
+  padding: var(--s2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.cut-radios {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+/* The legends under the views wrap, a group at a time (and a group wider
+   than the row within itself), rather than clipping what does not fit;
+   an item's text stays on one line. */
+.view-legend-row {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-height: calc(var(--sc-control-md) + 4px);
+  padding: var(--s1) var(--s3);
+  font-size: var(--sc-plot-sm);
+  color: var(--ig-ui-muted);
+  white-space: nowrap;
+  min-width: 0;
+}
+.view-legend,
+.view-legend-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-width: 0;
+}
+.view-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--ig-ui-text);
+}
+/* The whole assembly's Each electrode legend: each stage's entries under its label. */
+.view-legend-stage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+.view-legend-stage-label {
+  color: var(--ig-ui-muted);
+  font-weight: 600;
+}
+.view-swatch-line {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid transparent;
+}
+.view-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ig-ui-text);
+  /* a status line in the legend row: it keeps the Text size */
+  font-size: var(--sc-size-sm);
+}
+
+/* The field layer: the Field menu, the cut steppers, the hatch
+   over a field drawn for an earlier drive, the legend's scale. */
+.field-menu {
+  position: relative;
+}
+.field-btn[data-on="true"],
+.field-btn[aria-expanded="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.field-pop {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  right: 0;
+  z-index: 20;
+  width: calc(var(--target) * 17.5);
+  padding: var(--s3) calc(var(--s3) + 2px);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  font-size: var(--sc-size-sm);
+  white-space: normal;
+}
+/* A menu near the toolbar's left end hangs from its button's left edge
+   (ToolbarMenu chooses it when the right-edge hang would leave the pane). */
+.field-pop[data-align="start"] {
+  left: 0;
+  right: auto;
+}
+.field-pop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.field-pop-close {
+  width: var(--sc-control-sm);
+  height: var(--sc-control-sm);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 3) minmax(0, 1fr);
+  gap: var(--s3) var(--s2);
+  align-items: center;
+}
+.field-row-label {
+  color: var(--ig-ui-text);
+}
+.field-seg,
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.field-seg {
+  gap: 2px;
+}
+.field-seg-btn {
+  height: var(--sc-control-md);
+  padding: 0 var(--s2);
+  font-size: var(--sc-size-sm);
+}
+.field-seg-btn[aria-pressed="true"] {
+  background: var(--ig-ui-accent-soft);
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.field-range-note {
+  grid-column: 2;
+}
+.field-stepper {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: var(--sc-control-sm);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  font-size: var(--sc-size-xs);
+}
+.field-stepper button {
+  width: var(--sc-control-sm);
+  min-width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ig-ui-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.field-stepper button[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  cursor: not-allowed;
+}
+.field-stepper span {
+  padding: 0 var(--s2);
+  border-left: var(--hair) solid var(--ig-ui-border);
+  border-right: var(--hair) solid var(--ig-ui-border);
+  white-space: nowrap;
+}
+.field-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: var(--hair) solid var(--ig-ui-border);
+  line-height: 1.4;
+}
+.view-hatch {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.field-chip[data-tone="warn"] {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+  font-weight: 600;
+}
+.field-chip[data-tone="info"] {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.field-bar {
+  display: block;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+}
+.field-bar-tick {
+  fill: none;
+  stroke: var(--ig-ui-text);
+  stroke-opacity: 0.55;
+  stroke-width: 0.8;
+}
+.field-legend-note[data-tone="info"] {
+  padding: 2px var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.field-legend-note[data-tone="refused"] {
+  color: var(--ig-ui-error-fg);
+}
+.field-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.field-banner-text {
+  flex: 1;
+}
+.field-reweight {
+  flex: none;
+}
+
+/* I/O workspace */
+
+.examples-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.examples-head input {
+  width: calc(var(--target) * 6.25);
+  min-height: var(--sc-control-md);
+}
+/* The list takes the height the pane has left and scrolls; it keeps room
+   for about two decks. */
+.examples-section {
+  flex: 1 1 0px;
+}
+.examples {
+  flex: 1 1 0px;
+  min-height: calc(var(--target) * 2.5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+.example-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: calc(var(--s1) * 1.75) var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.example-row:hover {
+  background: var(--ig-ui-panel);
+}
+.example-row.selected {
+  background: var(--ig-ui-accent-soft);
+  box-shadow: inset var(--ring) 0 0 var(--ig-ui-accent);
+}
+.example-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.example-name,
+.example-summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.example-name {
+  font-weight: 500;
+}
+.example-summary {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.coords-badge {
+  flex: none;
+  padding: 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+  font-size: var(--sc-size-xs);
+  white-space: nowrap;
+}
+/* Sticky as well, so Load stays at the column's bottom edge even in a window
+   too short for the pane's floor, when the column itself scrolls. */
+.examples-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-top: var(--hair) solid var(--ig-ui-border);
+  background: var(--ig-ui-raised);
+}
+.examples-selected {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.helptip-body {
+  width: calc(var(--sc-inspector-width) * 1.27);
+}
+.deck-details {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 3.8) minmax(0, 1fr);
+  gap: var(--s1) var(--s2);
+}
+.deck-details-name {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.deck-details-summary {
+  grid-column: 1 / -1;
+}
+.deck-details-key {
+  color: var(--ig-ui-muted);
+}
+.deck-details-file {
+  overflow-wrap: anywhere;
+}
+.deck-details-cost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  overflow-wrap: anywhere;
+}
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+/* Status bar and history */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--sc-control-md);
+  padding: 0 var(--s3);
+  background: var(--ig-ui-panel);
+  border-top: var(--hair) solid var(--ig-ui-border);
+  font-size: var(--sc-size-sm);
+}
+.status-outcome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outcome {
+  padding: 0 var(--s1);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.outcome-ok,
+.outcome-done {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+}
+.outcome-refused,
+.outcome-failed {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.status-log {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
+.connection-closed {
+  color: var(--ig-ui-error-fg);
+}
+
+.history-panel {
+  position: fixed;
+  right: var(--s4);
+  bottom: calc(var(--sc-control-md) + var(--s4));
+  width: calc(var(--sc-inspector-width) * 1.6);
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-lg);
+  box-shadow: var(--shadow);
+  z-index: 20;
+}
+.history-panel .dialog-head {
+  padding: var(--s2) var(--s3);
+}
+.script {
+  margin: 0;
+  padding: var(--s2) var(--s3) var(--s3) calc(var(--s4) * 2);
+  overflow: auto;
+  font-size: var(--sc-size-sm);
+}
+.script li {
+  padding: var(--hair) 0;
+}
+.script-args {
+  color: var(--ig-ui-muted);
+  word-break: break-word;
+}
+/* Copy all in a panel's header, at its right beside the close button; a
+   line's own copy button, shown while the pointer is over the line or the
+   focus is in it (kept in the tab order, so a tab reaches and shows it). */
+.dialog-head .copy-all {
+  margin-left: auto;
+}
+.copy-lines li {
+  position: relative;
+  padding-right: calc(var(--sc-control-sm) + var(--s1));
+}
+.copy-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--sc-control-sm);
+  height: var(--sc-control-sm);
+  opacity: 0;
+}
+.copy-lines li:hover .copy-line,
+.copy-lines li:focus-within .copy-line {
+  opacity: 1;
+}
+.copy-status {
+  margin: 0;
+  padding: var(--s1) var(--s3) var(--s2);
+}
+
+/* Dialogs */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10vh;
+  background: color-mix(in srgb, var(--ig-ui-bg) 60%, transparent);
+  z-index: 50;
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(var(--sc-inspector-width) * 2), 92vw);
+  max-height: 80vh;
+  background: var(--ig-ui-raised);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-lg);
+  box-shadow: var(--shadow);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.dialog-body {
+  padding: var(--s3) var(--s4);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.dialog-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.error-dialog .dialog-head {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.error-message {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--ig-ui-panel);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.error-kind {
+  margin: 0;
+}
+.palette {
+  width: min(calc(var(--sc-inspector-width) * 2.2), 92vw);
+}
+.palette-input {
+  width: 100%;
+  height: var(--sc-control-lg);
+}
+.palette-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.palette-list li {
+  padding: var(--s1) var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.palette-list li.active {
+  background: var(--ig-ui-accent-soft);
+}
+.key-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+  padding: 0 var(--s1);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  color: var(--ig-ui-muted);
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  justify-content: space-between;
+}
+/* where a command's row goes: the section whose control sends it */
+.palette-dest {
+  margin-left: auto;
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.pref {
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-md);
+  padding: var(--s2) var(--s3);
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+}
+.pref legend {
+  font-weight: 600;
+  padding: 0 var(--s1);
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  width: 100%;
+}
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+/* A group of choices apart from the core ones (imported themes and maps,
+   shipped unreviewed): a full-width label over them, ruled off */
+.pref-group {
+  width: 100%;
+  margin-top: var(--s1);
+  padding-top: var(--s1);
+  border-top: var(--hair) dashed var(--ig-ui-border);
+}
+/* Name species by: one choice per row, its name, then the run's masses
+   as the engine names them in it */
+.pref.ion-labels {
+  flex-direction: column;
+}
+.ion-label-name {
+  min-width: calc(var(--target) * 3);
+  font-weight: 600;
+}
+
+/* The text size group in the top bar */
+
+.text-size {
+  display: flex;
+  align-items: center;
+  height: var(--target);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+}
+.text-size-btn {
+  height: 100%;
+  min-width: var(--target);
+  padding: 0 var(--s1);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ig-ui-muted);
+  justify-content: center;
+}
+.text-size-down {
+  font-size: var(--sc-size-xs);
+}
+.text-size-up {
+  font-size: var(--sc-size-lg);
+}
+.text-size-value {
+  min-width: calc(var(--target) * 1.75);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: var(--hair) solid var(--ig-ui-border);
+  border-right: var(--hair) solid var(--ig-ui-border);
+  font-size: var(--sc-size-sm);
+}
+
+/* The Preferences dialog */
+
+.prefs-dialog {
+  width: min(calc(var(--sc-inspector-width) * 2.6), 92vw);
+}
+.prefs-layout {
+  display: flex;
+  gap: var(--s4);
+  min-height: calc(var(--sc-inspector-width) * 1.4);
+}
+.prefs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hair);
+  flex: 0 0 calc(var(--sc-rail-width) * 2.2);
+  padding-right: var(--s2);
+  border-right: var(--hair) solid var(--ig-ui-border);
+}
+.prefs-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pref-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.pref-label {
+  font-weight: 600;
+}
+.pref-field > select {
+  align-self: flex-start;
+  min-width: calc(var(--sc-inspector-width) * 0.85);
+  min-height: var(--sc-control-md);
+}
+.pref-note {
+  margin: 0;
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.pref-value {
+  min-width: calc(var(--target) * 2);
+  font-weight: 600;
+}
+/* Preferences' profile picker, above the sections: the profile select and
+   its actions on one row, a step's row under it, then the status line */
+.prefs-profile {
+  margin-bottom: var(--s3);
+}
+.prefs-profile select {
+  min-height: var(--sc-control-md);
+  min-width: calc(var(--sc-inspector-width) * 0.7);
+}
+.profile-step {
+  width: 100%;
+}
+.profile-path {
+  flex: 1 1 calc(var(--sc-inspector-width) * 1.2);
+  min-width: 0;
+}
+.text-size-small {
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+.text-size-large {
+  font-size: calc(var(--sc-size-lg) * 1.1);
+  color: var(--ig-ui-muted);
+}
+input[type="range"] {
+  accent-color: var(--ig-ui-accent);
+  width: calc(var(--sc-inspector-width) * 0.8);
+}
+.segmented {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.segmented .radio {
+  position: relative;
+  min-height: var(--sc-control-md);
+  padding: 0 var(--s3);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  cursor: pointer;
+}
+.segmented .radio + .radio {
+  border-left: none;
+}
+.segmented .radio:first-of-type {
+  border-radius: var(--ig-ui-radius-sm) 0 0 var(--ig-ui-radius-sm);
+}
+.segmented .radio:last-of-type {
+  border-radius: 0 var(--ig-ui-radius-sm) var(--ig-ui-radius-sm) 0;
+}
+.segmented .radio input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+/* The checked segment's fill is under 3:1 on its surface, so it also takes
+   an inset accent ring, as the chosen palette card does. */
+.segmented .radio:has(input:checked) {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 var(--hair) var(--ig-ui-accent);
+}
+.segmented .radio:has(input:focus-visible) {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+/* Plot colors: one card per palette, its name and blurb, and
+   its series in light and dark */
+.plot-colors {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--s2);
+}
+.palette-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.palette-card.chosen {
+  border-color: var(--ig-ui-accent);
+  box-shadow: inset 0 0 0 var(--hair) var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.palette-card:has(input:focus-visible) {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+.palette-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  flex: 0 0 calc(var(--sc-inspector-width) * 0.57);
+}
+.palette-name {
+  font-weight: 600;
+}
+.palette-previews {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--s2);
+  min-width: 0;
+}
+.palette-preview {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s1) calc(var(--s1) * 1.5);
+  border: var(--hair) solid;
+  border-radius: var(--ig-ui-radius-sm);
+}
+.palette-preview figcaption {
+  font-size: var(--sc-size-xs);
+}
+.pp-strip {
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--s1);
+}
+.pp-strip span {
+  flex: 1 1 0;
+  height: calc(var(--s1) * 2.5);
+  border-radius: 2px;
+}
+.pp-plot {
+  display: block;
+  width: 100%;
+  height: calc(var(--s4) * 3.5);
+}
+/* The PE surface: the section's segmented choices and
+   steppers; the tab's header, the map beside the landscape, the readouts */
+.pe-seg {
+  border: none;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.pe-seg:disabled .radio {
+  color: var(--ig-ui-faint);
+  background: var(--ig-ui-bg);
+  cursor: not-allowed;
+}
+.pe-why {
+  flex-basis: 100%;
+  line-height: 1.35;
+}
+.pe-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.pe-stepper .btn.pe-step {
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.pe-step-text {
+  padding: 0 var(--s2);
+  border-left: var(--hair) solid var(--ig-ui-border);
+  border-right: var(--hair) solid var(--ig-ui-border);
+  white-space: nowrap;
+}
+.pe-drape-note {
+  margin: 0;
+  line-height: 1.35;
+}
+.pe-compute {
+  padding: var(--s2) var(--s3);
+  border-top: var(--hair) solid var(--ig-ui-border);
+  background: var(--ig-ui-accent-soft);
+}
+.pe-foot {
+  flex: 1 1 auto;
+  color: var(--ig-ui-accent-text);
+}
+.pe-result {
+  gap: var(--s2);
+}
+.pe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.pe-title {
+  margin: 0;
+}
+.pe-subtitle {
+  flex: 1 1 calc(var(--target) * 8);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-show {
+  border: none;
+  padding: 0;
+}
+.pe-empty-head {
+  margin: 0 0 var(--s1);
+  font-weight: 600;
+  color: var(--ig-ui-text);
+}
+.pe-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pe-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+  min-width: 0;
+}
+.pe-map {
+  flex: 3 1 calc(var(--target) * 16);
+}
+.pe-landscape {
+  flex: 2 1 calc(var(--target) * 12);
+}
+/* Maximized, a figure takes the figure area (the other is hidden);
+   minimized, it is its caption bar on a row of its own and the other
+   takes the width. */
+.pe-figure[hidden] {
+  display: none;
+}
+.pe-figure[data-size] {
+  flex: 1 1 100%;
+}
+.pe-figure[data-size="max"] .pe-landscape-canvas {
+  height: calc(var(--target) * 26);
+}
+.pe-figure[data-size="min"] .pe-caption {
+  border-bottom: none;
+}
+/* The size controls end the caption: when the caption wraps (a narrow
+   figure), they stay at its right end, never past the figure's edge. */
+.pe-figure-ctl {
+  display: inline-flex;
+  gap: var(--s1);
+  margin-inline-start: auto;
+}
+.pe-caption-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A caption wraps onto a second row when its figure is too narrow for its
+   controls (the Landscape's heights, Opacity and Reset beside the size
+   controls), so every control stays inside the figure. */
+.pe-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-height: calc(var(--target) + var(--s1));
+  padding: var(--hair) var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.pe-caption-name {
+  font-weight: 600;
+}
+.pe-caption-gap {
+  flex: 1 1 auto;
+}
+.pe-heights {
+  display: inline-flex;
+  gap: var(--s1);
+}
+.pe-opacity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.pe-map-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.pe-plot-bg {
+  fill: var(--ig-ui-panel);
+}
+.pe-cells {
+  image-rendering: pixelated;
+}
+.pe-hatch-ink {
+  fill: var(--ig-ui-panel);
+  fill-opacity: 0.75;
+}
+.pe-contour {
+  fill: none;
+  stroke: var(--ig-ui-text);
+  stroke-opacity: 0.5;
+  stroke-width: 0.8;
+}
+.pe-outline {
+  fill: none;
+  stroke-width: 1.3;
+  stroke-linecap: square;
+}
+.pe-drape {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.pe-axis {
+  fill: none;
+  stroke: var(--ig-ui-muted);
+}
+.pe-tick {
+  font-size: var(--sc-plot-xs);
+  fill: var(--ig-ui-muted);
+}
+.pe-axis-title {
+  font-size: var(--sc-plot-sm);
+  fill: var(--ig-ui-text);
+}
+.pe-hover {
+  margin: 0;
+  padding: 0 var(--s2);
+  min-height: 1.4em;
+}
+.pe-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  padding: var(--s1) var(--s2) var(--s2);
+  font-size: var(--sc-plot-sm);
+}
+.pe-bar {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--target) * 5);
+  height: calc(var(--s2) + var(--s1) / 2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+}
+.pe-bar-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--hair);
+  background: var(--ig-ui-text);
+  opacity: 0.55;
+}
+.pe-swatch {
+  display: inline-block;
+  width: calc(var(--s3) + var(--s1) / 2);
+  height: calc(var(--s2) + var(--s1) / 2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+}
+.pe-swatch-metal {
+  background: repeating-linear-gradient(45deg, var(--ig-ui-border-strong) 0 2px, var(--ig-ui-panel) 2px 4px);
+}
+.pe-swatch-ring {
+  background: var(--ig-ui-panel);
+}
+.pe-landscape-canvas {
+  display: block;
+  width: 100%;
+  height: calc(var(--target) * 13);
+  cursor: grab;
+}
+.pe-land-note {
+  margin: 0;
+  padding: var(--s1) var(--s2) var(--s2);
+  line-height: 1.35;
+}
+.pe-readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--target) * 14), 1fr));
+  gap: var(--s3);
+  font-size: var(--sc-size-sm);
+  line-height: 1.4;
+}
+.pe-sub {
+  margin: 0 0 var(--s1);
+  font-size: var(--sc-size-sm);
+  font-weight: 600;
+}
+.pe-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.pe-dl-row {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 6) minmax(0, 1fr);
+  gap: var(--s2);
+}
+.pe-dl-row dt {
+  color: var(--ig-ui-muted);
+}
+.pe-dl-row dd {
+  margin: 0;
+}
+.pe-list {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  color: var(--ig-ui-muted);
+}
+
+.fatal {
+  max-width: calc(var(--sc-inspector-width) * 2.4);
+  margin: 10vh auto;
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+/* Files: the file table, the deck's file, the JSON
+   check, the grid pitch, the save dialog and the File menu. Tones map the
+   engine's chip and note tones onto the theme's status colors. */
+
+.tone {
+  flex: none;
+  padding: 0 var(--s2);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-xs);
+  white-space: nowrap;
+}
+.tone-ok {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+}
+.tone-info {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.tone-warn {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.tone-err {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.tone-plain {
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-text);
+}
+.note-ok {
+  color: var(--ig-ui-fresh-fg);
+}
+.note-warn {
+  color: var(--ig-ui-stale-fg);
+}
+.note-err {
+  color: var(--ig-ui-error-fg);
+}
+.note-info,
+.note-plain {
+  color: var(--ig-ui-muted);
+}
+.btn-accent {
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-accent-text);
+  font-weight: 500;
+}
+.mono {
+  font-family: ui-monospace, Menlo, monospace;
+}
+.file-table {
+  flex: 1 1 0px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-height: 0;
+}
+.file-table-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.file-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--ig-ui-muted);
+}
+.file-kinds,
+.segmented-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--s1) / 2);
+}
+.seg-btn {
+  min-height: var(--target);
+  padding: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-size: var(--sc-size-sm);
+  cursor: pointer;
+}
+.seg-btn[aria-checked="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.seg-btn[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  cursor: not-allowed;
+}
+.files {
+  flex: 1 1 0px;
+  min-height: calc(var(--target) * 2.5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: calc(var(--s1) * 1.5) var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.file-row:hover {
+  background: var(--ig-ui-panel);
+}
+.file-row.selected {
+  background: var(--ig-ui-accent-soft);
+  box-shadow: inset var(--ring) 0 0 var(--ig-ui-accent);
+}
+.file-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.file-name,
+.file-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-name {
+  font-weight: 500;
+}
+.file-sub {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.file-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2) 0;
+  border-top: var(--hair) solid var(--ig-ui-border);
+  background: var(--ig-ui-raised);
+}
+.file-selected,
+.file-note {
+  margin: 0;
+  line-height: 1.4;
+}
+.file-path {
+  overflow-wrap: anywhere;
+}
+.relabel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.relabel-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.changes-list {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s3);
+  font-size: var(--sc-size-sm);
+}
+.changes-head {
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.grid-form,
+.save-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  gap: var(--s3) var(--s2);
+  align-items: start;
+}
+.save-form {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+}
+.grid-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.grid-input {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.grid-input input {
+  width: calc(var(--target) * 4);
+  text-align: right;
+}
+.save-dialog {
+  width: min(42rem, 92vw);
+}
+.save-msg {
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-sm);
+  overflow-wrap: anywhere;
+}
+.save-msg-ok {
+  background: var(--ig-ui-fresh-bg);
+  color: var(--ig-ui-fresh-fg);
+}
+.save-msg-warn {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.save-msg-err {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.save-msg-info,
+.save-msg-busy {
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-text);
+}
+/* the seconds a server save has run, after "Saving…": plain text, no
+   animation, the digits of one width so the line does not shift */
+.save-elapsed {
+  margin-left: var(--s2);
+  font-variant-numeric: tabular-nums;
+}
+.dialog-foot-note {
+  flex: 1 1 auto;
+}
+/* a file sent to this computer: the bytes written of the
+   total right-aligned in the head, the bar under it (both hidden from
+   assistive technology; the status region says the start and the end) */
+.to-computer-count {
+  float: right;
+  margin-left: var(--s2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.to-computer-bar {
+  display: block;
+  height: 6px;
+  margin-top: var(--s2);
+  border-radius: 3px;
+  background: var(--ig-ui-border);
+  overflow: hidden;
+}
+.to-computer-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ig-ui-accent);
+}
+/* a door's line under it (outside the save dialog): the state, then Stop
+   or the close button at its end */
+.to-computer-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.to-computer-line > [role="status"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* History's note on a command (a save sent to this computer) */
+.script-note {
+  font-size: var(--sc-size-sm);
+}
+/* the import picker, its row notes, the summary after an import, and
+   I/O › JSON's Keep a copy row */
+.import-picker {
+  width: min(42rem, 92vw);
+}
+.import-picker .file-table {
+  max-height: 60vh;
+}
+.file-pick-note {
+  color: var(--ig-ui-muted);
+  white-space: normal;
+  line-height: 1.4;
+}
+.import-summary {
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.import-summary p {
+  margin: 0;
+  line-height: 1.4;
+}
+.import-refusals {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s3);
+}
+.keep-copy {
+  flex-wrap: wrap;
+}
+.deck-json {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+}
+.deck-json-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.deck-json-sub {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.deck-json-find {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.deck-json-editor {
+  flex: 1 1 0px;
+  min-height: calc(var(--target) * 6);
+  display: flex;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: var(--sc-size-sm);
+  line-height: 1.6;
+  overflow: hidden;
+}
+.deck-json-gutter {
+  flex: none;
+  width: 3.5em;
+  padding: var(--s1) var(--s1) var(--s1) 0;
+  overflow: hidden;
+  text-align: right;
+  color: var(--ig-ui-faint);
+  user-select: none;
+}
+.deck-json-gutter .mark-err {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.deck-json-gutter .mark-edit {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.deck-json-editor textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  resize: none;
+}
+.deck-json-check {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+}
+.deck-json-check-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding-bottom: var(--s1);
+}
+.file-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.file-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  left: 0;
+  z-index: 20;
+  min-width: 20rem;
+  padding: var(--s1) 0;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+}
+.menu-sep {
+  height: var(--hair);
+  margin: var(--s1) 0;
+  background: var(--ig-ui-border);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s1) var(--s3);
+  border: 0;
+  background: transparent;
+  color: var(--ig-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--ig-ui-accent-soft);
+}
+.menu-item[aria-disabled="true"] {
+  color: var(--ig-ui-faint);
+  cursor: not-allowed;
+}
+.menu-label {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.menu-note,
+.menu-key {
+  font-size: var(--sc-size-xs);
+  color: var(--ig-ui-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- track V: viewport extras --- */
+/* The Paths and Metal menus, beside Field in the
+   view toolbar; they share the Field menu's popover, grid and steppers. */
+.paths-pop {
+  width: calc(var(--target) * 19);
+}
+.paths-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.paths-note {
+  color: var(--ig-ui-muted);
+  line-height: 1.35;
+}
+.paths-note[data-tone="refused"] {
+  color: var(--ig-ui-error-fg);
+}
+.paths-note[data-tone="warn"] {
+  color: var(--ig-ui-stale-fg);
+}
+.field-seg-btn[data-refused] {
+  border-color: var(--ig-ui-error-fg);
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.paths-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+}
+.paths-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.paths-swatch[aria-checked="true"] {
+  border: 2px solid var(--ig-ui-text);
+  box-shadow: inset 0 0 0 2px var(--ig-ui-raised);
+}
+.paths-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.paths-custom-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.paths-color-input {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+}
+.metal-fills {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.metal-fill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--s1) var(--s2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.metal-fill[aria-checked="true"] {
+  border: 2px solid var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.metal-see {
+  margin-top: var(--s3);
+}
+.metal-see-steps[aria-disabled="true"] {
+  opacity: 0.5;
+}
+/* The Metal menu's Lines: its word, then Follow the fill over the Lines
+   stepper (greyed while the lines follow the fill). */
+.metal-lines {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--s2);
+  row-gap: var(--s1);
+  margin-top: var(--s2);
+}
+.metal-lines-follow {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.metal-lines-steps {
+  grid-column: 2;
+}
+.metal-note {
+  margin: var(--s3) 0 0;
+  line-height: 1.4;
+}
+/* The Metal menu's Draw: its word, then the two choices. */
+.metal-draw {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.metal-draw-label {
+  min-width: calc(var(--target) * 2.5);
+}
+.metal-draw[aria-disabled="true"] .metal-draw-choice {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.metal-draw-help {
+  margin: var(--s1) 0 var(--s2);
+  line-height: 1.4;
+}
+.metal-fill-label {
+  margin-bottom: var(--s1);
+}
+.metal-fill[aria-disabled="true"] {
+  opacity: 0.6;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.metal-see-note {
+  margin-left: var(--s2);
+}
+/* The Show menu: the layers as switches with a check,
+   the key named beside; Fit; the display grid. */
+.show-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.btn.show-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  justify-content: flex-start;
+  text-align: left;
+}
+.show-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: 3px;
+  font-size: var(--sc-size-xs, 11px);
+}
+.show-row[aria-pressed="true"] .show-check {
+  background: var(--ig-ui-accent);
+  border-color: var(--ig-ui-accent);
+  color: var(--ig-ui-on-accent);
+}
+.show-name {
+  flex: 1 1 auto;
+}
+.show-fit {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.show-grid {
+  margin-top: var(--s3);
+  padding-top: var(--s2);
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+/* The results pane's tab row: the tabs, and the View's stamp at its right
+   end (above Pick ion) while the View tab is open; the stamp gives way
+   first (an ellipsis, the whole text in its tooltip). */
+.pane-tab-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  background: var(--ig-ui-panel);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  padding-right: var(--s3);
+}
+.pane-tab-row > .pane-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  border-bottom: none;
+}
+.pane-tab-row > .view-stamp {
+  margin-left: auto;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The DC voltage legend: the scale as a bar, a mark at each voltage. */
+.dc-bar {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 10px;
+  margin: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  vertical-align: middle;
+}
+.dc-bar-mark {
+  position: absolute;
+  top: -5px;
+  width: 0;
+  height: 0;
+  margin-left: -3px;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 5px solid var(--ig-ui-text);
+}
+.dc-bar-tick {
+  font-size: var(--sc-size-xs, 11px);
+}
+/* a legend's swatch of an electrode's fill and edge (FillSample) */
+.view-fill-swatch {
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+/* --- a color per legend entry --- */
+/* A legend entry's swatch as a button: a ring on hover and focus says it
+   is clickable; the entry the viewer colored keeps a ring in the accent.
+   Its popover opens above it (the legend sits under the views). */
+.legend-pick.field-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: var(--hair) solid transparent;
+  border-radius: var(--ig-ui-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  font-weight: inherit;
+}
+.legend-pick.field-btn:hover,
+.legend-pick.field-btn:focus-visible {
+  border-color: var(--ig-ui-border-strong);
+}
+.legend-pick.field-btn[data-on="true"] {
+  border: 2px solid var(--ig-ui-accent);
+  background: transparent;
+}
+.legend-pick.field-btn[aria-expanded="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.field-pop.legend-pick-pop {
+  top: auto;
+  bottom: calc(100% + var(--s1));
+  white-space: normal;
+  color: var(--ig-ui-text);
+}
+.legend-reset {
+  font-size: inherit;
+}
+/* Preferences › Appearance › Electrode neutral: each choice a chip with its
+   swatch and name, the chosen one marked */
+.cc-neutral {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--target, 24px);
+  padding: 0 var(--s2) 0 var(--s1);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  cursor: pointer;
+}
+.cc-neutral.chosen {
+  border: 2px solid var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  font-weight: 600;
+}
+.cc-neutral-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+}
+/* Preferences › Appearance › Electrode colors: each scheme a chip with its
+   strip (a DC scale's bar, a fill set's swatches), its name and library,
+   and the engine's warning mark; the chosen one marked */
+.cc-schemes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+.cc-scheme {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--target, 24px);
+  padding: var(--s1) var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  cursor: pointer;
+  position: relative;
+}
+.cc-scheme input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.cc-scheme.chosen {
+  border: 2px solid var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.cc-scheme.chosen .cc-scheme-name {
+  font-weight: 600;
+}
+.cc-scheme:has(input:focus-visible) {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+.cc-scheme-swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+.cc-scheme-swatches span {
+  width: 9px;
+  height: 10px;
+  border-radius: 2px;
+}
+.cc-scheme-warn {
+  position: absolute;
+  top: 2px;
+  right: var(--s1);
+  color: var(--ig-ui-stale-fg);
+}
+/* the PE result's Paths menu: its note under the choices */
+.pe-drape-menu .paths-note {
+  grid-column: 1 / -1;
+}
+/* --- end track V --- */
+
+/* --- track F: field colors --- */
+/* The Field menu's On/Off switches, the opacity note, the scale row; the
+   Preferences rows of the path palette and the field scales. */
+.field-row-strong {
+  font-weight: 600;
+}
+.field-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: calc(var(--target-min) * 2.6);
+  height: var(--sc-control-sm);
+  padding: 0 var(--s2) 0 var(--s1);
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: calc(var(--sc-control-sm) / 2);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-size: var(--sc-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.field-switch[aria-checked="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.field-switch:focus-visible {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+.field-switch-track {
+  position: relative;
+  flex: none;
+  width: calc(var(--s1) * 7);
+  height: calc(var(--s1) * 4);
+  border-radius: calc(var(--s1) * 2);
+  background: var(--ig-ui-border-strong);
+}
+.field-switch[aria-checked="true"] .field-switch-track {
+  background: var(--ig-ui-accent);
+}
+.field-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(var(--s1) * 3);
+  height: calc(var(--s1) * 3);
+  border-radius: 50%;
+  background: var(--ig-ui-on-accent);
+  transition: left var(--ig-ui-motion-fast);
+}
+.field-switch[aria-checked="true"] .field-switch-knob {
+  left: calc(var(--s1) * 3 + 2px);
+}
+.field-stepper[aria-disabled="true"] {
+  opacity: 0.55;
+}
+.field-op-note {
+  padding: var(--s1) var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-bg);
+  font-size: var(--sc-size-xs);
+  line-height: 1.35;
+}
+.field-op-note[data-warn] {
+  border-color: var(--ig-ui-stale-fg);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.field-op-note[data-dim] {
+  opacity: 0.7;
+}
+.scale-swatch,
+.cc-bar {
+  flex: none;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+}
+.color-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.color-choice[data-flash] {
+  outline: var(--ring) solid var(--ig-ui-accent);
+  outline-offset: var(--s1);
+  background: var(--ig-ui-accent-soft);
+}
+.cc-kind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-top: var(--s1);
+}
+.cc-kind-label {
+  font-size: var(--sc-size-sm);
+}
+.cc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.cc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--sc-control-md);
+  padding: 2px var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  cursor: pointer;
+}
+.cc-row.chosen {
+  border-color: var(--ig-ui-accent);
+  box-shadow: inset 0 0 0 var(--hair) var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.cc-row:has(input:focus-visible) {
+  outline: var(--ring) solid var(--ig-ui-focus);
+  outline-offset: var(--hair);
+}
+.cc-name {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 calc(var(--sc-inspector-width) * 0.45);
+  min-width: 0;
+  line-height: 1.2;
+}
+.cc-strip {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.cc-strip[data-follows] {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.cc-strip span {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+/* --- track D: diagnostics --- */
+/* The Activity panel's header: the build log, the
+   memory log, the Source filter and Copy diagnostics; the report dialog;
+   the error dialog's traceback. */
+.activity-panel {
+  width: min(calc(var(--sc-inspector-width) * 2.4), 92vw);
+  max-height: 70vh;
+}
+.activity-panel .activity {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.diag-subtitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diag-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  padding: var(--s2) var(--s3);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  background: var(--ig-ui-panel);
+  font-size: var(--sc-size-sm);
+}
+.diag-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.diag-seg {
+  display: inline-flex;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  overflow: hidden;
+}
+.diag-seg-btn {
+  min-height: var(--target);
+  padding: 0 var(--s2);
+  border: 0;
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  cursor: pointer;
+}
+.diag-seg-btn + .diag-seg-btn {
+  border-left: var(--hair) solid var(--ig-ui-border-strong);
+}
+.diag-seg-btn[aria-checked="true"] {
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.diag-seg-btn[aria-disabled="true"],
+.diag-switch[aria-disabled="true"],
+.diag-copy[aria-disabled="true"] {
+  background: var(--ig-ui-panel);
+  color: var(--ig-ui-faint);
+  cursor: not-allowed;
+}
+.diag-switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--target) * 1.5);
+  height: var(--target);
+  padding: 0;
+  border: var(--hair) solid var(--ig-ui-border-control);
+  border-radius: var(--target);
+  background: var(--ig-ui-raised);
+  cursor: pointer;
+}
+.diag-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: calc(var(--target) - 8px);
+  height: calc(var(--target) - 8px);
+  border-radius: 50%;
+  background: var(--ig-ui-border-control);
+  transform: translateY(-50%);
+}
+.diag-switch[aria-checked="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent);
+}
+.diag-switch[aria-checked="true"] .diag-switch-knob {
+  left: auto;
+  right: 3px;
+  background: var(--ig-ui-on-accent);
+}
+.diag-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.activity-panel .activity-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.diag-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.diag-chip {
+  min-height: var(--target);
+  padding: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  font-size: var(--sc-size-sm);
+  cursor: pointer;
+}
+.diag-chip[aria-checked="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.diag-offline {
+  margin: var(--s2) var(--s3) 0;
+}
+.activity-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+}
+.diag-dialog {
+  width: min(calc(var(--sc-inspector-width) * 2.4), 92vw);
+}
+.diag-report {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+  background: var(--ig-ui-panel);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.diag-copied {
+  color: var(--ig-ui-fresh-fg);
+}
+/* About ion_gym: the button at the foot of Preferences' section nav, apart
+   from the sections; the window's summary (name, version line with Copy,
+   the three texts, the links) and a document as the file reads, its line
+   above it, in a box that scrolls under the header and footer. */
+.prefs-about {
+  margin-top: auto;
+}
+.about-summary,
+.about-document {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.about-summary p,
+.about-document p {
+  margin: 0;
+}
+.about-name {
+  font-size: var(--sc-size-lg);
+  font-weight: 600;
+}
+.about-version {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s1) var(--s1) var(--s3);
+  background: var(--ig-ui-panel);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.about-version-line {
+  flex: 1 1 auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+  user-select: text;
+}
+.about-block h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--sc-size-sm);
+  font-weight: 600;
+}
+.about-block p + p {
+  margin-top: var(--s1);
+}
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.about-links .link-btn {
+  min-height: var(--sc-control-sm);
+}
+.about-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hair);
+}
+.about-tab {
+  min-height: var(--sc-control-sm);
+  padding: 0 var(--s2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  cursor: pointer;
+}
+.about-tab[aria-selected="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+  font-weight: 600;
+}
+.about-doc-line {
+  overflow-wrap: anywhere;
+}
+.about-doc-text {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+  background: var(--ig-ui-panel);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.error-traceback pre {
+  margin: var(--s1) 0 0;
+  padding: var(--s2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--sc-size-xs);
+  background: var(--ig-ui-panel);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.error-traceback summary {
+  cursor: pointer;
+}
+
+/* Staged assemblies: I/O › Assembly, the top bar's
+   stage switcher, Fly › Flight's What flies, the Handoff tab. */
+.asm-refused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) solid var(--ig-ui-error-fg);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+  font-size: var(--sc-size-sm);
+  overflow-wrap: anywhere;
+}
+.asm-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding-bottom: var(--s2);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+}
+.asm-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.asm-name {
+  font-weight: 600;
+}
+.asm-stages caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--s1);
+}
+.asm-stages td,
+.asm-stages th {
+  vertical-align: top;
+}
+.asm-sub {
+  display: block;
+  color: var(--ig-ui-muted);
+  font-weight: 400;
+}
+.asm-grid {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 4) minmax(0, 1fr) var(--target);
+  gap: var(--s2);
+  align-items: start;
+}
+.asm-label {
+  color: var(--ig-ui-muted);
+}
+.asm-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  min-width: 0;
+}
+.stage-switcher {
+  position: relative;
+}
+.stage-switcher-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.stage-switcher-pop {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  top: calc(100% + var(--s1));
+  width: calc(var(--target) * 12);
+  padding: var(--s1) 0;
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-md);
+  background: var(--ig-ui-raised);
+  box-shadow: var(--shadow);
+}
+.stage-switcher-pop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stage-switcher-pop li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  padding: var(--s1) var(--s3);
+  cursor: pointer;
+}
+.stage-switcher-pop li[aria-selected="true"] {
+  background: var(--ig-ui-accent-soft);
+  font-weight: 600;
+}
+.stage-switcher-pop p {
+  margin: var(--s1) 0 0;
+  padding: var(--s1) var(--s3) 0;
+  border-top: var(--hair) solid var(--ig-ui-border);
+}
+.stage-switcher-name {
+  flex: 1;
+}
+.fly-scopes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.fly-scope {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--target);
+  padding: var(--s1) var(--s2);
+  border: var(--hair) solid var(--ig-ui-border-strong);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-raised);
+  color: var(--ig-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fly-scope[aria-checked="true"] {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+  color: var(--ig-ui-accent-text);
+}
+.asm-source-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+  font-size: var(--sc-size-sm);
+}
+.handoff-head {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.handoff-stale {
+  padding: var(--s1) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+  font-size: var(--sc-size-sm);
+}
+.handoff-trans {
+  font-weight: 600;
+}
+
+/* Ions › Beam and the Beam tab. */
+.beam-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+  background: var(--ig-ui-panel);
+}
+.beam-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.beam-head,
+.beam-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.beam-head > .small {
+  flex: 1;
+  min-width: 0;
+}
+.beam-grid {
+  display: grid;
+  grid-template-columns: calc(var(--target) * 3.5) minmax(0, 1fr) var(--target);
+  gap: var(--s2);
+  align-items: center;
+}
+.beam-value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  min-width: 0;
+}
+.beam-num {
+  width: calc(var(--target) * 3);
+  min-width: 0;
+  text-align: right;
+}
+.beam-num[aria-invalid="true"] {
+  border-color: var(--ig-ui-error-fg);
+  background: var(--ig-ui-error-bg);
+}
+.beam-planes .beam-num {
+  width: 100%;
+}
+.beam-sub td {
+  color: var(--ig-ui-muted);
+  font-size: var(--sc-size-xs);
+}
+.beam-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.beam-param {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.beam-fit {
+  padding: var(--s2) var(--s3);
+  border-radius: var(--ig-ui-radius-sm);
+  font-size: var(--sc-size-sm);
+}
+.beam-fit[data-curvature="warn"] {
+  background: var(--ig-ui-stale-bg);
+  color: var(--ig-ui-stale-fg);
+}
+.beam-fit[data-curvature="ok"] {
+  background: var(--ig-ui-panel);
+}
+.phase-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.phase-fig {
+  flex: 1 1 calc(var(--target) * 14);
+  min-width: 0;
+  margin: 0;
+  padding: var(--s2);
+  border: var(--hair) solid var(--ig-ui-border);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.phase-fig figcaption {
+  font-size: var(--sc-size-sm);
+  color: var(--ig-ui-muted);
+}
+.phase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  font-size: var(--sc-size-sm);
+}
+.phase-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.phase-swatch-points {
+  display: inline-block;
+  width: var(--s2);
+  height: var(--s2);
+  border-radius: 50%;
+  background: currentColor;
+}
+.phase-swatch-ellipse {
+  display: inline-block;
+  width: calc(var(--s2) * 2);
+  border-top: 2px dashed currentColor;
+}
+.phase-table {
+  max-height: calc(var(--target) * 12);
+  overflow: auto;
+}
+
+/* I/O › Meshes: the drop area, the meshes' table with
+   each mesh's swatch in the preview's color, the settings, the readout;
+   and the preview's note under the View's legend. */
+.meshes-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.mesh-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: var(--hair) dashed var(--ig-ui-border-control);
+  border-radius: var(--ig-ui-radius-sm);
+}
+.mesh-drop-empty {
+  padding: calc(var(--s4) * 2) var(--s3);
+}
+.mesh-drop-over {
+  border-color: var(--ig-ui-accent);
+  background: var(--ig-ui-accent-soft);
+}
+.mesh-drop[aria-busy="true"] {
+  opacity: 0.7;
+}
+.mesh-drop-head {
+  font-weight: 600;
+}
+.mesh-drop-foot {
+  flex-basis: 100%;
+}
+.mesh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sc-size-sm);
+}
+.mesh-table th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ig-ui-muted);
+  border-bottom: var(--hair) solid var(--ig-ui-border);
+  padding: var(--s1) var(--s2);
+}
+.mesh-table td {
+  padding: var(--s1) var(--s2);
+  vertical-align: middle;
+}
+.mesh-table .num {
+  text-align: right;
+}
+.mesh-swatch {
+  display: inline-block;
+  width: var(--s3);
+  height: var(--s3);
+  border: 2px solid transparent;
+  border-radius: 2px;
+}
+.mesh-name {
+  width: calc(var(--target) * 4);
+}
+.mesh-unread {
+  background: var(--ig-ui-error-bg);
+  color: var(--ig-ui-error-fg);
+}
+.mesh-table .mesh-reason {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mesh-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.mesh-warning,
+.mesh-refusal,
+.mesh-made {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  white-space: normal;
+  line-height: 1.4;
+  font-size: var(--sc-size-sm);
+}
+.mesh-made p {
+  margin: 0 0 var(--s1);
+}
+.mesh-show {
+  display: inline-flex;
+  gap: calc(var(--s1) / 2);
+}
+.view-pending-note {
+  margin: 0;
+  padding: 0 var(--s2) var(--s2);
+}

@@ -1,8 +1,9 @@
 """DRIFT-OPT matrix runner: the drift-tube PCB optimisation campaign.
 Env: COMBOS="i0:i1" slice of the W7xW7 list; appends drift_matrix.csv."""
-import csv, itertools, os, sys, time
+import csv, itertools, os, time
 import numpy as np
 from pathlib import Path
+from ion_gym.io.lattice import cover_extent_mm
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.build_rz import build_rz_model
 
@@ -30,8 +31,12 @@ def build_spec(w_c, w_s, r_in, h, d=None):
     v_in = E_VMM * L
     spec = json.load(open(BASE))
     g = spec["geometry"]
-    g["width_mm"] = X0 + L + w_c + 2.0
-    g["height_mm"] = r_in + d + 0.5
+    # The extents are sums of board thicknesses, so they are almost never
+    # a whole number of cells, and the loader refuses a domain that is not.
+    # cover_extent_mm moves only the outer grounded boundary outward, by
+    # less than one cell; every ring and the bore stay where they are.
+    g["width_mm"] = cover_extent_mm(X0 + L + w_c + 2.0, h)
+    g["height_mm"] = cover_extent_mm(r_in + d + 0.5, h)
     g["mm_per_gu"] = h
     g["electrodes"] = [
         {"name": f"ring_{i+1:02d}",
@@ -40,8 +45,8 @@ def build_spec(w_c, w_s, r_in, h, d=None):
          "stl": None, "is_grid": False,
          "dc": round(v_in * (1.0 - i / (n - 1)), 6),
          "rf_groups": [], "dc_group": "ladder", "dc_index": i + 1,
-         "dc_weight": None, "color": [120, 120, 200], "basis": None,
-         "rf_group": None} for i in range(n)]
+         "dc_weight": None, "color": [120, 120, 200], "basis": None}
+        for i in range(n)]
     g["dc_groups"][0]["v_in"] = v_in
     spec["name"] = f"drift wc{w_c} ws{w_s} rin{r_in}"
     return SimSpec.from_dict(spec), n, L, d

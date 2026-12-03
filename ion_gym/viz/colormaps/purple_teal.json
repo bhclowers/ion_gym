@@ -1,0 +1,101 @@
+{
+ "id": "purple_teal",
+ "label": "Purple–teal",
+ "kind": "diverging",
+ "menus": {
+  "dc": {
+   "order": 4
+  }
+ },
+ "source": {
+  "name": "ion_gym",
+  "author": "ion_gym",
+  "license": "GPL-3.0-or-later",
+  "library": "own"
+ },
+ "about": "Made by ion_gym: a purple pole and a teal one, each as strong as the screen shows at 3:1 on the surface, mixed to your neutral",
+ "direction": "purple to teal",
+ "versions": {
+  "light": {
+   "cut": 0.0,
+   "stops": [
+    "#c836ff",
+    "#ad45d8",
+    "#934bb2",
+    "#7a4d8c",
+    "#614c68",
+    "#484844",
+    "#485a54",
+    "#446b63",
+    "#3d7e74",
+    "#2e9085",
+    "#00a396"
+   ]
+  },
+  "dark": {
+   "cut": 0.0,
+   "stops": [
+    "#a800e7",
+    "#ae4de1",
+    "#b470da",
+    "#ba8ed2",
+    "#bea9c8",
+    "#c3c2bc",
+    "#a6b6ae",
+    "#88aaa1",
+    "#689e94",
+    "#449187",
+    "#00857a"
+   ]
+  },
+  "slate": {
+   "cut": 0.0,
+   "stops": [
+    "#b300f5",
+    "#b74fec",
+    "#bb73e3",
+    "#be90d8",
+    "#c1aacb",
+    "#c3c2bc",
+    "#a6b6ae",
+    "#88aaa1",
+    "#689e94",
+    "#449187",
+    "#00857a"
+   ]
+  },
+  "paper": {
+   "cut": 0.0,
+   "stops": [
+    "#c836ff",
+    "#ad45d8",
+    "#934bb2",
+    "#7a4d8c",
+    "#614c68",
+    "#484844",
+    "#475953",
+    "#446a62",
+    "#3c7c72",
+    "#2d8e82",
+    "#00a093"
+   ]
+  }
+ },
+ "stated_misses": {
+  "light": {
+   "contrast": "8 under 3:1 on the Light surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 13.6 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "dark": {
+   "neutral": "ΔE 9.7 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "slate": {
+   "slot1": "near the first path color (ΔE 14.9 from series slot 1), named in its note",
+   "neutral": "ΔE 9.7 from Mid gray, warned in the note for the neutral chosen"
+  },
+  "paper": {
+   "contrast": "8 under 3:1 on the Paper surface; every electrode keeps its axis-ink edge",
+   "neutral": "ΔE 14.0 from Mid gray, warned in the note for the neutral chosen"
+  }
+ }
+}

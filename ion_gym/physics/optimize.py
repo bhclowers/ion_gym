@@ -102,7 +102,7 @@ def _param_key(entry):
 
 
 # ------------------------------------------------------------ metrics
-def _transmitted(results, spec=None):
+def _transmitted(results, spec):
     """Ions that made it, per the SPEC'S OWN definition of "made it".
 
     Config-agnostic by design: this once hardcoded fate 1 (boundary
@@ -113,14 +113,16 @@ def _transmitted(results, spec=None):
     physics, and would happily "converge" on nonsense. `stats` already
     owns this decision (auto_transmitted_fate); defer to it so the
     optimizer and the reported statistics can never disagree about which
-    ions counted. spec=None keeps the old literal for a caller that has
-    no spec to hand, and says so rather than guessing silently.
+    ions counted. The spec is required: a fate-1 fallback for a missing
+    spec is the same defect waiting for its next caller.
     """
     if spec is None:
-        want = 1
-    else:
-        from ion_gym.physics.stats import auto_transmitted_fate
-        want = auto_transmitted_fate(spec)
+        raise ValueError(
+            "_transmitted needs the spec: which fate counts as transmitted "
+            "is the spec's own (stats.auto_transmitted_fate), and no "
+            "default fate is right for every deck")
+    from ion_gym.physics.stats import auto_transmitted_fate
+    want = auto_transmitted_fate(spec)
     return [r for r in results if r.summary.get("kind") == want]
 
 
@@ -214,6 +216,9 @@ class OptimizeSpec:
                               # run returns its stored result and does
                               # no work. (Sandbox tool calls die ~285 s;
                               # local runs get crash-safety for free.)
+                              # Resuming unpickles the file, which runs
+                              # any code it carries: resume only from a
+                              # checkpoint a trusted run wrote.
     time_budget_s: float = 0  # >0: return (complete=False) before
                               # STARTING a generation that would exceed
                               # this wall budget. Requires checkpoint_path.
@@ -310,9 +315,33 @@ def _evaluate(base_spec, ospec, values, seed_base=None, n_repeats=None):
     return float(np.mean(vals)), float(np.std(vals))
 
 
+def _write_checkpoint(path, state):
+    """Pickle `state` to `path` atomically: a temporary file of its own in
+    the same folder, fsync, then os.replace, so a run killed mid-write
+    never leaves a truncated checkpoint under the name a rerun resumes
+    from. A failed write removes its temporary file and raises."""
+    from ion_gym.io.sim_spec import create_temp_beside
+    fd, tmp = create_temp_beside(os.path.abspath(path))
+    done = False
+    try:
+        with os.fdopen(fd, "wb") as f:
+            pickle.dump(state, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+        done = True
+    finally:
+        if not done and os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def optimize(base_spec, ospec: OptimizeSpec) -> OptimizeResult:
     """CMA-ES over the named SimSpec parameters (normalized to [0,1] per
-    bound pair). Returns the best parameter dict and the search history."""
+    bound pair). Returns the best parameter dict and the search history.
+
+    A checkpoint (ospec.checkpoint_path) is a pickle, the only form CMA's
+    state has: resuming from one runs any code the file carries, so
+    resume only from a checkpoint a trusted run wrote."""
     # max_evals is the loop's bound (CMA's maxfevals); without a finite one
     # the search below would stop only on CMA's convergence tests
     if (isinstance(ospec.max_evals, bool)
@@ -377,9 +406,9 @@ def optimize(base_spec, ospec: OptimizeSpec) -> OptimizeResult:
     while not es.stop():
         if (ospec.time_budget_s
                 and time.time() - t_start > ospec.time_budget_s):
-            with open(ck, "wb") as f:
-                pickle.dump({"done": False, "es": es, "history": history,
-                             "n_evals": n_evals, "gen": gen}, f)
+            _write_checkpoint(ck, {"done": False, "es": es,
+                                   "history": history, "n_evals": n_evals,
+                                   "gen": gen})
             print("[optimize] budget reached at gen {0}, {1} evals — "
                   "checkpointed, rerun to resume".format(gen, n_evals))
             return OptimizeResult(best_params={}, best_value=float("nan"),
@@ -410,9 +439,9 @@ def optimize(base_spec, ospec: OptimizeSpec) -> OptimizeResult:
         es.tell(zs, vals)
         gen += 1
         if ck:
-            with open(ck, "wb") as f:
-                pickle.dump({"done": False, "es": es, "history": history,
-                             "n_evals": n_evals, "gen": gen}, f)
+            _write_checkpoint(ck, {"done": False, "es": es,
+                                   "history": history, "n_evals": n_evals,
+                                   "gen": gen})
     zbest = np.clip(es.result.xbest, 0.0, 1.0)
     best = denorm(zbest)
     # fresh-seed audit: seeds from a range the search never touched, so the
@@ -433,6 +462,5 @@ def optimize(base_spec, ospec: OptimizeSpec) -> OptimizeResult:
         best_value=float(es.result.fbest), n_evals=n_evals,
         history=history, audit_value=audit_mean, audit_std=audit_std)
     if ck:
-        with open(ck, "wb") as f:
-            pickle.dump({"done": True, "result": result}, f)
+        _write_checkpoint(ck, {"done": True, "result": result})
     return result

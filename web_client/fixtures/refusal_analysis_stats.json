@@ -1,0 +1,16 @@
+{
+ "request": {
+  "body": {
+   "args": {},
+   "name": "analysis.stats"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "analysis.stats",
+  "kind": "refused",
+  "message": "analysis.stats: nothing has been flown; run fly.run first",
+  "ok": false
+ }
+}

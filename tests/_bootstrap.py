@@ -2,7 +2,7 @@
 
 conftest.py does this for pytest, but conftest is a pytest mechanism: it is not
 consulted when a script is run directly.  The script-style gates
-(`python3 tests/test_ui_smoke.py`) have sys.path[0] == tests/, so after the
+(`python3 tests/test_polygon_raster.py`) have sys.path[0] == tests/, so after the
 flat -> tests/ move every one of them died with ModuleNotFoundError on the
 first core import.  They were dark twice over: excluded from collection AND
 unrunnable by hand.

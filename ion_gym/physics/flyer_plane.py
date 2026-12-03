@@ -46,6 +46,7 @@ observables to BIT-IDENTICAL, not merely tolerant.
 import numpy as np
 
 from ion_gym.physics.constants import ACC  # noqa: E402  a = ACC * q * E / m
+from ion_gym.physics.kinematics import ke_ev  # noqa: E402
 DT = 1e-3             # us  (must match the frozen Gate-C flyer)
 
 EXIT, HIT, LOST, STUCK, PLANE = 0, 1, 2, 3, 4
@@ -245,7 +246,7 @@ def fly_checked(field, geom, s0, u0, vs0=None, vu0=None, mz=1000.0,
 
     k = ACC / mz
     Es, Eu = field.E(s, u)
-    E0 = mz * (vs**2 + vu**2) / (2 * ACC) + field.pot(s, u)
+    E0 = ke_ev(mz, vs**2 + vu**2) + field.pot(s, u)
 
     def record(mask, f, st, s_n, u_n, vs_n, vu_n):
         te[mask] = t[mask] + f[mask] * dt
@@ -361,7 +362,7 @@ def fly_checked(field, geom, s0, u0, vs0=None, vu0=None, mz=1000.0,
     e_drift = np.full(n, np.nan)
     ex = status == EXIT
     if ex.any():
-        E1 = mz * (vse[ex]**2 + vue[ex]**2) / (2 * ACC) + field.pot(
+        E1 = ke_ev(mz, vse[ex]**2 + vue[ex]**2) + field.pot(
             np.full(ex.sum(), s_end), ue[ex])
         e_drift[ex] = np.abs(E1 - E0[ex]) / np.abs(E0).max()
 
@@ -470,7 +471,7 @@ def fly(field, s0, u0, vs0=None, vu0=None, *, mz, s_end, dt=DT, t_max=8.0):
     vue = np.zeros_like(s); ue = np.zeros_like(s)
     k = ACC / mz
     Es, Eu = field.E(s, u)
-    E0 = mz * (vs**2 + vu**2) / (2 * ACC) + field.pot(s, u)
+    E0 = ke_ev(mz, vs**2 + vu**2) + field.pot(s, u)
     nstep = int(t_max / dt)
     for _ in range(nstep):
         vs_h = vs + 0.5 * dt * k * Es
@@ -495,7 +496,7 @@ def fly(field, s0, u0, vs0=None, vu0=None, *, mz, s_end, dt=DT, t_max=8.0):
             break
     if not done.all():
         raise RuntimeError("ions did not exit; check state/geometry")
-    E1 = mz * (vse**2 + vue**2) / (2 * ACC) + field.pot(
+    E1 = ke_ev(mz, vse**2 + vue**2) + field.pot(
         np.full_like(te, s_end), ue)
     return te, vse, vue, ue, np.abs(E1 - E0) / np.abs(E0).max()
 

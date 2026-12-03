@@ -1,0 +1,20 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "h_mm": 30.0,
+    "v_mm": 1.0,
+    "view": "zr"
+   },
+   "name": "view.probe"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.probe",
+  "kind": "refused",
+  "message": "view.probe: the point (z 30, x 1 mm) is outside the view's domain (z -0.25 to 20.25, x -5.25 to 5.25 mm)",
+  "ok": false
+ }
+}

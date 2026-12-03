@@ -1,0 +1,158 @@
+{
+ "request": {
+  "body": {
+   "args": {
+    "ion": 0
+   },
+   "name": "view.ion"
+  },
+  "method": "POST",
+  "path": "/api/command"
+ },
+ "response": {
+  "command": "view.ion",
+  "history_length": 19,
+  "ok": true,
+  "result": {
+   "born": {
+    "ke_ev": 10.0,
+    "t": 0.0,
+    "text": "t 0 us at z 1, x 0.6314 mm, 10 eV",
+    "vx": 4.392842636759329,
+    "vy": 0.0,
+    "vz": 0.0,
+    "x": 1.0,
+    "y": 0.6313998492550713,
+    "z": -0.4758462955254986
+   },
+   "ended": {
+    "ke_ev": 10.004727577420281,
+    "t": 4.641953407064561,
+    "text": "t 4.642 us at z 20, x 0.4937 mm, 10 eV",
+    "vx": 4.393247004460866,
+    "vy": -0.05960187700840023,
+    "vz": 0.044918180475136474,
+    "x": 20.0,
+    "y": 0.49369476778565435,
+    "z": -0.3720666494429602
+   },
+   "fate": {
+    "code": 3,
+    "name": "bounding plane"
+   },
+   "ion": 0,
+   "note": null,
+   "records": 582,
+   "rows": [
+    {
+     "label": "Born",
+     "text": "t 0 us at z 1, x 0.6314 mm, 10 eV"
+    },
+    {
+     "label": "Ended",
+     "text": "t 4.642 us at z 20, x 0.4937 mm, 10 eV"
+    },
+    {
+     "label": "Fate",
+     "text": "bounding plane (fate 3)"
+    },
+    {
+     "label": "Struck",
+     "text": "\u2014"
+    },
+    {
+     "label": "Records",
+     "text": "582 recorded"
+    },
+    {
+     "label": "Run",
+     "text": "toy r-z lens [00:00:00]"
+    }
+   ],
+   "run": "toy r-z lens [00:00:00]",
+   "species": "100 Da, 1+",
+   "status": "view.ion: ion 0 of run 'toy r-z lens [00:00:00]', 100 Da, 1+, bounding plane",
+   "struck": null,
+   "title": "Ion 0",
+   "units": {
+    "ke_ev": "eV",
+    "t": "us"
+   }
+  },
+  "state": {
+   "active": "toy r-z lens [00:00:00]",
+   "active_why": null,
+   "assembly": null,
+   "can_redo": false,
+   "can_undo": true,
+   "capabilities": {
+    "coords": "rz",
+    "drive_groups": 0,
+    "field_dims": 2,
+    "fly_why": null,
+    "gas": null,
+    "has_grids": false,
+    "has_volume": false,
+    "rf": false,
+    "route": "rz",
+    "source_apply": null,
+    "source_note": null,
+    "source_set": true,
+    "stations": 1
+   },
+   "deck": "toy r-z lens",
+   "deck_serial": 3,
+   "history_length": 19,
+   "job": null,
+   "launch": null,
+   "memory": null,
+   "options": {
+    "build_log": "quiet",
+    "memory_log": "off",
+    "memory_log_every_s": 30.0,
+    "record_budget_gb": null,
+    "record_ceiling": {
+     "ram_gb": 64.0,
+     "refuse_gb": 25.6,
+     "text": "machine: 64 GB RAM \u2014 warn at 9.6 GB, refuse at 25.6 GB",
+     "warn_gb": 9.6
+    }
+   },
+   "pipeline": {
+    "analyze": {
+     "reason": "waits on fly",
+     "status": "pending"
+    },
+    "fly": {
+     "reason": "not yet computed",
+     "status": "pending"
+    },
+    "geometry": {
+     "reason": "the deck is loaded",
+     "status": "fresh"
+    },
+    "raster": {
+     "reason": "rasterized for the deck's current geometry",
+     "status": "fresh"
+    },
+    "solve": {
+     "reason": "solved for the deck's current geometry",
+     "status": "fresh"
+    },
+    "weights": {
+     "reason": "the solved field is weighted for the deck's current drive",
+     "status": "fresh"
+    }
+   },
+   "runs": [
+    "toy r-z lens [00:00:00]"
+   ],
+   "signatures": {
+    "fly": "8debf975cc5bec9c7e1db4e0eaad0156626fe2f3dae163451367af55f8b1528f",
+    "raster": "3c1b0902a225673a",
+    "solve": "3c1b0902a225673a",
+    "weights": "9187de1705215c49ef79f6ff7b4002aab8c7bbf9672184854b880912cb4a626c"
+   }
+  }
+ }
+}

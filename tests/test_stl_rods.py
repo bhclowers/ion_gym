@@ -21,6 +21,7 @@ import io
 import sys
 
 import numpy as np
+import pytest
 import trimesh
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
@@ -75,6 +76,8 @@ def test_part_frame_caught():
     print("  part-frame export caught (voxelizer refusal surfaced)  OK")
 
 
+# slow: solves the real rods and certifies quadrupole purity (a number)
+@pytest.mark.slow
 def test_assembled_quad_field():
     assembled = assemble(_raw())
     s = propose_sizing(assembled, pitch=0.2, margin_mm=2.0)

@@ -105,12 +105,12 @@ def impact_figure(hits, *, surface, plane="yz", hist_axis="t",
     if len(mzs) > 1:
         if mz_colors is None:
             raise VizError(f"{len(mzs)} values of mz on {surface!r}: pass "
-                           f"mz_colors so each series has its colour")
+                           f"mz_colors so each series has its color")
         for mzv in mzs:
             grp = [h for h in sel if h.get("mz") == mzv]
             col = mz_colors.get(mzv)
             if col is None:
-                raise VizError(f"mz_colors has no colour for {mzv!r}")
+                raise VizError(f"mz_colors has no color for {mzv!r}")
             lbl = f"{ion_label(mzv, charge, label_mode)} (n={len(grp)})"
             fig.add_trace(go.Scatter(
                 x=[float(h[HIT_KEY[a1]]) for h in grp],
@@ -230,8 +230,8 @@ def publication_run_figure(spec, model, trajs, hits, *, surface,
         if series is None:
             raise VizError(
                 f"{len(mzs)} values of mz on {surface!r} ({mzs}): pass "
-                f"series={{value: (label, colour)}} so each mass is drawn "
-                f"as its own labelled series")
+                f"series={{value: (label, color)}} so each mass is drawn "
+                f"as its own labeled series")
         missing = [m for m in mzs if m not in series]
         if missing:
             raise VizError(f"series has no entry for mz {missing}")
@@ -309,13 +309,12 @@ def publication_run_figure(spec, model, trajs, hits, *, surface,
                         va="bottom", ha="left")
         # drive-group legend for panel A, from the bodies' outline colours
         from matplotlib.lines import Line2D
-        from ion_gym.viz.viz_core import STYLE
+        from ion_gym.viz.viz_core import group_outline_colors
         grps = sorted({b.group for b in sc.bodies if b.group})
         if grps:
-            pal = STYLE["groups"]
-            axA.legend(handles=[Line2D([], [], color=pal[k % len(pal)],
-                                       lw=1.6, label=g)
-                                for k, g in enumerate(grps)],
+            axA.legend(handles=[Line2D([], [], color=c, lw=1.6, label=g)
+                                for g, c in zip(
+                                    grps, group_outline_colors(len(grps)))],
                        loc="lower right", bbox_to_anchor=(1.0, 1.0),
                        ncol=len(grps), frameon=False, borderaxespad=0.1,
                        handlelength=1.4, columnspacing=1.0)

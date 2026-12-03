@@ -11,15 +11,15 @@ import warnings
 import pytest
 
 from ion_gym.advisories import IonGymAdvisory
-from ion_gym.io.paths import repo_root
 from ion_gym.io.sim_spec import SimSpec
 from ion_gym.physics.sim_build import build_run
-
-DECK = repo_root() / "examples" / "ion_funnel_rz.json"
+from tests.support import toy_decks
 
 
 def _spec():
-    spec = SimSpec.from_json(str(DECK))
+    # the toy r-z RF stack in N2 (tests/support/toy_decks.py): gas, RF and
+    # a DC ladder on the r-z route, as the funnel this replaced
+    spec = SimSpec.from_dict(toy_decks.deck("rz_rf"))
     spec.source.n_ions = 2
     spec.source.seed = 1
     assert spec.advisories(), "the test deck must carry advisories"

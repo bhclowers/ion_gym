@@ -15,6 +15,7 @@ validated `_sweep`), in fewer fine sweeps. Gates:
 Run: python3 -m pytest test_multigrid.py -q
 """
 import numpy as np
+import pytest
 
 from ion_gym.physics.solver3d import solve3d
 from ion_gym.physics.multigrid3d import solve3d_vmg
@@ -66,6 +67,9 @@ def test_gate3_mirror():
     assert np.abs(p_vmg - p_sor).max() < 5e-4
 
 
+# a sweep-count ratio on a 129 x 65 x 33 domain: a performance number of
+# the solver, so it runs with the slow tier
+@pytest.mark.slow
 def test_gate4_acceleration():
     """On a domain big enough for the hierarchy, vmg must need far fewer
     validated fine sweeps than SOR (the entire point)."""

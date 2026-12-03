@@ -80,6 +80,8 @@ def test_the_wall_is_measured_by_the_routes_hit_rule():
         is None
 
 
+# slow: it solves every shipped 2-D deck; the shipped decks are its subject
+@pytest.mark.slow
 @pytest.mark.parametrize("path", [p for p in sorted(EXAMPLES.glob("*.json"))
                                   if '"source"' in p.read_text()],
                          ids=lambda p: p.stem)

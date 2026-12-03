@@ -1,0 +1,86 @@
+{
+ "id": "bright",
+ "label": "bright",
+ "kind": "categorical",
+ "menus": {
+  "fills": {
+   "order": 2
+  }
+ },
+ "source": {
+  "name": "bright",
+  "author": "Michael L. Waskom",
+  "license": "BSD 3-Clause License",
+  "library": "seaborn"
+ },
+ "about": "seaborn bright (seaborn 0.13.2)",
+ "left_out": [
+  "#023eff",
+  "#a3a3a3",
+  "#00d7ff"
+ ],
+ "versions": {
+  "light": {
+   "fills": [
+    "#ff7c00",
+    "#1ac938",
+    "#e8000b",
+    "#8b2be2",
+    "#9f4800",
+    "#f14cc1",
+    "#ffc400"
+   ]
+  },
+  "dark": {
+   "fills": [
+    "#ff7c00",
+    "#1ac938",
+    "#f5221e",
+    "#a44eff",
+    "#c56a32",
+    "#f14cc1",
+    "#ffc400"
+   ],
+   "lifted": 3
+  },
+  "slate": {
+   "fills": [
+    "#ff7c00",
+    "#1ac938",
+    "#f5221e",
+    "#a44eff",
+    "#c56a32",
+    "#f14cc1",
+    "#ffc400"
+   ],
+   "lifted": 3
+  },
+  "paper": {
+   "fills": [
+    "#ff7c00",
+    "#1ac938",
+    "#e8000b",
+    "#8b2be2",
+    "#9f4800",
+    "#f14cc1",
+    "#ffc400"
+   ]
+  }
+ },
+ "stated_misses": {
+  "light": {
+   "contrast": "fills under 3:1 on the light surface, as published; each keeps its axis-ink edge",
+   "neutral": "a fill near Taupe, a neutral offered, warned in the note when it is chosen"
+  },
+  "dark": {
+   "neutral": "a fill near Mid gray, a neutral offered, warned in the note when it is chosen"
+  },
+  "slate": {
+   "neutral": "a fill near Mid gray, a neutral offered, warned in the note when it is chosen"
+  },
+  "paper": {
+   "contrast": "fills under 3:1 on the light surface, as published; each keeps its axis-ink edge",
+   "neutral": "a fill near Taupe, a neutral offered, warned in the note when it is chosen"
+  }
+ }
+}

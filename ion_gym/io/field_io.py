@@ -2,7 +2,7 @@
 ion_gym.io.field_io — portable solved fields (SPEC_field_portability.md)
 ========================================================================
 Three separately-loadable, plainly-named user artifacts, written and read
-by the SAME functions in the dashboard and in notebooks:
+by the SAME functions in the engine and in notebooks:
 
   * geometry  — the spec JSON (spec_io, already exists);
   * FIELD     — the deck's solve-cache entry exported verbatim as one
@@ -173,8 +173,8 @@ def _geometry_diff(a, b, prefix=""):
 # exported verbatim (export_field_bundle: <deck>__<key8>.field.npz, every
 # array and JSON record of the entry inside), with the deck's JSON beside
 # it. Planar, r-z and 3-D fields are all saved, listed, matched and
-# loaded the same way, and the dashboard's Save solved field / Load field
-# / Open saved field call exactly these functions, as notebooks do.
+# loaded the same way, and the engine's field.save / field.load /
+# field.open call exactly these functions, as notebooks do.
 #
 # IDENTITY: a field belongs to a deck iff its cache key equals the deck's
 # (field_key): the geometry, the STL contents and the solver code. Loading
@@ -202,17 +202,24 @@ def is_solved(spec, root=None):
     return fa_cache.load(field_key(spec), root=root)[0] is not None
 
 
+def _solved_key(spec, root=None):
+    """`spec`'s field key when its solved field is in the cache; else
+    FieldNotSolved, naming the deck and the entry."""
+    key = field_key(spec)
+    if fa_cache.load(key, root=root)[0] is None:
+        raise FieldNotSolved(
+            f"{getattr(spec, 'name', '') or 'this deck'}: no solved field in "
+            f"the cache (entry {key[:8]}). Solve it first, then save.")
+    return key
+
+
 def save_field(spec, directory=None, label=None, root=None):
     """Save `spec`'s solved field from the cache (never a re-solve) into
     `directory` (default paths.fields_dir()): the field file and the deck
     JSON beside it, both written atomically. `label` is kept in that
     folder's label registry. Returns (field_path, deck_path). Raises
     FieldNotSolved when the deck has not been solved."""
-    key = field_key(spec)
-    if fa_cache.load(key, root=root)[0] is None:
-        raise FieldNotSolved(
-            f"{getattr(spec, 'name', '') or 'this deck'}: no solved field in "
-            f"the cache (entry {key[:8]}). Solve it first, then save.")
+    key = _solved_key(spec, root)
     out = paths.fields_dir() if directory is None else directory
     npz, deck = export_field_bundle(key, out, root=root)
     if label:
@@ -253,19 +260,28 @@ def read_field_meta(path):
     return {"key": key, "spec": sj, "spec_name": (sj or {}).get("name")}
 
 
+def key_mismatch(path, meta, want):
+    """Why the saved field at `path` (its read_field_meta) does not belong
+    to a deck whose field key is `want`, in load_field's words; None when
+    it does. A file list states the refusal load_field would give before
+    anyone tries it."""
+    if meta["key"] == want:
+        return None
+    return (f"{os.path.basename(path)} was solved for a different geometry, "
+            f"STL contents or solver code (cache entry {meta['key'][:8]}, "
+            f"deck {meta['spec_name']!r}) than the loaded deck (entry "
+            f"{want[:8]}). Open it with its own deck (Open saved field / "
+            f"read_spec_from_field), or re-solve.")
+
+
 def load_field(path, spec, root=None):
     """Reinstate a saved field for `spec`, so its next build is a cache
     hit with no re-solve. HARD-REFUSES (FieldMismatch) unless the file's
     key equals field_key(spec). Returns the key."""
     meta = read_field_meta(path)
-    want = field_key(spec)
-    if meta["key"] != want:
-        raise FieldMismatch(
-            f"{os.path.basename(path)} was solved for a different geometry, "
-            f"STL contents or solver code (cache entry {meta['key'][:8]}, "
-            f"deck {meta['spec_name']!r}) than the loaded deck (entry "
-            f"{want[:8]}). Open it with its own deck (Open saved field / "
-            f"read_spec_from_field), or re-solve.")
+    why = key_mismatch(path, meta, field_key(spec))
+    if why is not None:
+        raise FieldMismatch(why)
     # The key equality IS the provenance check, and the strict one:
     # import_field_bundle's own comparison of recorded geometry blocks
     # refuses the same solve when two decks merely spell a default
@@ -440,9 +456,9 @@ def verify_fingerprint(fp, spec, bases, ele, atol_v=1e-3, rtol=1e-6):
 
 
 # ============================================================ TRAJECTORIES
-# ONE FORMAT for every trajectory file. The dashboard's Save trajectories
-# and Download NPZ write it (save_trajectories / trajectories_npz, the
-# same members), Load as run reads it (load_trajectories), and notebooks
+# ONE FORMAT for every trajectory file. The engine's run.save and
+# run.export npz write it (save_trajectories / trajectories_npz, the
+# same members), run.load reads it (load_trajectories), and notebooks
 # call the same functions. Members:
 #   t<i>          one array per saved ion: rows = recorded steps, columns
 #                 named by `columns`;
@@ -577,6 +593,28 @@ def trajectories_npz(results, spec, label=None, provenance=None,
     return buf.getvalue()
 
 
+def trajectories_frame(results, cols):
+    """One row per recorded step of every ion, with the ion index first and
+    the ion's fate last (pandas DataFrame); an ion with no stored path is
+    one row of NaN. THE rows builder behind the CSV export."""
+    import pandas as pd
+    from ion_gym.physics.ion_envelope import summary_fate
+    frames = []
+    for r in results:
+        traj = (r.traj if r.traj is not None
+                else np.full((1, len(cols)), np.nan))
+        df = pd.DataFrame(traj, columns=cols)
+        df.insert(0, "ion", r.index)
+        df["fate"] = summary_fate(r.summary)
+        frames.append(df)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def trajectories_csv(results, cols) -> bytes:
+    """The CSV export of a run as bytes (trajectories_frame, full float64)."""
+    return trajectories_frame(results, cols).to_csv(index=False).encode()
+
+
 def save_trajectories(results, spec, path=None, label=None, provenance=None,
                       dtype="float64", columns=None):
     """Save decimated ion paths (IonResult list or (index, traj, summary)
@@ -594,11 +632,16 @@ def save_trajectories(results, spec, path=None, label=None, provenance=None,
     members, meta = _trajectory_members(results, spec, label, provenance,
                                         dtype, columns)
     if path is None:
-        path = str(paths.trajectories_dir() /
-                   f"{_slug(meta['spec_name'])}__"
-                   f"{meta['geometry_key'][:8]}.traj.npz")
+        path = str(paths.trajectories_dir() / trajectory_file_name(meta))
     _atomic_savez(path, **members)
     return path
+
+
+def trajectory_file_name(meta):
+    """The name save_trajectories gives a trajectory file when it is given
+    no path: the deck's name as a slug and its geometry key's first 8
+    characters (`meta`: the file's _meta frame, read_trajectory_meta)."""
+    return f"{_slug(meta['spec_name'])}__{meta['geometry_key'][:8]}.traj.npz"
 
 
 def read_trajectory_meta(source):
@@ -744,6 +787,16 @@ def scan_fields(directory=None, spec=None):
 # serves planar, r-z and 3-D.
 # --------------------------------------------------------------------------
 
+def _entry_dir(key, root=None):
+    """The folder of cache entry `key` under `root` (default the cache
+    root): fa_cache.entry_dir, which refuses (ValueError) a key that is not
+    a cache key and an entry folder that is a link. A key from a caller or
+    from a field file names an entry, never a path."""
+    from pathlib import Path as _P
+    return fa_cache.entry_dir(
+        key, str(_P(root or paths.cache_root()).expanduser()))
+
+
 def _entry_spec_json(key, root=None):
     """The stored spec_json of a cache entry (latest provenance record
     carrying one), or None when the entry has no provenance record (a
@@ -752,7 +805,7 @@ def _entry_spec_json(key, root=None):
     be counted as legacy, so a corrupt record looked like an old one."""
     import json as _json
     from pathlib import Path as _P
-    pp = _P(root or paths.cache_root()).expanduser() / key / "provenance.json"
+    pp = _P(_entry_dir(key, root)) / "provenance.json"
     if not pp.exists():
         return None
     try:
@@ -796,12 +849,33 @@ def resolve_cache_entry(spec, root=None):
         f"({[h[:8] for h in hits]}) — export by key instead.")
 
 
+def bundle_stem(key, spec_json):
+    """The stem of an exported field's files: the producing deck's name as
+    a slug (at most 40 characters; 'field' when the entry records no deck)
+    and the key's first 8 characters. `spec_json` is the entry's recorded
+    deck (or None)."""
+    name = _slug((spec_json or {}).get("name") or "field")[:40]
+    return f"{name}__{key[:8]}"
+
+
+def field_file_name(spec, root=None):
+    """The file name save_field writes `spec`'s solved field under
+    (<deck>__<key8>.field.npz, as export_field_bundle names it). Raises
+    FieldNotSolved when the deck has no solved field in the cache, in
+    save_field's words."""
+    key = _solved_key(spec, root)
+    return bundle_stem(key, _entry_spec_json(key, root=root)) + FIELD_SUFFIX
+
+
 def export_field_bundle(spec_or_key, out_dir, root=None):
     """Export a solved field from the disk cache: ONE npz with every
     entry file embedded verbatim (dialect-agnostic: planar/rz b{k}+ele
     and 3-D basis_N+labels ride identically) + the producing spec JSON
     beside it. Accepts a key from entries()/the Cache tab, or a spec
-    (resolved by stored-geometry equality). Never solves."""
+    (resolved by stored-geometry equality). Never solves. A key that is
+    not a cache key, or names a linked entry, is refused (ValueError,
+    fa_cache.entry_dir); the deck's name enters the file names only as a
+    slug, so both files land in `out_dir`."""
     import json as _json
     import numpy as _np
     from pathlib import Path as _P
@@ -809,14 +883,13 @@ def export_field_bundle(spec_or_key, out_dir, root=None):
         key = spec_or_key
     else:
         key = resolve_cache_entry(spec_or_key, root=root)
-    src = _P(root or paths.cache_root()).expanduser() / key
+    src = _P(_entry_dir(key, root))
     if not src.is_dir():
         raise FileNotFoundError(
             f"export_field_bundle: cache entry {key} does not exist.")
     sj = _entry_spec_json(key, root=root)
-    name = ((sj or {}).get("name") or "field").replace(" ", "_")[:40]
     out = _P(out_dir); out.mkdir(parents=True, exist_ok=True)
-    stem = f"{name}__{key[:8]}"
+    stem = bundle_stem(key, sj)
     payload = {"__bundle_version": _np.array([1]),
                "__key": _np.frombuffer(key.encode(), _np.uint8)}
     for f in sorted(src.iterdir()):
@@ -855,15 +928,42 @@ def import_field_bundle(path, spec=None, root=None):
     fa_cache.store does. It used to write in place (meta.json could land
     before the arrays) under the default root whatever `root` said, and a
     crash left a partial entry the cache then served as complete. A
-    complete existing entry is kept; a partial leftover is replaced."""
+    complete existing entry is kept; a partial leftover is replaced.
+
+    The file is data from outside: its key must be a cache key and each
+    member name a bare file name, or it is REFUSED (ValueError) before
+    anything is written -- a key or member name with a folder part would
+    write, or replace, files outside the cache.
+
+    Another writer may publish the same entry while this one stages it.
+    Theirs is then kept and this copy discarded, as fa_cache.store does
+    when it loses that race: the entry is checked for its meta.json again
+    just before a leftover is removed (it used to delete the other
+    writer's complete entry as a partial one) and when the rename finds
+    the name taken."""
+    import numpy as _np
+    with _np.load(path, allow_pickle=False) as z:
+        return _import_bundle(z, path, spec, root)
+
+
+def _import_bundle(z, path, spec, root):
+    """import_field_bundle's body, on the open bundle `z`."""
     import numpy as _np
     from pathlib import Path as _P
-    z = _np.load(path, allow_pickle=False)
     if "__bundle_version" not in z:
         raise ValueError(
             f"import_field_bundle: {path} is not a field bundle (no "
             f"version tag) — array-level fields go through load_field.")
+    from ion_gym.io.stl_upload import bare_name_problems
     key = bytes(z["__key"]).decode()
+    dest = _P(_entry_dir(key, root))
+    folders = bare_name_problems(k.split("__", 1)[1] for k in z.files
+                                 if k.startswith(("arr__", "json__")))
+    if folders:
+        raise ValueError(
+            f"import_field_bundle: {path} has member(s) whose names are not "
+            f"bare file names: {', '.join(folders)}; a field file's members "
+            f"are bare file names -- refusing it")
     if spec is not None:
         import json as _json
         sj = None
@@ -894,14 +994,14 @@ def import_field_bundle(path, spec=None, root=None):
         raise ValueError(
             f"import_field_bundle: {path} carries no meta.json -- the "
             f"entry's completeness marker; refusing a partial bundle")
-    base = _P(root or paths.cache_root()).expanduser()
-    dest = base / key
+    base = dest.parent
     if (dest / "meta.json").exists():
         print(f"[field import] entry {key[:8]} is already in the cache at "
               f"{base}; kept as is")
         return key
     base.mkdir(parents=True, exist_ok=True)
     tmp = _P(_tf.mkdtemp(prefix=f".{key}.import.", dir=base))
+    lost_race = False
     try:
         n = 0
         for k in z.files:
@@ -914,17 +1014,36 @@ def import_field_bundle(path, spec=None, root=None):
             fh.write(bytes(z["json__meta"]))
             fh.flush()
             _os.fsync(fh.fileno())
-        if dest.exists():
-            # a directory without meta.json is a crash-partial leftover
-            fail = remove_tree(dest)
-            if fail:
-                raise CachePurgeIncomplete(0, 0, fail)
-            print(f"[field import] replaced a PARTIAL entry {key[:8]} "
-                  f"(no meta.json)")
-        _os.replace(tmp, dest)
+        if (dest / "meta.json").exists():
+            # another writer published it while this one staged
+            lost_race = True
+        else:
+            if dest.exists():
+                # a directory without meta.json is a crash-partial leftover
+                fail = remove_tree(dest)
+                if fail:
+                    raise CachePurgeIncomplete(0, 0, fail)
+                print(f"[field import] replaced a PARTIAL entry {key[:8]} "
+                      f"(no meta.json)")
+            try:
+                _os.replace(tmp, dest)
+            except OSError:
+                # the rename onto a folder that is not empty fails: another
+                # writer published it after the check above
+                if not (dest / "meta.json").exists():
+                    raise
+                lost_race = True
     finally:
         if tmp.exists():
-            remove_tree(tmp)
+            fail = remove_tree(tmp)
+            if fail:
+                print(f"[field import] could not remove the unused staged "
+                      f"copy {tmp} ({len(fail)} path(s) failed, e.g. "
+                      f"{next(iter(fail.items()))}); clear_all removes it")
+    if lost_race:
+        print(f"[field import] entry {key[:8]} was published by another "
+              f"writer while this import staged it; theirs is kept")
+        return key
     print(f"[field import] entry {key[:8]} reinstated ({n} arrays) under "
           f"{base} — next build of this geometry is a cache HIT")
     return key

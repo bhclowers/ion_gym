@@ -36,6 +36,7 @@ from __future__ import annotations
 import numpy as np
 
 from ion_gym.physics.constants import ACC  # noqa: E402  mm/us^2 per (V/mm / Da)
+from ion_gym.physics.kinematics import speed_mm_us  # noqa: E402
 
 
 # ------------------------------------------------------------- the model
@@ -83,7 +84,7 @@ class AxisModel:
         thermal energies in any real extraction gap).
         """
         m = float(mz)
-        v = v0_sign * np.sqrt(2.0 * ACC * max(K0, 0.0) / m)
+        v = v0_sign * speed_mm_us(m, max(K0, 0.0))
         t = 0.0
         if v < 0.0:
             a1 = ACC * self.E(s0) / m
@@ -137,7 +138,7 @@ class AxisModel:
     def turnaround_ns(self, s_beam, mz, K_th_eV):
         """The WM turnaround: dt between the +v and -v thermal twins."""
         a1 = ACC * self.E(s_beam) / mz
-        v = np.sqrt(2.0 * ACC * K_th_eV / mz)
+        v = speed_mm_us(mz, K_th_eV)
         return 2.0 * v / a1 * 1e3          # ns
 
 

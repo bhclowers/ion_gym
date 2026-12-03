@@ -115,15 +115,20 @@ def compare_to_reference(npz_path, tol=1e-9):
     Recomputes every FINITE point of both maps with hill_beta_njit and
     reports the worst absolute deviation per map; raises if any point
     exceeds `tol`, naming the worst offender. Returns the two worst
-    deviations so the acceptance can be quoted."""
-    d = np.load(npz_path, allow_pickle=True)
-    f_rf = float(d["f_rf_mhz"][0])
+    deviations so the acceptance can be quoted.
+
+    Every member is a plain numeric array, so the file is read without
+    pickle: an object array in it is refused (ValueError), never
+    unpickled (unpickling runs code a file can carry)."""
+    with np.load(npz_path, allow_pickle=False) as d:
+        f_rf = float(d["f_rf_mhz"][0])
+        aa, qq = d["chart_a"], d["chart_q"]
+        st_ref = d["chart_stable"]
+        aa3, qq3, f_ref = d["fmap_a"], d["fmap_q"], d["fmap_f"]
     worst = {}
     # section-2 tongue: stored as the stability chart 'stable' — the
     # comparable quantity is beta itself where 0<beta<1; recompute and
     # compare the STABILITY CLASSIFICATION plus beta on stable points.
-    aa, qq = d["chart_a"], d["chart_q"]
-    st_ref = d["chart_stable"]
     w = 0.0
     bad = None
     for i in range(aa.size):
@@ -138,7 +143,6 @@ def compare_to_reference(npz_path, tol=1e-9):
             f"q={bad[1]:.4f}: candidate beta={bad[2]:.6f}, reference "
             f"class={bad[3]}")
     worst["chart_class"] = 0.0
-    aa3, qq3, f_ref = d["fmap_a"], d["fmap_q"], d["fmap_f"]
     for i in range(aa3.size):
         for j in range(qq3.size):
             r = f_ref[i, j]

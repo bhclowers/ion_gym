@@ -1,0 +1,16 @@
+{
+ "id": "viridis",
+ "label": "viridis",
+ "kind": "sequential",
+ "menus": {"magnitude": {"order": 2}},
+ "source": {"name": "viridis", "author": "Stéfan van der Walt and Nathaniel J. Smith", "license": "Matplotlib License", "library": "matplotlib"},
+ "blurb": "dark from 0.25",
+ "versions": {
+  "light": {"cmap": "viridis"},
+  "dark": {"cmap": "viridis", "from": 0.25}
+ },
+ "density": {
+  "light": {"cmap": "viridis", "from": 0.75, "to": 0.0},
+  "dark": {"cmap": "viridis", "from": 0.25}
+ }
+}

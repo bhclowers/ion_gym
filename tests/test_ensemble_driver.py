@@ -4,7 +4,8 @@ The ensemble driver's contract, independent of any kernel:
 * fly_all returns every ion, in index order, with the same results at
   any worker count;
 * an ion that raises stops the run and the error names that ion;
-* a stop request ends the run early, cleanly, with what was flown.
+* a stop request ends the run early, cleanly, with what was flown;
+* a worker thread that cannot start leaves none of the others running.
 
 These pin the driver while its two `while True` loops (the worker's
 sentinel loop and the collector loop) are written as bounded for-loops;
@@ -65,3 +66,30 @@ def test_a_stop_ends_the_run_cleanly(n_workers):
 
 def test_zero_ions():
     assert fly_all(0, _fly, n_workers=4) == []
+
+
+def test_a_failed_thread_start_leaves_no_thread_behind(monkeypatch):
+    # the third worker cannot start, as when the process is out of
+    # threads: the two started are stopped and joined, the error says so,
+    # and the next run starts its own pool
+    import threading
+
+    from ion_gym.physics import ensemble_driver
+    started = []
+
+    class FailingThread(threading.Thread):
+        def start(self):
+            if len(started) == 2:
+                raise RuntimeError("can't start new thread")
+            super().start()
+            started.append(self)
+
+    monkeypatch.setattr(ensemble_driver.threading, "Thread", FailingThread)
+    with pytest.raises(RuntimeError, match="worker thread 3 of 4 could not "
+                                           "start.*2 already started were "
+                                           "stopped and joined"):
+        fly_all(10, _fly, n_workers=4)
+    assert len(started) == 2
+    assert not any(t.is_alive() for t in started)
+    monkeypatch.undo()
+    assert len(fly_all(10, _fly, n_workers=4)) == 10

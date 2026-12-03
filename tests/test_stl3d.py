@@ -10,31 +10,71 @@ the phase/frequency refusals are checked too.
 
 Coarse pitch (0.4 mm) keeps the gate fast; the mid-z comparison uses the
 SAME pitch for both paths so discretization cancels.
+
+The mid-z comparison and the RF confinement check are about the shipped
+assembly (its meshes, its measured axis) and are slow. The cache and
+velocity check and the drive-composition refusals are plumbing: they run
+on the toy quadrupole's STL box meshes (tests/support/toy_decks.py)
+through the same upload route.
 """
 import glob
 import sys
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
+# ion_gym.physics points numba's kernel cache under the cache root when it
+# is first imported. Imported here, that is the user's cache root; first
+# imported inside _isolated_cache below (as when this file runs alone), it
+# was the empty temporary root, and every kernel recompiled (about 30 s).
+import ion_gym.physics  # noqa: E402,F401
 from ion_gym.io.paths import outputs_dir  # noqa: E402  scratch under the configured outputs root
 from ion_gym.io.stl_upload import load_mesh_bytes, propose_sizing, spec_from_upload
+from tests.support import toy_decks  # noqa: E402
 
 PITCH = 0.4
 
 
-def _specs():
-    files = sorted(glob.glob("examples/quad_assembly/*.STL"))
+def _upload_specs(files, folder):
+    """The 2-D and 3-D upload specs of four rod meshes: files[0] and
+    files[2] are pair A (+100 V), files[1] and files[3] pair B (-100 V)."""
     meshes = [load_mesh_bytes(f.split("/")[-1], open(f, "rb").read())
               for f in files]
     n = [m.name for m in meshes]
     DC = {n[0]: 100.0, n[2]: 100.0, n[1]: -100.0, n[3]: -100.0}
     RF = {n[0]: "A", n[2]: "A", n[1]: "B", n[3]: "B"}
     s = propose_sizing(meshes, pitch=PITCH, margin_mm=2.0)
-    sp2 = spec_from_upload(meshes, DC, s, str(outputs_dir("tests", "stl3d_2d")), rf_groups=RF,
-                           solve_3d=False)
-    sp3 = spec_from_upload(meshes, DC, s, str(outputs_dir("tests", "stl3d_3d")), rf_groups=RF,
-                           solve_3d=True)
+    sp2 = spec_from_upload(meshes, DC, s, str(outputs_dir("tests", f"{folder}_2d")),
+                           rf_groups=RF, solve_3d=False)
+    sp3 = spec_from_upload(meshes, DC, s, str(outputs_dir("tests", f"{folder}_3d")),
+                           rf_groups=RF, solve_3d=True)
+    return sp2, sp3, s
+
+
+def _toy_specs():
+    """The toy quadrupole's four STL box rods through the upload route.
+    Sorted, the meshes are rod_mx, rod_my, rod_px, rod_py, so pair A is
+    the x rods and pair B the y rods, as in the toy deck."""
+    src = outputs_dir("tests", "stl3d_toy_meshes")
+    toy_decks.write("xyz_stl_rf", src)
+    sp2, sp3, s = _upload_specs(sorted(glob.glob(f"{src}/*.stl")),
+                                "stl3d_toy")
+    sp2.source.seed = 0
+    sp3.source.seed = 0
+    return sp2, sp3, s
+
+
+def _toy_axis_mm(s):
+    """The toy quadrupole's axis in the upload's build frame (build =
+    original - domain_min)."""
+    cx, cy = toy_decks.QUAD_CENTRE_MM
+    return cx - float(s.domain_min[0]), cy - float(s.domain_min[1])
+
+
+def _specs():
+    sp2, sp3, _s = _upload_specs(
+        sorted(glob.glob("examples/quad_assembly/*.STL")), "stl3d")
     # DECLARED seed: tob_span over an RF cycle is a random
     # draw that moves r_max/dz in a driven quad; the banked expectations
     # (vacuum dz 55.6 mm, r_max 0.39 mm) were measured at the historical
@@ -44,6 +84,8 @@ def _specs():
     return sp2, sp3
 
 
+# slow: solves the shipped assembly in 2-D and 3-D; the number is the subject
+@pytest.mark.slow
 def test_midz_matches_2d():
     from ion_gym.physics.build_stl import build_stl_run
     from ion_gym.physics.build_stl3d import stl_masks_3d, build_stl3d_run
@@ -88,6 +130,9 @@ def test_midz_matches_2d():
           f"rms {rms*100:.2f}%, max {mx*100:.2f}% of peak  OK")
 
 
+# slow: flies the shipped assembly from its measured axis (RF confinement
+# and DC expulsion are physics on that geometry)
+@pytest.mark.slow
 def test_rf_confinement_and_fates():
     from ion_gym.physics.sim_build import build_run
     sp2, sp3 = _specs()
@@ -208,7 +253,7 @@ def _cache_and_velocities():
     import time as _t
     from ion_gym.physics.sim_build import build_run
 
-    sp2, sp3 = _specs()
+    sp2, sp3, s = _toy_specs()
     sp3.collisions.enabled = False   # vacuum operating point (record-0
     #                                  KE == birth KE is a vacuum claim;
     #                                  see test_rf_confinement_and_fates)
@@ -219,7 +264,9 @@ def _cache_and_velocities():
     src = sp3.source
     src.n_ions = 1
     src.distribution = "point"
-    src.x0_mm, src.y0_mm, src.z0_mm = 12.25, 12.15, 6.0
+    # on the toy's axis, 0.5 mm into its rods (rods start at z = 0)
+    src.x0_mm, src.y0_mm = _toy_axis_mm(s)
+    src.z0_mm = 0.5 - float(s.domain_min[2])
     src.direction = [0.0, 0.0, 1.0]
     src.ke_lo = src.ke_hi = 5.0
     src.mz_list = [500.0]
@@ -266,7 +313,7 @@ def test_refusals():
     from ion_gym.physics.build_stl3d import (compose_drive_channels,
                                              stl_masks_3d)
     from ion_gym.physics.solver3d import solve_bases
-    sp2, sp3 = _specs()
+    sp2, sp3, _s = _toy_specs()
     for g in sp3.geometry.rf_groups:
         g.amplitude_v = 100.0
         g.frequency_hz = 1e6

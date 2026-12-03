@@ -24,6 +24,9 @@ deck's seed=null (which means fresh entropy per run).
 
 Run: python tests/test_trap_physics.py     (PASS/FAIL lines, exit code)
 """
+# Read by the pytest bridge: Mathieu stability and He cooling on the
+# shipped trap, physics numbers, so it runs with the slow tier.
+GATE_MARKS = ("slow",)
 
 import os
 import sys

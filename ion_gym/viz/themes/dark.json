@@ -1,0 +1,66 @@
+{
+ "id": "dark",
+ "label": "Dark",
+ "order": 2,
+ "base": null,
+ "system": "dark",
+ "source": {"name": "ion_gym", "author": "ion_gym", "license": "GPL-3.0-or-later"},
+ "colors": {
+  "surface": "#1a1a19",
+  "text": "#f0efec",
+  "axis": "#c3c2b7",
+  "grid": "#383835",
+  "metal": "#6e6d68",
+  "categorical": ["#3987e5", "#d95926", "#199e70", "#c98500",
+                  "#d55181", "#008300", "#9085e9", "#e66767"],
+  "groups": ["#06a89f", "#ef7926", "#9eb909", "#cd86fe",
+             "#0bca86", "#fb75bb", "#b45bc8", "#7c9205"],
+  "electrode": {"neutral": "#c3c2bc"},
+  "stations": {"detect": "#2ca02c", "impact_plane": "#17becf",
+               "aperture_plate": "#bcbd22"},
+  "field": {"contour": "#f0efec", "path_casing": "#1a1a19",
+            "cut_frame": "#c3c2b7", "stale_hatch": "#f3cf6e"},
+  "semantic": {
+   "detected": "#0ca30c",
+   "lost": "#d03b3b",
+   "unknown": "#9a9992",
+   "kill_bound": "#c3c2b7",
+   "grid_electrode": "#9a9992",
+   "rf_electrode": "#9085e9",
+   "dc_electrode": "#9a9992",
+   "warning": "#fab219",
+   "error": "#d03b3b"
+  },
+  "ui": {
+   "bg": "#121211", "panel": "#1a1a19", "raised": "#222220",
+   "border": "#383835", "border_strong": "#4a4a46",
+   "border_control": "#73726e",
+   "text": "#f0efec", "muted": "#c3c2b7", "faint": "#9a9992",
+   "accent": "#3987e5", "accent_text": "#b8d3f5", "accent_soft": "#1e2a3a",
+   "on_accent": "#0d0d0c", "focus": "#3987e5",
+   "fresh_bg": "#16301a", "fresh_fg": "#8fdc8f",
+   "stale_bg": "#3a2f12", "stale_fg": "#f3cf6e",
+   "error_bg": "#3a1818", "error_fg": "#f2a3a3",
+   "grid_dot": "#4a4a46"
+  }
+ },
+ "lighting_3d": {"metal": {"ambient": 0.6, "key": 0.45}},
+ "scales": {
+  "dc_voltage_versions": {"anchors": ["#06a89f", "neutral", "#ef7926"]},
+  "hotspot": {"cmap": "inferno", "from": 0.4}
+ },
+ "pe_sheet": "magnitude",
+ "ui": {"glow": {"px": 0}},
+ "theme_checks": {
+  "noted": false,
+  "band": [0.48, 0.67],
+  "electrode_fills": {"stated_misses": null}
+ },
+ "electrode_neutrals": {"order": ["pale", "bone", "sand", "mid"],
+                        "default": "pale",
+                        "choices": {"pale": {"label": "Pale gray", "hex": "#c3c2bc"},
+                                    "bone": {"label": "Bone", "hex": "#d8d7d3"},
+                                    "sand": {"label": "Sand", "hex": "#c8bca9"},
+                                    "mid": {"label": "Mid gray", "hex": "#72726e"}}},
+ "electrode_schemes": true
+}

@@ -59,6 +59,11 @@ PATTERNS = {
     "version_tag": r"\bv\d{3}\b",
     # design documents of the development tree, cited by name
     "charter": r"\b[Cc]harters?\b|CHARTER",
+    # the UI design boards and their revisions, cited by name ("board R8
+    # ...", "R6_Assemblies", "Revision 7", "parity row"); help text written
+    # from a docstring carries them to the reader
+    "design_board": (r"\b[Bb]oards? R\d{1,2}\b|\bR\d{1,2}_[A-Z]\w*|"
+                     r"\bRevision \d+\b|\b[Pp]arity rows?\b"),
     # the project's earlier name
     "old_name": r"\bion_playground\b",
 }
@@ -69,6 +74,12 @@ ALLOW = [
     ("README.md", r"^Copyright \(C\) 2026 Brian Clowers"),
     ("README.md", r"^Developed in the Clowers Research Group, Washington "),
     ("ion_gym/__init__.py", r"^Copyright \(C\) 2026 Brian Clowers"),
+    # the same notice as the About texts' constant, which session.about
+    # serves; a Python string is read token by token, so the line is the
+    # token, quotes included
+    ("ion_gym/__init__.py",
+     r'^"Copyright \(C\) 2026 Brian Clowers / Washington State '
+     r'University\."$'),
     ("pyproject.toml", r'^authors = \[\{name = "Brian Clowers"\}\]'),
     # this file names the patterns it enforces
     ("tests/test_shipped_text.py", r"."),
@@ -157,8 +168,12 @@ def scan(root=ROOT):
         path = root / rel
         r = rel.as_posix()
         # vendor/ holds third-party code shipped verbatim (three.js); its
-        # text is not ours to rewrite, so it is outside this gate's scope
-        if path.suffix not in TEXT_SUFFIXES or "/vendor/" in f"/{r}":
+        # text is not ours to rewrite, so it is outside this gate's scope.
+        # ion_gym/web/static/ is the web client's minified build: generated
+        # from web_client/, whose source this gate reads, and mostly
+        # third-party library code (React), so it is skipped likewise.
+        if (path.suffix not in TEXT_SUFFIXES or "/vendor/" in f"/{r}"
+                or r.startswith("ion_gym/web/static/")):
             continue
         for where, line in _prose(path, r):
             if _allowed(r, line):

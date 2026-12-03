@@ -1,6 +1,6 @@
 {
- "name": "surround SLIM (mini, native extruded shapes)",
- "notes": "NATIVE extruded inline shapes on the shapes3d route \u2014 no geometry-file import, no STL: x-y cross-sections (circle rods, rect rails, one cutout bore) each carrying extrude {axis,lo_mm,hi_mm}, z-mirrored about the plane at 0. The SS7p3 surround-SLIM architecture in miniature; stored half solves, display and flight read [-1.6,+1.6] mm with the mirror plane at 0.",
+ "name": "Native Shapes",
+ "notes": "Surround SLIM in miniature from native extruded shapes, solved in 3-D with a z mirror.\nNATIVE extruded inline shapes on the shapes3d route \u2014 no geometry-file import, no STL: x-y cross-sections (circle rods, rect rails, one cutout bore) each carrying extrude {axis,lo_mm,hi_mm}, z-mirrored about the plane at 0. The SS7p3 surround-SLIM architecture in miniature; stored half solves, display and flight read [-1.6,+1.6] mm with the mirror plane at 0.\nDescriptive name: surround SLIM (mini, native extruded shapes)",
  "builder": "",
  "geometry": {
   "width_mm": 8.0,
@@ -26,49 +26,49 @@
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 45.0
+    "phase_deg": -45.0
    },
    {
     "name": "TW3",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 90.0
+    "phase_deg": -90.0
    },
    {
     "name": "TW4",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 135.0
+    "phase_deg": -135.0
    },
    {
     "name": "TW5",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 180.0
+    "phase_deg": -180.0
    },
    {
     "name": "TW6",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 225.0
+    "phase_deg": -225.0
    },
    {
     "name": "TW7",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 270.0
+    "phase_deg": -270.0
    },
    {
     "name": "TW8",
     "waveform": "square",
     "frequency_hz": 40000.0,
     "amplitude_v": 4.0,
-    "phase_deg": 315.0
+    "phase_deg": -315.0
    },
    {
     "name": "RFA",
@@ -398,6 +398,5 @@
   "show_field": false,
   "color_by": "fate",
   "decimate": 4
- },
- "_display_name": "Electrode Definition Example"
+ }
 }

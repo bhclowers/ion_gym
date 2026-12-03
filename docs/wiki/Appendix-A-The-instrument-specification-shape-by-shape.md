@@ -1,4 +1,4 @@
-<!-- Generated from the ion_gym user manual and the shipped decks and notebooks. Edits made here are overwritten. -->
+<!-- Generated from the ion_gym user manual, the STL walkthrough and the shipped decks and notebooks. Edits made here are overwritten. -->
 
 # Appendix A. The instrument specification, shape by shape
 
