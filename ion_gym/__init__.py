@@ -25,7 +25,7 @@ everything else is internal and can change without notice.
 # REFUSES to cut a zip whose target tag disagrees with this string, so a
 # forgotten hand bump stops the cut instead of shipping a tree whose
 # version trails its zip name (which reads as "did my upload take?").
-__version__ = "592"
+__version__ = "593"
 
 # The About texts, kept here once: the engine's session.about query serves
 # them (the web client's About window, the MCP tool), and README's

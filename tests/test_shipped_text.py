@@ -81,6 +81,11 @@ ALLOW = [
      r'^"Copyright \(C\) 2026 Brian Clowers / Washington State '
      r'University\."$'),
     ("pyproject.toml", r'^authors = \[\{name = "Brian Clowers"\}\]'),
+    # the citation file: its author and release date are the metadata
+    # Zenodo and GitHub read to cite the release
+    ("CITATION.cff", r"^- family-names: Clowers$"),
+    ("CITATION.cff", r"^given-names: Brian H\.$"),
+    ("CITATION.cff", r'^date-released: "20\d\d-\d\d-\d\d"$'),
     # this file names the patterns it enforces
     ("tests/test_shipped_text.py", r"."),
     # an ignore rule the gate asserts the public .gitignore carries; it is
@@ -97,7 +102,7 @@ ALLOW = [
 ]
 
 TEXT_SUFFIXES = {".py", ".md", ".json", ".toml", ".txt", ".cfg", ".yml",
-                 ".yaml", ".ipynb", ".js", ".html", ".css"}
+                 ".yaml", ".ipynb", ".js", ".html", ".css", ".cff"}
 
 
 class UnreadableShippedFile(Exception):
