@@ -1,5 +1,7 @@
 # ion_gym
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24805429.svg)](https://doi.org/10.5281/zenodo.24805429)
+
 ion_gym simulates how ions move through electric fields: lenses, ion
 guides, traps, ion funnels, drift tubes and time-of-flight analyzers.
 You pick or build a device, ion_gym solves its electric field, and then
@@ -141,6 +143,15 @@ Ions fly independently (no space charge), there are no chemical
 reactions between ions and gas, no magnetic fields, and the field
 solver works on a regular grid. If your problem needs these,
 `docs/RELATED_SOFTWARE.md` lists tools that cover them.
+
+## Citing ion_gym
+
+If you use ion_gym in published work, please cite it. Every release is
+archived on Zenodo; the DOI
+[10.5281/zenodo.24805429](https://doi.org/10.5281/zenodo.24805429)
+always resolves to the latest release, and each release's Zenodo record
+gives its own DOI for citing that exact version. `CITATION.cff` holds the
+same metadata, and GitHub's "Cite this repository" button formats it.
 
 ## Copyright
 

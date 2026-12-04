@@ -2,13 +2,14 @@ cff-version: 1.2.0
 message: "If you use ion_gym in published work, please cite it using the metadata below."
 title: "ion_gym"
 type: software
-abstract: "Independent, self-contained ion-optics simulation toolkit (solvers, tracers, geometry, and interactive viz)."
+abstract: "Independent, self-contained ion-optics simulation toolkit (solvers, tracers, geometry, and interactive viz). Support for this work was provided in part by NIGMS R35GM161833."
 authors:
   - family-names: Clowers
     given-names: Brian H.
     affiliation: Washington State University
     orcid: "https://orcid.org/0000-0002-5809-9379"
-version: "593"
+doi: 10.5281/zenodo.24805429
+version: "594"
 date-released: "2026-12-03"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/bhclowers/ion_gym"
